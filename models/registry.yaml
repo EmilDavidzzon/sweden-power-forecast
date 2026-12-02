@@ -1,0 +1,64 @@
+# Model registry (SPEC.md Section 6).
+#
+# config_sha256 pins each version's frozen recipe (hard rule 4); CI fails if a
+# config file no longer matches. effective_from is set at launch: a version is
+# scored only from that delivery day. New versions follow the change budget in
+# SPEC.md Section 2 and are announced in CHANGELOG.md.
+#
+# status: active (forecasting), retired (history kept), disabled (built, not run).
+
+models:
+  naive_d7:
+    family: naive
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/naive_d7.yaml
+    config_sha256: b0477480676d44413851bc312f8003aa02a71ce3c7a6fa8ac9c6ddadf5aff934
+    description: "Same canonical hour seven days before the target day; the rMAE denominator."
+    has_intervals: false
+  naive_sd:
+    family: naive
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/naive_sd.yaml
+    config_sha256: babc105f86fe87d70a8e05d22eb179d08dff6712eadec5eab0410acb7d37d616
+    description: "Similar-day rule (Lago et al. 2021): T-1 for Tuesday to Friday, T-7 otherwise."
+    has_intervals: false
+  lear_v1:
+    family: statistical
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/lear_v1.yaml
+    config_sha256: d055d5670832d41771ff313fec33ac047731a7a2027cfb3af4c014b7cc8d777b
+    description: "LEAR: lasso autoregressive model per hour, mean over four calibration windows."
+    has_intervals: false
+  gbm_v1:
+    family: ml
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/gbm_v1.yaml
+    config_sha256: ce33ff40519c2f5d9e74eb5ffc3604eb92c27eba720f3abdf3ad06dbac90fba0
+    description: "LightGBM quantile regression, expanding window, refit daily."
+    has_intervals: true
+  gbm_adaptive_v1:
+    family: ml
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/gbm_adaptive_v1.yaml
+    config_sha256: d37e917f675484768d730dd0d2eab3959a6d166341f643c71956be3ec224565b
+    description: "As gbm_v1, with recency weights (half-life 60 days)."
+    has_intervals: true
+  ensemble_v1:
+    family: combination
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/ensemble_v1.yaml
+    config_sha256: 15736895d451cc12a0adcd6d93254dd5cf16586d96a02f43032ecffe94eb79b1
+    description: "Mean of lear_v1 and gbm_v1 P50; missing if either is missing."
+    has_intervals: false

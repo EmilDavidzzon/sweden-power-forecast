@@ -1,0 +1,48 @@
+# gbm_v1: LightGBM quantile regression (P10, P50, P90), expanding window, refit daily.
+# See models/gbm_v1/README.md. Frozen from effective_from (hard rule 4).
+model_id: gbm_v1
+kind: gbm
+seed: 20261202
+first_point_in_time_day: "2024-03-15"
+half_life_days: null
+features:
+  - canonical_hour
+  - weekday
+  - month
+  - doy_sin
+  - doy_cos
+  - is_holiday
+  - is_bridge_day
+  - is_day_before_holiday
+  - price_d1
+  - price_d2
+  - price_d7
+  - d1_mean
+  - d1_min
+  - d1_max
+  - d1_std
+  - d7_mean
+  - d7_min
+  - d7_max
+  - d7_std
+  - mean_d1_SE1
+  - mean_d1_SE2
+  - mean_d1_SE3
+  - mean_d1_SE4
+  - temp
+  - wind
+  - wind3
+  - solar_SE3
+  - solar_SE4
+  - wind_hamburg
+  - wind_esbjerg
+  - temp_daily_mean
+  - wind_daily_mean
+# PROVISIONAL until `spf tune-gbm` has run on target days up to 2025-06-30.
+params:
+  n_estimators: 400
+  learning_rate: 0.05
+  num_leaves: 31
+  min_child_samples: 20
+  colsample_bytree: 0.8
+  num_threads: 4

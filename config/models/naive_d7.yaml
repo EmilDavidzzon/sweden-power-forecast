@@ -1,0 +1,4 @@
+# naive_d7: the same canonical hour seven days before the target day.
+# SPEC.md Section 6. Its MAE is the denominator of rMAE.
+model_id: naive_d7
+kind: naive_d7

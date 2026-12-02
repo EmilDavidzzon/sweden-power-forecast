@@ -1,0 +1,9 @@
+# lear_v1: lasso-estimated autoregressive model (Lago et al. 2021), adapted.
+# See models/lear_v1/README.md. Frozen from effective_from (hard rule 4).
+model_id: lear_v1
+kind: lear
+calibration_windows_days: [56, 84, 364, 728]
+# First target day with point-in-time weather (ECMWF single runs start with the
+# 2024-03-14 00 UTC run) and all price lags.
+first_point_in_time_day: "2024-03-15"
+max_iter: 10000

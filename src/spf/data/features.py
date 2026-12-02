@@ -23,14 +23,20 @@ import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from spf import timeutil
-from spf.config import locations, zones
+from spf.config import REPO_ROOT, locations, zones
 from spf.data import calendar
-from spf.data.processed import WEATHER_FORECAST_API, WEATHER_PREVIOUS_DAY2, WEATHER_SINGLE_RUN
+from spf.data.processed import (
+    WEATHER_FORECAST_API,
+    WEATHER_PREVIOUS_DAY2,
+    WEATHER_SINGLE_RUN,
+    processed_dir,
+)
 
 NOMINAL_ISSUE_TIME_UTC = time(8, 0)  # issue time of backtest and training rows (SPEC.md 12)
 LAG_DAYS = (1, 2, 3, 7)
@@ -310,6 +316,15 @@ def build_table(
         day = date.fromordinal(ordinal)
         frames.append(build_rows(day, issue_time_for(day), prices, weather))
     return pd.concat(frames, ignore_index=True)
+
+
+def load_inputs(root: Path = REPO_ROOT) -> tuple[pd.DataFrame, WeatherIndex]:
+    """Daily canonical prices and the weather index, from ``data/processed/``."""
+    out = processed_dir(root)
+    hourly = pd.read_parquet(out / "prices_hourly.parquet")
+    hourly["delivery_day"] = pd.to_datetime(hourly["delivery_day"]).dt.date
+    weather = pd.read_parquet(out / "weather.parquet")
+    return daily_prices(hourly), WeatherIndex(weather)
 
 
 def training_rows(table: pd.DataFrame, issue_time: datetime) -> pd.DataFrame:

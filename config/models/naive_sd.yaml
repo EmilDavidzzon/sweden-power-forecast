@@ -1,0 +1,4 @@
+# naive_sd: similar-day rule of Lago et al. (2021).
+# Target Tuesday to Friday: the same hour on T-1. Saturday, Sunday, Monday: T-7.
+model_id: naive_sd
+kind: naive_similar_day

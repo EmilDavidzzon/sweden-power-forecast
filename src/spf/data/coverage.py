@@ -66,10 +66,15 @@ def weather_coverage(
     return pd.DataFrame(rows), gaps
 
 
-def _markdown_table(frame: pd.DataFrame) -> str:
+def markdown_table(frame: pd.DataFrame, floatfmt: str = "") -> str:
+    """A GitHub markdown table of a data frame."""
     header = "| " + " | ".join(frame.columns) + " |"
     rule = "|" + "|".join("---" for _ in frame.columns) + "|"
-    body = ["| " + " | ".join(str(v) for v in row) + " |" for row in frame.itertuples(index=False)]
+
+    def cell(value: object) -> str:
+        return format(value, floatfmt) if isinstance(value, float) and floatfmt else str(value)
+
+    body = ["| " + " | ".join(cell(v) for v in row) + " |" for row in frame.itertuples(index=False)]
     return "\n".join([header, rule, *body])
 
 
@@ -86,7 +91,7 @@ def coverage_report(checks: pd.DataFrame, weather: pd.DataFrame, start: date, en
         "",
         "## Prices (valid days used, per zone)",
         "",
-        _markdown_table(prices),
+        markdown_table(prices),
         "",
         f"Zone-days that failed validation in some source: {len(failed)}.",
         f"Zone-days with both sources: {len(differences)}; largest difference "
@@ -94,7 +99,7 @@ def coverage_report(checks: pd.DataFrame, weather: pd.DataFrame, start: date, en
         "",
         "## Weather (ECMWF IFS 00 UTC run of day D, used for target day D+1)",
         "",
-        _markdown_table(runs),
+        markdown_table(runs),
         "",
         "## Gaps",
         "",

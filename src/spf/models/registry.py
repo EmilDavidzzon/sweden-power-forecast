@@ -1,0 +1,104 @@
+"""The model registry (``models/registry.yaml``) and the frozen recipe configs.
+
+Hard rule 4: a version's recipe never changes after ``effective_from``. The
+registry stores the SHA-256 of each config file, and ``check_registry`` reports
+any file that no longer matches, so CI catches a silent recipe change.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from spf.config import REPO_ROOT
+from spf.models.base import Model
+from spf.models.gbm import QuantileGbm
+from spf.models.lear import Lear
+from spf.models.naive import NaiveD7, NaiveSimilarDay
+
+REGISTRY_PATH = REPO_ROOT / "models" / "registry.yaml"
+STATUSES = {"active", "retired", "disabled"}  # disabled: built, but not forecasting
+MODEL_CLASSES: dict[str, type[Model]] = {
+    "naive_d7": NaiveD7,
+    "naive_similar_day": NaiveSimilarDay,
+    "lear": Lear,
+    "gbm": QuantileGbm,
+}
+
+
+@dataclass(frozen=True)
+class RegistryEntry:
+    model_id: str
+    family: str
+    version: int
+    status: str
+    effective_from: date | None  # set at launch; scored only from this day
+    config_path: str
+    config_sha256: str
+    description: str
+    has_intervals: bool
+
+    def config(self, root: Path = REPO_ROOT) -> dict[str, Any]:
+        return yaml.safe_load((root / self.config_path).read_text(encoding="utf-8"))
+
+    def is_live(self, target_day: date) -> bool:
+        """Active and effective for this delivery day."""
+        return (
+            self.status == "active"
+            and self.effective_from is not None
+            and target_day >= self.effective_from
+        )
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_registry(path: Path = REGISTRY_PATH) -> list[RegistryEntry]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return [
+        RegistryEntry(
+            model_id=model_id,
+            family=item["family"],
+            version=int(item["version"]),
+            status=item["status"],
+            effective_from=item.get("effective_from"),
+            config_path=item["config_path"],
+            config_sha256=item["config_sha256"],
+            description=item["description"],
+            has_intervals=bool(item["has_intervals"]),
+        )
+        for model_id, item in raw["models"].items()
+    ]
+
+
+def check_registry(root: Path = REPO_ROOT) -> list[str]:
+    """Every problem with the registry: unknown status, missing config, hash mismatch."""
+    problems = []
+    for entry in load_registry(root / "models" / "registry.yaml"):
+        if entry.status not in STATUSES:
+            problems.append(f"{entry.model_id}: unknown status {entry.status!r}")
+        path = root / entry.config_path
+        if not path.exists():
+            problems.append(f"{entry.model_id}: config {entry.config_path} is missing")
+            continue
+        actual = file_sha256(path)
+        if actual != entry.config_sha256:
+            problems.append(
+                f"{entry.model_id}: {entry.config_path} has sha256 {actual}, "
+                f"registry says {entry.config_sha256}"
+            )
+        if entry.config(root).get("model_id") != entry.model_id:
+            problems.append(f"{entry.model_id}: config names a different model_id")
+    return problems
+
+
+def build_model(entry: RegistryEntry, root: Path = REPO_ROOT) -> Model:
+    """Instantiate a statistical model from its registry entry and config."""
+    config = entry.config(root)
+    return MODEL_CLASSES[config["kind"]](entry.model_id, config)

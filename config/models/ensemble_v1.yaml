@@ -1,0 +1,4 @@
+# ensemble_v1: hour-by-hour mean of the members' P50. Missing if any member is.
+model_id: ensemble_v1
+kind: ensemble
+members: [lear_v1, gbm_v1]

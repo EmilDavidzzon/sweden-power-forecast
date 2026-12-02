@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import logging
 from datetime import UTC, date, datetime
 
@@ -10,13 +11,15 @@ from dotenv import load_dotenv
 
 from spf import timeutil
 from spf.config import REPO_ROOT
-from spf.data import coverage, processed
+from spf.data import coverage, features, processed
+from spf.models import registry, tuning
 from spf.pipeline import backfill
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
 
 HISTORY_START = date(2024, 1, 1)  # SPEC.md Section 12
 COVERAGE_REPORT = REPO_ROOT / "data" / "COVERAGE.md"
+TUNING_REPORT = REPO_ROOT / "models" / "gbm_v1" / "tuning.md"
 
 log = logging.getLogger("spf")
 
@@ -68,6 +71,33 @@ def _cmd_coverage(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tune_gbm(args: argparse.Namespace) -> int:
+    entry = next(e for e in registry.load_registry() if e.model_id == "gbm_v1")
+    config = entry.config()
+    prices, weather = features.load_inputs()
+    first = date.fromisoformat(config["first_point_in_time_day"])
+    log.info("building feature rows %s to %s", first, tuning.TUNING_END)
+    table = features.build_table(first, tuning.TUNING_END, prices, weather)
+    log.info(
+        "cross-validating %s configurations", len(list(itertools.product(*tuning.GRID.values())))
+    )
+    results = tuning.tune(table, config)
+    report = TUNING_REPORT.read_text(encoding="utf-8") if TUNING_REPORT.exists() else ""
+    TUNING_REPORT.parent.mkdir(parents=True, exist_ok=True)
+    TUNING_REPORT.write_text(
+        report
+        + f"\n## Run of {datetime.now(UTC):%Y-%m-%d %H:%M} UTC\n\n"
+        + f"Target days {first} to {tuning.TUNING_END}; validation months "
+        + ", ".join(f"{m:%Y-%m}" for m in tuning.VALIDATION_MONTHS)
+        + ".\n\n"
+        + coverage.markdown_table(results, floatfmt=".4f")
+        + "\n",
+        encoding="utf-8",
+    )
+    print(results.head(10).to_string(index=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``spf`` argument parser."""
     parser = argparse.ArgumentParser(prog="spf", description="Sweden Power Forecast pipeline")
@@ -86,6 +116,11 @@ def build_parser() -> argparse.ArgumentParser:
     cover.add_argument("--start", type=date.fromisoformat, default=HISTORY_START)
     cover.add_argument("--end", type=date.fromisoformat, help="default: today")
     cover.set_defaults(handler=_cmd_coverage)
+
+    tune = commands.add_parser(
+        "tune-gbm", help="one-off GBM hyperparameter search on data up to 2025-06-30"
+    )
+    tune.set_defaults(handler=_cmd_tune_gbm)
     return parser
 
 
