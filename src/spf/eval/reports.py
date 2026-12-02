@@ -58,15 +58,19 @@ def leaderboard_markdown(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def update_readme(readme: Path, table: str) -> bool:
-    """Replace the text between the leaderboard markers; False if the markers are absent."""
-    text = readme.read_text(encoding="utf-8")
-    pattern = re.compile(re.escape(LEADERBOARD_START) + ".*?" + re.escape(LEADERBOARD_END), re.S)
-    if not pattern.search(text):
+def replace_section(path: Path, start: str, end: str, text: str) -> bool:
+    """Replace the text between two marker lines; False if the markers are absent."""
+    content = path.read_text(encoding="utf-8")
+    pattern = re.compile(re.escape(start) + ".*?" + re.escape(end), re.S)
+    if not pattern.search(content):
         return False
-    updated = pattern.sub(lambda _: f"{LEADERBOARD_START}\n{table}\n{LEADERBOARD_END}", text)
-    readme.write_text(updated, encoding="utf-8")
+    path.write_text(pattern.sub(lambda _: f"{start}\n{text}\n{end}", content), encoding="utf-8")
     return True
+
+
+def update_readme(readme: Path, table: str) -> bool:
+    """Replace the leaderboard between its markers; False if the markers are absent."""
+    return replace_section(readme, LEADERBOARD_START, LEADERBOARD_END, table)
 
 
 def monthly_report(month: str, scores_dir: Path) -> str:

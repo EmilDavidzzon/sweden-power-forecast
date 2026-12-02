@@ -17,6 +17,7 @@ from typing import Any
 import pandas as pd
 
 from spf.config import zones
+from spf.data.coverage import markdown_table
 from spf.eval.metrics import pinball_loss
 from spf.models.gbm import QUANTILES, fit_predict
 
@@ -51,6 +52,19 @@ def cross_validate(table: pd.DataFrame, config: dict[str, Any]) -> float:
     return float(sum(losses) / len(losses))
 
 
+def choose(results: pd.DataFrame, tolerance: float = 0.01) -> dict[str, Any]:
+    """One setting for every zone and quantile.
+
+    Every setting within ``tolerance`` (1%) of the best mean pinball loss counts
+    as equally good; among those, the simplest wins: fewest leaves, then fewest
+    trees, then the lower loss.
+    """
+    best = results["mean_pinball"].min()
+    near = results[results["mean_pinball"] <= best * (1 + tolerance)]
+    index = near.sort_values(["num_leaves", "n_estimators", "mean_pinball"]).index[0]
+    return {column: results.at[index, column].item() for column in results.columns}  # keeps ints
+
+
 def tune(table: pd.DataFrame, base_config: dict[str, Any]) -> pd.DataFrame:
     """Score every grid point; returns one row per configuration, best first."""
     results = []
@@ -60,3 +74,33 @@ def tune(table: pd.DataFrame, base_config: dict[str, Any]) -> pd.DataFrame:
         score = cross_validate(table, base_config | {"params": params})
         results.append({**dict(zip(names, values, strict=True)), "mean_pinball": score})
     return pd.DataFrame(results).sort_values("mean_pinball").reset_index(drop=True)
+
+
+CARD_START = "<!-- TUNING:START -->"
+CARD_END = "<!-- TUNING:END -->"
+
+
+def card_section(results: pd.DataFrame, chosen: dict[str, Any], first: date, run_at: str) -> str:
+    """The model card's tuning section: the rule, the choice and the full table."""
+    best = results["mean_pinball"].min()
+    table = results.assign(
+        vs_best=lambda r: (r["mean_pinball"] / best - 1).map(lambda x: f"+{x:.1%}"),
+        chosen=lambda r: [
+            "yes" if all(row[k] == chosen[k] for k in GRID) else "" for _, row in r.iterrows()
+        ],
+    )
+    params = ", ".join(f"`{k}={chosen[k]}`" for k in GRID)
+    months = ", ".join(f"{m:%Y-%m}" for m in VALIDATION_MONTHS)
+    return "\n".join(
+        [
+            f"Run of {run_at}. Target days {first} to {TUNING_END} only; expanding-window",
+            f"cross-validation over {months}. One setting for all zones and quantiles, scored by",
+            "mean pinball loss over P10, P50, P90 and the four zones. Rule: every setting within",
+            "1% of the best counts as equally good, and the simplest of those wins (fewest leaves,",
+            "then fewest trees).",
+            "",
+            f"Chosen: {params} (mean pinball {chosen['mean_pinball']:.4f}; best {best:.4f}).",
+            "",
+            markdown_table(table, floatfmt=".4f"),
+        ]
+    )

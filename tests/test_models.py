@@ -202,3 +202,49 @@ def test_lear_window_diagnostics(table) -> None:
         assert fit.selected_inputs.shape == (24,)
         assert 0 < fit.selected_inputs.mean() < 107  # the lasso keeps some inputs, not all
         assert fit.training_days >= 0.9 * fit.window_days
+
+
+def test_tuning_choice_prefers_the_simplest_setting_within_one_percent() -> None:
+    from spf.models import tuning
+
+    results = pd.DataFrame(
+        [
+            {
+                "n_estimators": 600,
+                "learning_rate": 0.03,
+                "num_leaves": 63,
+                "min_child_samples": 20,
+                "mean_pinball": 10.00,
+            },
+            {
+                "n_estimators": 600,
+                "learning_rate": 0.06,
+                "num_leaves": 15,
+                "min_child_samples": 20,
+                "mean_pinball": 10.08,
+            },
+            {
+                "n_estimators": 300,
+                "learning_rate": 0.06,
+                "num_leaves": 15,
+                "min_child_samples": 60,
+                "mean_pinball": 10.09,
+            },
+            {
+                "n_estimators": 300,
+                "learning_rate": 0.03,
+                "num_leaves": 15,
+                "min_child_samples": 20,
+                "mean_pinball": 10.50,
+            },
+        ]
+    )
+    chosen = tuning.choose(results)
+    # within 1% of 10.00: rows 1-3; fewest leaves (15), then fewest trees (300) -> row 3
+    assert (chosen["num_leaves"], chosen["n_estimators"], chosen["mean_pinball"]) == (
+        15,
+        300,
+        10.09,
+    )
+    section = tuning.card_section(results, chosen, date(2024, 3, 15), "test")
+    assert "`num_leaves=15`" in section and section.count("| yes |") == 1

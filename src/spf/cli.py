@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 from spf import health, timeutil, verify
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
+from spf.eval import reports
 from spf.models import registry, tuning
 from spf.pipeline import backfill, forecast, score
 from spf.site import build as site_build
@@ -24,7 +25,7 @@ from spf.sources.http import PoliteClient
 
 HISTORY_START = date(2024, 1, 1)  # SPEC.md Section 12
 COVERAGE_REPORT = REPO_ROOT / "data" / "COVERAGE.md"
-TUNING_REPORT = REPO_ROOT / "models" / "gbm_v1" / "tuning.md"
+MODEL_CARD = REPO_ROOT / "models" / "gbm_v1" / "README.md"
 
 log = logging.getLogger("spf")
 
@@ -174,19 +175,12 @@ def _cmd_tune_gbm(args: argparse.Namespace) -> int:
         "cross-validating %s configurations", len(list(itertools.product(*tuning.GRID.values())))
     )
     results = tuning.tune(table, config)
-    report = TUNING_REPORT.read_text(encoding="utf-8") if TUNING_REPORT.exists() else ""
-    TUNING_REPORT.parent.mkdir(parents=True, exist_ok=True)
-    TUNING_REPORT.write_text(
-        report
-        + f"\n## Run of {datetime.now(UTC):%Y-%m-%d %H:%M} UTC\n\n"
-        + f"Target days {first} to {tuning.TUNING_END}; validation months "
-        + ", ".join(f"{m:%Y-%m}" for m in tuning.VALIDATION_MONTHS)
-        + ".\n\n"
-        + coverage.markdown_table(results, floatfmt=".4f")
-        + "\n",
-        encoding="utf-8",
-    )
-    print(results.head(10).to_string(index=False))
+    chosen = tuning.choose(results)
+    section = tuning.card_section(results, chosen, first, f"{datetime.now(UTC):%Y-%m-%d %H:%M} UTC")
+    if not reports.replace_section(MODEL_CARD, tuning.CARD_START, tuning.CARD_END, section):
+        raise SystemExit(f"tuning markers missing in {MODEL_CARD}")
+    print(results.to_string(index=False))
+    print("chosen:", {k: chosen[k] for k in tuning.GRID}, "-> copy into both GBM configs")
     return 0
 
 
