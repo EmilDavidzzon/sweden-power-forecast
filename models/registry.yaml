@@ -41,7 +41,7 @@ models:
     status: active
     effective_from: null  # set at launch (build step 14)
     config_path: config/models/gbm_v1.yaml
-    config_sha256: ce33ff40519c2f5d9e74eb5ffc3604eb92c27eba720f3abdf3ad06dbac90fba0
+    config_sha256: d3c51ac990ff70ded29a37e8eb9a9211b2d7382e412d6895d15e94fd594386f9
     description: "LightGBM quantile regression, expanding window, refit daily."
     has_intervals: true
   gbm_adaptive_v1:
@@ -50,7 +50,7 @@ models:
     status: active
     effective_from: null  # set at launch (build step 14)
     config_path: config/models/gbm_adaptive_v1.yaml
-    config_sha256: d37e917f675484768d730dd0d2eab3959a6d166341f643c71956be3ec224565b
+    config_sha256: a8d4faf3d99429a31b26a8e0b8020760804506a782d27c7d67dea9303df9e84e
     description: "As gbm_v1, with recency weights (half-life 60 days)."
     has_intervals: true
   ensemble_v1:

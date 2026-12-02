@@ -38,11 +38,12 @@ features:
   - wind_esbjerg
   - temp_daily_mean
   - wind_daily_mean
-# PROVISIONAL until `spf tune-gbm` has run on target days up to 2025-06-30.
+# Chosen once by `spf tune-gbm` on target days up to 2025-06-30 (2026-12-02):
+# one setting for all zones and quantiles; see models/gbm_v1/README.md.
 params:
-  n_estimators: 400
-  learning_rate: 0.05
-  num_leaves: 31
+  n_estimators: 300
+  learning_rate: 0.03
+  num_leaves: 15
   min_child_samples: 20
   colsample_bytree: 0.8
   num_threads: 4
