@@ -25,7 +25,7 @@ from spf import timeutil
 from spf.config import REPO_ROOT, settings
 from spf.data import features
 from spf.models import registry
-from spf.models.base import ModelInput
+from spf.pipeline import backtest
 
 log = logging.getLogger(__name__)
 
@@ -81,19 +81,22 @@ def generate(
     written = []
     for offset in range(WINDOW_DAYS, 0, -1):
         target = launch - timedelta(days=offset)
-        issue = seed_issue_time(target)
-        target_rows = features.build_rows(target, issue, prices, weather)  # asserts point-in-time
-        data = ModelInput(target, issue, target_rows, features.training_rows(table, issue))
+        # the backtest's day function: point-in-time features, daily refit, failure isolation
+        day = backtest.forecast_day(
+            target, seed_issue_time(target), entries, prices, weather, table, root
+        )
         for entry in entries:
-            forecast = registry.build_model(entry, data_root=root).predict(data)  # daily refit
+            if day.statuses[entry.model_id] != "ok":
+                log.warning(
+                    "cqr seed %s %s: %s", target, entry.model_id, day.errors.get(entry.model_id)
+                )
+                continue
             path = root / SEED_DIR / target.isoformat() / f"{entry.model_id}.json"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                json.dumps(seed_document(entry, target, forecast), indent=1) + "\n",
-                encoding="utf-8",
-            )
+            document = seed_document(entry, target, day.forecasts[entry.model_id])
+            path.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
             written.append(path)
-        log.info("cqr seed %s written", target)
+        log.info("cqr seed %s: %s", target, day.statuses)
     return written
 
 

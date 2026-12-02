@@ -20,7 +20,7 @@ import pandas as pd
 
 from spf.config import REPO_ROOT
 from spf.data.coverage import markdown_table
-from spf.eval import metrics
+from spf.eval import cqr_compare, metrics
 from spf.pipeline import backtest
 from spf.pipeline.score import dm_tests
 
@@ -188,6 +188,7 @@ def build(root: Path = REPO_ROOT) -> dict[str, Any]:
         windows["target_day"] = pd.to_datetime(windows["target_day"]).dt.date
         lear = lear_windows(windows, main)
     shift = shift_test(daily)
+    cqr = cqr_compare.compare(forecasts)
     status_counts = (
         statuses.groupby(["run", "model_id", "status"]).size().rename("days").reset_index()
     )
@@ -210,8 +211,11 @@ def build(root: Path = REPO_ROOT) -> dict[str, Any]:
         "gbm_intervals": _records(intervals),
         "lear_windows": _records(lear),
         "shift_test": _records(shift),
+        "cqr": cqr_compare.to_json(cqr),
     }
-    data["markdown"] = to_markdown(data, summary, by_month, intervals, lear, shift)
+    data["markdown"] = to_markdown(
+        data, summary, by_month, intervals, lear, shift, cqr_compare.markdown(cqr)
+    )
     return data
 
 
@@ -230,6 +234,7 @@ def to_markdown(
     intervals: pd.DataFrame,
     lear: pd.DataFrame,
     shift: pd.DataFrame,
+    cqr_lines: list[str],
 ) -> str:
     runs = data["runs"]
     main = next((r for r in runs if r["label"] == backtest.MAIN), runs[0])
@@ -409,6 +414,7 @@ def to_markdown(
             "",
         ]
 
+    lines += cqr_lines
     lines += [
         "## Before trusting these numbers",
         "",

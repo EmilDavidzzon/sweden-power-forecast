@@ -98,5 +98,9 @@ def calibrate(
 
 
 def first_calibrated_day(launch: date, settings: ConformalSettings = ConformalSettings()) -> date:
-    """Live, the window holds only the model's own forecasts: the first day it can adjust."""
-    return launch + timedelta(days=settings.min_days + 1)
+    """Without a seed, the first day with ``min_days`` live forecasts in its window.
+
+    The forecast for T is issued on T-1, when T-1's prices are already public,
+    so T's window holds every live day from launch to T-1.
+    """
+    return launch + timedelta(days=settings.min_days)

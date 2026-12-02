@@ -81,4 +81,7 @@ def test_no_adjustment_before_min_days_and_only_public_truth() -> None:
 
 
 def test_first_calibrated_live_day() -> None:
-    assert conformal.first_calibrated_day(date(2027, 1, 10)) == date(2027, 2, 8)
+    assert conformal.first_calibrated_day(date(2027, 1, 10)) == date(2027, 2, 7)
+    frame = conformal.calibrate(history(40, half_width=3.0, noise=10.0))
+    first = frame[frame["calibration_days"] > 0]["target_day"].min()
+    assert first == conformal.first_calibrated_day(frame["target_day"].min())
