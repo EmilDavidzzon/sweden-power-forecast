@@ -11,6 +11,7 @@ import tempfile
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pandas as pd
 from dotenv import load_dotenv
 
 from spf import health, timeutil, verify
@@ -47,7 +48,11 @@ def _cmd_backfill(args: argparse.Namespace) -> int:
             for key in summary.failed:
                 log.warning("prices failed: %s", key)
         if args.only in (None, "weather"):
-            summary = backfill.backfill_weather(client, args.start, args.end, backfill.CallBudget())
+            budget = backfill.persistent_budget()
+            log.info(
+                "Open-Meteo calls used today (UTC): %s of %s", budget.used_today(), budget.per_day
+            )
+            summary = backfill.backfill_weather(client, args.start, args.end, budget)
             log.info("weather: %s", summary)
             if summary.missing:
                 log.warning("weather runs missing at the source: %s", ", ".join(summary.missing))
@@ -165,22 +170,29 @@ def _cmd_site(args: argparse.Namespace) -> int:
 
 
 def _cmd_tune_gbm(args: argparse.Namespace) -> int:
+    if args.round != tuning.FINAL_ROUND:
+        raise SystemExit(f"only round {tuning.FINAL_ROUND} remains; earlier rounds are recorded")
     entry = next(e for e in registry.load_registry() if e.model_id == "gbm_v1")
     config = entry.config()
     prices, weather = features.load_inputs()
     first = date.fromisoformat(config["first_point_in_time_day"])
     log.info("building feature rows %s to %s", first, tuning.TUNING_END)
     table = features.build_table(first, tuning.TUNING_END, prices, weather)
-    log.info(
-        "cross-validating %s configurations", len(list(itertools.product(*tuning.GRID.values())))
-    )
-    results = tuning.tune(table, config)
-    chosen = tuning.choose(results)
-    section = tuning.card_section(results, chosen, first, f"{datetime.now(UTC):%Y-%m-%d %H:%M} UTC")
+    grid = tuning.ROUNDS[args.round]
+    log.info("round %s: %s settings", args.round, len(list(itertools.product(*grid.values()))))
+    results = tuning.tune(table, config, grid)
+    results.to_csv(MODEL_CARD.parent / f"tuning_round{args.round}.csv", index=False)
+    rounds = {
+        number: pd.read_csv(MODEL_CARD.parent / f"tuning_round{number}.csv")
+        for number in tuning.ROUNDS
+        if (MODEL_CARD.parent / f"tuning_round{number}.csv").exists()
+    }
+    chosen = tuning.choose(tuning.combine(rounds))
+    section = tuning.card_section(rounds, chosen, first, f"{datetime.now(UTC):%Y-%m-%d %H:%M} UTC")
     if not reports.replace_section(MODEL_CARD, tuning.CARD_START, tuning.CARD_END, section):
         raise SystemExit(f"tuning markers missing in {MODEL_CARD}")
     print(results.to_string(index=False))
-    print("chosen:", {k: chosen[k] for k in tuning.GRID}, "-> copy into both GBM configs")
+    print("chosen over all rounds:", {k: chosen[k] for k in tuning.PARAMS})
     return 0
 
 
@@ -237,6 +249,7 @@ def build_parser() -> argparse.ArgumentParser:
     tune = commands.add_parser(
         "tune-gbm", help="one-off GBM hyperparameter search on data up to 2025-06-30"
     )
+    tune.add_argument("--round", type=int, required=True, help="tuning round (2 is the last)")
     tune.set_defaults(handler=_cmd_tune_gbm)
     return parser
 

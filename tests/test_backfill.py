@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import httpx
 
-from spf.data.store import load_raw, raw_path
+from spf.data.store import RawResponse, load_raw, raw_path, save_raw
 from spf.pipeline import backfill
 from spf.sources import openmeteo
 
@@ -119,3 +119,37 @@ def test_month_chunks() -> None:
         (date(2024, 2, 1), date(2024, 2, 29)),
         (date(2024, 3, 1), date(2024, 3, 31)),
     ]
+
+
+def test_budget_survives_a_restart(tmp_path) -> None:
+    clock = FakeClock(datetime(2026, 12, 2, 10, tzinfo=UTC))
+    state = tmp_path / "state.json"
+    first = backfill.CallBudget(
+        per_hour=10**6, per_day=40, wait=False, clock=clock, state_path=state
+    )
+    assert first.acquire(17) and first.acquire(17)  # 34 used today, saved at once
+    restarted = backfill.CallBudget(
+        per_hour=10**6, per_day=40, wait=False, clock=clock, state_path=state
+    )
+    assert restarted.used_today() == 34
+    assert not restarted.acquire(17)  # would overshoot today's limit
+    clock.now += timedelta(days=1)
+    assert restarted.acquire(17)  # a new UTC day
+
+
+def test_lost_state_is_rebuilt_from_raw_files(tmp_path) -> None:
+    now = datetime.now(UTC)
+    url = str(
+        httpx.URL(
+            openmeteo.SINGLE_RUNS_URL, params={"latitude": "1.00,2.00,3.00", "longitude": "1,2,3"}
+        )
+    )
+    for hours_ago, key in ((2, "a"), (30, "b")):  # the second is older than a day
+        raw = RawResponse(
+            openmeteo.SOURCE_SINGLE_RUNS, url, now - timedelta(hours=hours_ago), 200, []
+        )
+        save_raw(raw_path(openmeteo.SOURCE_SINGLE_RUNS, key, tmp_path), raw)
+    budget = backfill.persistent_budget(tmp_path, tmp_path / "state.json")
+    assert budget.used_today() in (0, 3)  # 3 unless the call two hours ago was before midnight UTC
+    assert sum(c for _, c in budget._spent) == 3
+    assert (tmp_path / "state.json").exists()
