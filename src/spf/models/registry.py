@@ -17,6 +17,7 @@ import yaml
 
 from spf.config import REPO_ROOT
 from spf.models.base import Model
+from spf.models.claude import ClaudeForecaster
 from spf.models.gbm import QuantileGbm
 from spf.models.lear import Lear
 from spf.models.naive import NaiveD7, NaiveSimilarDay
@@ -42,6 +43,7 @@ class RegistryEntry:
     config_sha256: str
     description: str
     has_intervals: bool
+    prompt_sha256: str | None = None  # LLM models: the frozen prompt file
 
     def config(self, root: Path = REPO_ROOT) -> dict[str, Any]:
         return yaml.safe_load((root / self.config_path).read_text(encoding="utf-8"))
@@ -72,6 +74,7 @@ def load_registry(path: Path = REGISTRY_PATH) -> list[RegistryEntry]:
             config_sha256=item["config_sha256"],
             description=item["description"],
             has_intervals=bool(item["has_intervals"]),
+            prompt_sha256=item.get("prompt_sha256"),
         )
         for model_id, item in raw["models"].items()
     ]
@@ -93,12 +96,22 @@ def check_registry(root: Path = REPO_ROOT) -> list[str]:
                 f"{entry.model_id}: {entry.config_path} has sha256 {actual}, "
                 f"registry says {entry.config_sha256}"
             )
-        if entry.config(root).get("model_id") != entry.model_id:
+        config = entry.config(root)
+        if config.get("model_id") != entry.model_id:
             problems.append(f"{entry.model_id}: config names a different model_id")
+        if "prompt_path" in config:
+            prompt = file_sha256(root / config["prompt_path"])
+            if prompt != config.get("prompt_sha256") or prompt != entry.prompt_sha256:
+                problems.append(f"{entry.model_id}: {config['prompt_path']} has sha256 {prompt}")
     return problems
 
 
-def build_model(entry: RegistryEntry, root: Path = REPO_ROOT) -> Model:
-    """Instantiate a statistical model from its registry entry and config."""
+def build_model(entry: RegistryEntry, root: Path = REPO_ROOT, log_dir: Path | None = None) -> Model:
+    """Instantiate a model from its registry entry and config.
+
+    The ensemble is not built here: it combines other models' outputs.
+    """
     config = entry.config(root)
+    if config["kind"] == "claude":
+        return ClaudeForecaster(entry.model_id, config, log_dir or root / "logs" / "claude")
     return MODEL_CLASSES[config["kind"]](entry.model_id, config)

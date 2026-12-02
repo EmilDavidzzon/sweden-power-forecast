@@ -62,3 +62,13 @@ models:
     config_sha256: 15736895d451cc12a0adcd6d93254dd5cf16586d96a02f43032ecffe94eb79b1
     description: "Mean of lear_v1 and gbm_v1 P50; missing if either is missing."
     has_intervals: false
+  claude_v1:
+    family: llm
+    version: 1
+    status: active
+    effective_from: null  # set at launch (build step 14)
+    config_path: config/models/claude_v1.yaml
+    config_sha256: 7069a284a5860b2c08edb093e57d4f7ad2f2bb3cdf3cc7e979b73ac9bfac741b
+    prompt_sha256: b915e3e3ca7a38bb719f57c78e4700ead13587a7cfa85007db4ecaff9633e726
+    description: "Claude Sonnet 5.5 (claude-sonnet-5-5) with the same information; live only."
+    has_intervals: true

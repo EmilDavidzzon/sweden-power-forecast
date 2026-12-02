@@ -1,0 +1,16 @@
+# claude_v1: Claude Sonnet 5.5 as a forecaster. Live only (hard rule 7).
+# See models/claude_v1/README.md. Frozen from effective_from (hard rule 4):
+# a different model id, prompt or setting is a new version (claude_v2).
+model_id: claude_v1
+kind: claude
+model: claude-sonnet-5-5
+effort: high  # adaptive thinking is always on for this model
+max_tokens: 16000
+prompt_path: prompts/claude_v1.md
+prompt_sha256: b915e3e3ca7a38bb719f57c78e4700ead13587a7cfa85007db4ecaff9633e726
+history_days: 14
+max_rationale_words: 80
+sanity_range_eur_mwh: [-500, 5000]
+request_timeout_seconds: 600
+# List prices used to estimate the cost of each call (USD per million tokens).
+price_per_mtok_usd: {input: 2.0, output: 10.0}

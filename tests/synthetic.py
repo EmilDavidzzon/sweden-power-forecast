@@ -54,6 +54,8 @@ def simulated_table(
                     "target_day": day,
                     "canonical_hour": int(h),
                     "issue_time_utc": pd.Timestamp(nominal_issue_time(day)),
+                    "weather_source": "single_run",
+                    "weather_run_init_utc": pd.Timestamp(day - timedelta(days=1), tz="UTC"),
                     "weekday": day.weekday(),
                     "month": day.month,
                     "doy_sin": 0.0,

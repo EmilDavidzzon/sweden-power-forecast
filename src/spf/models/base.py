@@ -17,6 +17,14 @@ class MissingInput(Exception):
     """A model cannot forecast because an input it needs is missing."""
 
 
+class ModelSkipped(Exception):
+    """A model chose not to run (forecast status ``skipped_no_key`` or ``skipped_budget``)."""
+
+    def __init__(self, status: str, reason: str) -> None:
+        super().__init__(reason)
+        self.status = status
+
+
 @dataclass(frozen=True)
 class ModelInput:
     """Everything a model may use for one forecast. All of it was public at issue time."""
