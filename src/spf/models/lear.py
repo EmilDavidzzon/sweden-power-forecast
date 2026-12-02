@@ -51,9 +51,11 @@ class Lear(Model):
     """Lasso-estimated autoregressive model, refit on every forecast."""
 
     def predict(self, data: ModelInput) -> dict[str, ZoneForecast]:
+        self.last_fits: dict[str, list[WindowFit]] = {}  # per zone, for backtest diagnostics
         out = {}
         for zone in zones():
             fits = self.fit_windows(data, zone)
+            self.last_fits[zone] = fits
             out[zone] = ZoneForecast(p50=tuple(map(float, np.mean([f.p50 for f in fits], axis=0))))
         return out
 

@@ -72,6 +72,7 @@ uv run spf verify [--since REV]   # ledger chain, hashes, schemas, registry, for
 uv run spf health [--sync-issue]  # tomorrow's forecasts and truth; GitHub issue
 uv run spf site build [--from DIR] && uv run spf site serve             # dashboard
 uv run spf tune-gbm               # one-off, data up to 2025-06-30 only
+uv run spf backtest --end <day before launch> [--workers N] [--report-only]   # backtest/ only, never claude_v1
 ```
 
 Dry runs never commit and write forecasts, scores, ledger and logs to a temporary

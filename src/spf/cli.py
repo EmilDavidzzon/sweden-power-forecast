@@ -8,7 +8,7 @@ import http.server
 import itertools
 import logging
 import tempfile
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -17,9 +17,9 @@ from dotenv import load_dotenv
 from spf import health, timeutil, verify
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
-from spf.eval import crosscheck, reports
+from spf.eval import backtest_report, crosscheck, reports
 from spf.models import registry, tuning
-from spf.pipeline import backfill, cqr_seed, forecast, score
+from spf.pipeline import backfill, backtest, cqr_seed, forecast, score
 from spf.site import build as site_build
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
@@ -187,6 +187,25 @@ def _cmd_crosscheck(args: argparse.Namespace) -> int:
     return 0 if result["all_within_tolerance"] else 1
 
 
+def _cmd_backtest(args: argparse.Namespace) -> int:
+    if not args.report_only:
+        if args.end is None:
+            raise SystemExit("--end is required: the last target day (the day before launch)")
+        processed.rebuild_prices()
+        processed.rebuild_weather()
+        main = backtest.run(args.start, args.end, workers=args.workers)
+        log.info("backtest: %s days in %.1f minutes", len(main.days), main.seconds / 60)
+        runs = [main]
+        if args.shift_days:
+            first = max(args.start, args.end - timedelta(days=args.shift_days - 1))
+            runs.append(backtest.run(first, args.end, workers=args.workers, weather_lag_days=1))
+            log.info("shift test: %s days", len(runs[-1].days))
+        backtest.write(runs)
+    md, _ = backtest_report.write(backtest_report.build())
+    print(f"backtest report (not a result): {md.relative_to(REPO_ROOT)}")
+    return 0
+
+
 def _cmd_cqr_seed(args: argparse.Namespace) -> int:
     paths = cqr_seed.generate(args.launch)
     print(f"cqr seed: {len(paths)} files in {cqr_seed.SEED_DIR} (calibration input, never scored)")
@@ -273,6 +292,27 @@ def build_parser() -> argparse.ArgumentParser:
     cross = commands.add_parser("crosscheck", help="ENTSO-E vs elprisetjustnu.se on fixed days")
     cross.add_argument("--days", help="comma-separated days (default: crosscheck_days in settings)")
     cross.set_defaults(handler=_cmd_crosscheck)
+
+    replay = commands.add_parser(
+        "backtest", help="walk-forward backtest and shift test (a sanity check, not a result)"
+    )
+    replay.add_argument(
+        "--start", type=date.fromisoformat, default=backtest.START, help="first target day"
+    )
+    replay.add_argument(
+        "--end", type=date.fromisoformat, help="last target day (the day before launch)"
+    )
+    replay.add_argument("--workers", type=int, default=3, help="processes (results identical)")
+    replay.add_argument(
+        "--shift-days",
+        type=int,
+        default=backtest.SHIFT_DAYS,
+        help="length of the shift test at the end of the period (0: none)",
+    )
+    replay.add_argument(
+        "--report-only", action="store_true", help="rebuild the report from stored output"
+    )
+    replay.set_defaults(handler=_cmd_backtest)
 
     seed = commands.add_parser(
         "cqr-seed",

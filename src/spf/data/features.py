@@ -223,8 +223,13 @@ def build_rows(
     issue_time: datetime,
     prices: pd.DataFrame,
     weather: WeatherIndex,
+    weather_lag_days: int = 0,
 ) -> pd.DataFrame:
-    """Feature rows for the four zones x 24 canonical hours of one target day."""
+    """Feature rows for the four zones x 24 canonical hours of one target day.
+
+    ``weather_lag_days`` is for the backtest's shift test only: the weather is
+    the newest forecast that was public that many days before the issue time.
+    """
     if timeutil.local_date(issue_time) >= target_day:
         raise ValueError(f"issue time {issue_time} is not before target day {target_day}")
     used_available_at = []
@@ -237,7 +242,7 @@ def build_rows(
             if row is not None:
                 used_available_at.append(row["available_at_utc"])
 
-    choice = weather.choose(target_day, issue_time)
+    choice = weather.choose(target_day, issue_time - timedelta(days=weather_lag_days))
     if choice is not None:
         assert_available(choice.rows["available_at_utc"], issue_time, f"weather for {target_day}")
         hourly_weather = weather_features(choice.rows)
@@ -309,12 +314,13 @@ def build_table(
     prices: pd.DataFrame,
     weather: WeatherIndex,
     issue_time_for: Callable[[date], datetime] = nominal_issue_time,
+    weather_lag_days: int = 0,
 ) -> pd.DataFrame:
     """Feature rows for every target day from ``start`` to ``end`` (history rows)."""
     frames = []
     for ordinal in range(start.toordinal(), end.toordinal() + 1):
         day = date.fromordinal(ordinal)
-        frames.append(build_rows(day, issue_time_for(day), prices, weather))
+        frames.append(build_rows(day, issue_time_for(day), prices, weather, weather_lag_days))
     return pd.concat(frames, ignore_index=True)
 
 

@@ -29,7 +29,7 @@ from spf.config import REPO_ROOT, locations, settings, zones
 from spf.data import features, processed
 from spf.data.store import raw_path, save_raw
 from spf.models import ensemble, registry
-from spf.models.base import MissingInput, ModelInput, ModelSkipped, ZoneForecast
+from spf.models.base import MissingInput, Model, ModelInput, ModelSkipped, ZoneForecast
 from spf.models.claude import ClaudeForecaster
 from spf.pipeline.backfill import days_between
 from spf.sources import elpris, entsoe, external, openmeteo
@@ -217,6 +217,43 @@ def _write_json(path: Path, document: dict[str, Any]) -> None:
 # --- Run --------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class ModelOutcome:
+    """One model's result for one target day."""
+
+    status: str  # ok, missing_source, failed, skipped_no_key, skipped_budget
+    forecast: dict[str, ZoneForecast] | None
+    error: str | None = None
+    model: Model | None = None  # the fitted model, for its logs and diagnostics
+
+
+def run_model(
+    entry: registry.RegistryEntry,
+    data: ModelInput,
+    earlier: dict[str, dict[str, ZoneForecast] | None],
+    root: Path = REPO_ROOT,
+    dry_run: bool = False,
+) -> ModelOutcome:
+    """Build, refit and run one model in isolation (hard rule 10).
+
+    The live job and the backtest both call this. ``earlier`` holds the
+    forecasts of models already run for the same day (the ensemble's members).
+    """
+    model = None
+    try:
+        if entry.config()["kind"] == "ensemble":
+            return ModelOutcome("ok", ensemble.combine(earlier, entry.config()["members"]))
+        model = registry.build_model(entry, data_root=root, dry_run=dry_run)
+        return ModelOutcome("ok", model.predict(data), model=model)
+    except MissingInput as exc:
+        return ModelOutcome("missing_source", None, str(exc), model)
+    except ModelSkipped as exc:
+        return ModelOutcome(exc.status, None, str(exc), model)
+    except Exception as exc:  # failure isolation: one model never stops the others
+        log.exception("%s failed", entry.model_id)
+        return ModelOutcome("failed", None, f"{type(exc).__name__}: {exc}", model)
+
+
 def _entries_to_run(
     target_day: date, dry_run: bool, only: set[str] | None
 ) -> list[registry.RegistryEntry]:
@@ -296,30 +333,18 @@ def run_forecast(
 
     results: dict[str, dict[str, ZoneForecast] | None] = {}
     for entry in entries:
-        model = None
-        forecast, status, error, notes = None, "ok", None, None
-        try:
-            if entry.config()["kind"] == "ensemble":
-                forecast = ensemble.combine(results, entry.config()["members"])
-            else:
-                model = registry.build_model(entry, data_root=root, dry_run=run.dry_run)
-                forecast = model.predict(data)
-                if isinstance(model, ClaudeForecaster) and model.call_log:
-                    notes = model.call_log["rationale"]
-        except MissingInput as exc:
-            status, error = "missing_source", str(exc)
-        except ModelSkipped as exc:
-            status, error = exc.status, str(exc)
-        except Exception as exc:  # failure isolation: one model never stops the others
-            log.exception("%s failed", entry.model_id)
-            status, error = "failed", f"{type(exc).__name__}: {exc}"
-        finally:
-            if isinstance(model, ClaudeForecaster) and model.call_log:
-                _write_claude_log(run, model.call_log)
-        results[entry.model_id] = forecast if status == "ok" else None
+        outcome = run_model(entry, data, results, root, run.dry_run)
+        status, forecast, notes = outcome.status, outcome.forecast, None
+        if isinstance(outcome.model, ClaudeForecaster) and outcome.model.call_log:
+            _write_claude_log(run, outcome.model.call_log)
+            if status == "ok":
+                notes = outcome.model.call_log["rationale"]
+        results[entry.model_id] = forecast
         run.statuses[entry.model_id] = status
         path = forecast_dir / f"{entry.model_id}.json"
-        _write_json(path, forecast_document(entry, run, status, forecast, inputs, error, notes))
+        _write_json(
+            path, forecast_document(entry, run, status, forecast, inputs, outcome.error, notes)
+        )
         ledger.append(
             run.out_root / settings()["paths"]["ledger"],
             run.out_root,

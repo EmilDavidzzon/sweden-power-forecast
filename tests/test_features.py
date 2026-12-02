@@ -108,6 +108,21 @@ def test_leaked_weather_raises(prices, weather, monkeypatch) -> None:
         features.build_rows(T, features.nominal_issue_time(T), prices, weather)
 
 
+def test_weather_lag_uses_the_forecast_public_a_day_earlier(prices, weather) -> None:
+    """The shift test's input: the same prices, weather that was public 24 hours earlier."""
+    issue = features.nominal_issue_time(T)
+    live = features.build_rows(T, issue, prices, weather)
+    lagged = features.build_rows(T, issue, prices, weather, weather_lag_days=1)
+    assert (live["weather_run_init_utc"] == pd.Timestamp("2026-12-01T00:00Z")).all()
+    pd.testing.assert_series_equal(live["price_d1"], lagged["price_d1"])
+    earlier = weather.choose(T, issue - timedelta(days=1))
+    if earlier is None:
+        assert (lagged["weather_source"] == "missing").all() and lagged["temp"].isna().all()
+    else:
+        assert (earlier.rows["available_at_utc"] <= issue - timedelta(days=1)).all()
+        assert (lagged["weather_source"] == earlier.source).all()
+
+
 def test_assert_available() -> None:
     issue = datetime(2026, 12, 1, 8, tzinfo=UTC)
     features.assert_available([pd.Timestamp("2026-12-01T08:00Z")], issue, "ok")
