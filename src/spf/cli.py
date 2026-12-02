@@ -11,11 +11,11 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from spf import timeutil
+from spf import health, timeutil, verify
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
 from spf.models import registry, tuning
-from spf.pipeline import backfill, forecast
+from spf.pipeline import backfill, forecast, score
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
 
@@ -73,10 +73,12 @@ def _cmd_coverage(args: argparse.Namespace) -> int:
     return 0
 
 
-def _dry_run_dir(enabled: bool) -> Path | None:
-    if not enabled:
+def _dry_run_dir(args: argparse.Namespace) -> Path | None:
+    if not args.dry_run:
+        if args.out:
+            raise SystemExit("--out is only allowed with --dry-run")
         return None
-    path = Path(tempfile.mkdtemp(prefix="spf-dry-run-"))
+    path = args.out or Path(tempfile.mkdtemp(prefix="spf-dry-run-"))
     log.info("dry run: writing outputs to %s (never committed)", path)
     return path
 
@@ -92,7 +94,7 @@ def _cmd_forecast(args: argparse.Namespace) -> int:
             target_day=args.date,
             dry_run=args.dry_run,
             only=only,
-            out_root=_dry_run_dir(args.dry_run),
+            out_root=_dry_run_dir(args),
         )
     log.info(
         "forecast %s: %s/%s models ok, on_time=%s, %s",
@@ -105,6 +107,40 @@ def _cmd_forecast(args: argparse.Namespace) -> int:
     for note in run.notes:
         log.info("note: %s", note)
     print(f"forecast: {run.target_day} ({run.n_ok}/{len(run.statuses)} models)")
+    return 0
+
+
+def _cmd_score(args: argparse.Namespace) -> int:
+    now = datetime.now(UTC)
+    with PoliteClient() as client:
+        run = score.run_score(client, now, args.date, args.dry_run, out_root=_dry_run_dir(args))
+    for note in run.notes:
+        log.info("note: %s", note)
+    if run.waiting:
+        log.info("truth not available yet for: %s", ", ".join(map(str, run.waiting)))
+    print(f"score: {', '.join(map(str, run.scored)) or 'nothing new'}")
+    if not args.dry_run:
+        problems = health.check(now)
+        log.info("health: %s", "; ".join(problems) or "ok")
+    return 0
+
+
+def _cmd_verify(args: argparse.Namespace) -> int:
+    problems = verify.verify(since=args.since)
+    for problem in problems:
+        print(f"FAIL {problem}")
+    print("verify: ok" if not problems else f"verify: {len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+def _cmd_health(args: argparse.Namespace) -> int:
+    now = datetime.now(UTC)
+    problems = health.check(now)
+    for problem in problems:
+        print(f"PROBLEM {problem}")
+    if args.sync_issue:
+        print(f"issue: {health.sync_issue(problems, now)}")
+    print("health: ok" if not problems else f"health: {len(problems)} problem(s)")
     return 0
 
 
@@ -158,7 +194,26 @@ def build_parser() -> argparse.ArgumentParser:
     predict.add_argument("--date", type=date.fromisoformat, help="target day (default: tomorrow)")
     predict.add_argument("--dry-run", action="store_true", help="write to a temporary directory")
     predict.add_argument("--models", help="comma-separated model ids (dry runs only)")
+    predict.add_argument("--out", type=Path, help="dry-run output directory")
     predict.set_defaults(handler=_cmd_forecast)
+
+    scoring = commands.add_parser("score", help="the afternoon scoring job")
+    scoring.add_argument("--date", type=date.fromisoformat, help="score only this delivery day")
+    scoring.add_argument("--dry-run", action="store_true", help="write to a temporary directory")
+    scoring.add_argument("--out", type=Path, help="dry-run directory (e.g. a forecast dry run's)")
+    scoring.set_defaults(handler=_cmd_score)
+
+    check = commands.add_parser("verify", help="ledger, hashes, schemas, registry, immutability")
+    check.add_argument(
+        "--since", help="also check that git only added forecast files since this commit"
+    )
+    check.set_defaults(handler=_cmd_verify)
+
+    healthy = commands.add_parser("health", help="check tomorrow's forecasts and truth")
+    healthy.add_argument(
+        "--sync-issue", action="store_true", help="open/update/close the GitHub issue"
+    )
+    healthy.set_defaults(handler=_cmd_health)
 
     tune = commands.add_parser(
         "tune-gbm", help="one-off GBM hyperparameter search on data up to 2025-06-30"

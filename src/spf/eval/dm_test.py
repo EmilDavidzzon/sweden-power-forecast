@@ -43,6 +43,13 @@ def _autocovariance(centered: np.ndarray, lag: int) -> float:
     return float(np.sum(centered[lag:] * centered[: len(centered) - lag]) / len(centered))
 
 
+def _ratio(mean: float, variance: float, n: int) -> float:
+    """mean / sqrt(variance / n); 0 for identical models, +-inf for a constant difference."""
+    if variance <= 0:
+        return 0.0 if mean == 0 else math.copysign(math.inf, mean)
+    return mean / math.sqrt(variance / n)
+
+
 def newey_west_lag(n: int) -> int:
     """The usual automatic bandwidth floor(4 * (n / 100) ** (2 / 9))."""
     return math.floor(4 * (n / 100) ** (2 / 9))
@@ -61,8 +68,8 @@ def dm_test(differential: np.ndarray, hac_lag: int | None = None) -> DmResult:
     long_run = gamma0 + 2 * sum(
         (1 - k / (lag + 1)) * _autocovariance(centered, k) for k in range(1, lag + 1)
     )
-    statistic = mean / math.sqrt(gamma0 / n)
-    statistic_hac = mean / math.sqrt(max(long_run, 1e-12) / n)
+    statistic = _ratio(mean, gamma0, n)
+    statistic_hac = _ratio(mean, long_run, n)
     return DmResult(
         n=n,
         mean_differential=mean,

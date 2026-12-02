@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Daily score file (SPEC.md 10.2)",
+  "type": "object",
+  "required": ["schema_version", "target_date", "scored_at_utc", "code_commit", "github_run_url", "truth", "models"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "target_date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "scored_at_utc": {"type": "string", "pattern": "Z$"},
+    "code_commit": {"type": ["string", "null"]},
+    "github_run_url": {"type": ["string", "null"]},
+    "truth": {
+      "type": "object",
+      "propertyNames": {"enum": ["SE1", "SE2", "SE3", "SE4"]},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["source", "cross_check_max_abs_diff", "cross_check_flag", "hours"],
+        "properties": {
+          "source": {"type": "string"},
+          "cross_check_max_abs_diff": {"type": ["number", "null"]},
+          "cross_check_flag": {"type": "boolean"},
+          "hours": {
+            "type": "array", "minItems": 23, "maxItems": 25,
+            "items": {
+              "type": "object",
+              "required": ["hour_start_utc", "hour_local", "eur_mwh"],
+              "properties": {
+                "hour_start_utc": {"type": "string"},
+                "hour_local": {"type": "string"},
+                "eur_mwh": {"type": "number"}
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status", "on_time", "scored", "reason", "zones"],
+        "properties": {
+          "status": {"type": "string"},
+          "on_time": {"type": "boolean"},
+          "scored": {"type": "boolean"},
+          "reason": {"type": ["string", "null"]},
+          "zones": {"type": "object"}
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

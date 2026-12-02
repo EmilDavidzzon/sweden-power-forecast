@@ -1,50 +1,17 @@
 """End-to-end forecast dry runs on recorded data, and the ledger chain."""
 
 import json
-import shutil
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-import httpx
 import pytest
 
 from spf import ledger, timeutil
-from spf.models import gbm
 from spf.pipeline import forecast
 
-from .conftest import FIXTURES
+from .conftest import Offline
 
-E2E = FIXTURES / "e2e"
-
-
-class Offline:
-    """No network: every source answers 404, so only recorded data is used."""
-
-    def __init__(self) -> None:
-        self.urls: list[str] = []
-
-    def get(self, url: str, params: dict[str, str] | None = None) -> httpx.Response:
-        self.urls.append(url)
-        return httpx.Response(404, text="offline", request=httpx.Request("GET", url))
-
-
-@pytest.fixture(autouse=True)
-def small_gbm(monkeypatch):
-    """These tests check the plumbing, not accuracy: keep LightGBM tiny and single-threaded."""
-    original = gbm.fit_predict
-
-    def fast(config, train, predict, weights=None):
-        params = config["params"] | {"n_estimators": 20, "num_threads": 1}
-        return original(config | {"params": params}, train, predict, weights)
-
-    monkeypatch.setattr(gbm, "fit_predict", fast)
-
-
-@pytest.fixture
-def data_root(tmp_path) -> Path:
-    root = tmp_path / "repo"
-    shutil.copytree(E2E, root)
-    return root
+pytestmark = pytest.mark.usefixtures("small_gbm")
 
 
 def dry_run(data_root: Path, out: Path, target: date, monkeypatch) -> forecast.ForecastRun:

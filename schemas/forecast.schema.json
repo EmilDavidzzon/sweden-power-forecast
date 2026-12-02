@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Forecast file (SPEC.md 10.1)",
+  "type": "object",
+  "required": ["schema_version", "model_id", "target_date", "issued_at_utc", "gate_closure_utc",
+               "on_time", "status", "code_commit", "github_run_url", "config_sha256", "inputs",
+               "unit", "zones", "notes"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "model_id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "target_date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "issued_at_utc": {"type": "string", "pattern": "Z$"},
+    "gate_closure_utc": {"type": "string", "pattern": "Z$"},
+    "on_time": {"type": "boolean"},
+    "status": {"enum": ["ok", "failed", "skipped_no_key", "skipped_budget", "missing_source"]},
+    "code_commit": {"type": ["string", "null"]},
+    "github_run_url": {"type": ["string", "null"]},
+    "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "inputs": {"type": "object"},
+    "unit": {"const": "EUR/MWh"},
+    "zones": {
+      "type": "object",
+      "propertyNames": {"enum": ["SE1", "SE2", "SE3", "SE4"]},
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 23,
+        "maxItems": 25,
+        "items": {
+          "type": "object",
+          "required": ["hour_start_utc", "hour_local", "p10", "p50", "p90"],
+          "properties": {
+            "hour_start_utc": {"type": "string", "pattern": "Z$"},
+            "hour_local": {"type": "string", "pattern": "^\\d{2}:00$"},
+            "p10": {"type": ["number", "null"]},
+            "p50": {"type": "number"},
+            "p90": {"type": ["number", "null"]}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "notes": {"type": ["string", "null"]},
+    "error": {"type": "string"}
+  },
+  "additionalProperties": false
+}

@@ -141,3 +141,10 @@ def test_holm_by_hand() -> None:
     adjusted = dm.holm({"a": 0.01, "b": 0.04, "c": 0.03})
     assert adjusted == pytest.approx({"a": 0.03, "b": 0.06, "c": 0.06})
     assert dm.holm({"x": 0.6, "y": 0.7}) == pytest.approx({"x": 1.0, "y": 1.0})
+
+
+def test_dm_test_with_identical_or_constant_differences() -> None:
+    same = dm.dm_test(np.zeros(30))
+    assert (same.statistic, same.p_value) == (0.0, 0.5)
+    always_better = dm.dm_test(np.full(30, -1.0))
+    assert always_better.statistic == -math.inf and always_better.p_value == 0.0

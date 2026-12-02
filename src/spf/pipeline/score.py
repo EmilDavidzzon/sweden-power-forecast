@@ -1,0 +1,303 @@
+"""The afternoon scoring job (SPEC.md Section 7.2): ``spf score``.
+
+For every delivery day of the last week that has forecasts but no score yet:
+fetch the truth (elprisetjustnu.se, ENTSO-E as fallback and cross-check),
+validate it, score every forecast file and write ``scores/daily/{T}.json``.
+Then rebuild ``scores/summary.json`` (since launch, last 30 days, per month,
+Diebold-Mariano tests from 30 common days) and, when a month has ended, its
+report. Only on-time forecasts of models effective for that day count.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from spf import timeutil
+from spf.config import REPO_ROOT, settings, zones
+from spf.data import processed
+from spf.data.store import raw_path, save_raw
+from spf.data.validate import CROSS_CHECK_TOLERANCE
+from spf.eval import dm_test, metrics, reports
+from spf.models import registry
+from spf.pipeline.forecast import provenance
+from spf.sources import elpris, entsoe
+from spf.sources.http import HttpGetter
+
+log = logging.getLogger(__name__)
+
+LOOKBACK_DAYS = 7
+DM_REFERENCES = ("naive_sd", "gbm_v1")
+
+
+@dataclass
+class ScoreRun:
+    out_root: Path
+    scored: list[date] = field(default_factory=list)
+    waiting: list[date] = field(default_factory=list)  # truth not (yet) available
+    notes: list[str] = field(default_factory=list)
+
+
+def _dirs(out_root: Path) -> tuple[Path, Path]:
+    paths = settings()["paths"]
+    return out_root / paths["forecasts"], out_root / paths["scores"]
+
+
+def fetch_truth(client: HttpGetter, root: Path, day: date) -> list[str]:
+    """Store elprisetjustnu.se prices for ``day`` and, with a token, ENTSO-E's for the cross-check."""
+    notes = []
+    token = entsoe.token_from_env()
+    for zone in zones():
+        path = raw_path(elpris.SOURCE, elpris.raw_key(day, zone), root)
+        if not path.exists():
+            raw = elpris.fetch_day(client, day, zone)
+            if raw is not None:
+                save_raw(path, raw)
+        if token is None:
+            continue
+        daily = raw_path(entsoe.SOURCE, f"{day:%Y}/{day.isoformat()}_{zone}", root)
+        monthly = raw_path(entsoe.SOURCE, f"{day:%Y}/{day:%Y-%m}_{zone}", root)
+        if daily.exists() or monthly.exists():
+            continue
+        start = timeutil.local_midnight_utc(day)
+        eic = settings()["zones"][zone]["eic"]
+        try:
+            raw = entsoe.fetch_day_ahead(client, token, eic, start, start + timedelta(days=1))
+        except entsoe.EntsoeError as exc:
+            notes.append(f"ENTSO-E {day} {zone}: {exc}")
+            continue
+        if raw is not None:
+            save_raw(daily, raw)
+    return notes
+
+
+def _truth(tables: processed.PriceTables, day: date) -> dict[str, dict[str, Any]] | None:
+    """Validated hourly truth per zone, or None if any zone is not available yet."""
+    out = {}
+    for zone in zones():
+        checks = tables.checks[
+            (tables.checks["zone"] == zone) & (tables.checks["delivery_day"] == day)
+        ]
+        used = checks[checks["used"]]
+        if used.empty:
+            return None
+        hourly = tables.hourly[
+            (tables.hourly["zone"] == zone) & (tables.hourly["delivery_day"] == day)
+        ]
+        difference = used["cross_check_max_abs_diff"].iloc[0]
+        difference = None if pd.isna(difference) else float(difference)
+        out[zone] = {
+            "source": str(used["source"].iloc[0]),
+            "cross_check_max_abs_diff": difference,
+            "cross_check_flag": difference is not None and difference > CROSS_CHECK_TOLERANCE,
+            "hours": [
+                {
+                    "hour_start_utc": f"{row.hour_start_utc:%Y-%m-%dT%H:%M:%SZ}",
+                    "hour_local": row.hour_local,
+                    "eur_mwh": round(float(row.eur_mwh), 4),
+                }
+                for row in hourly.sort_values("hour_start_utc").itertuples()
+            ],
+        }
+    return out
+
+
+def score_forecast(
+    document: dict[str, Any],
+    truth: dict[str, dict[str, Any]],
+    previous: dict[str, dict[str, Any]] | None,
+    effective: bool,
+) -> dict[str, Any]:
+    """Score one forecast file against the truth; official only if on time, ok and effective."""
+    status, on_time = document["status"], document["on_time"]
+    reason = None
+    if status != "ok":
+        reason = f"status {status}"
+    elif not on_time:
+        reason = "late (issued after gate closure)"
+    elif not effective:
+        reason = "model not effective for this day"
+    zones_out = {}
+    for zone, hours in document["zones"].items():
+        actual = {h["hour_start_utc"]: h["eur_mwh"] for h in truth[zone]["hours"]}
+        if [h["hour_start_utc"] for h in hours] != list(actual):
+            raise ValueError(f"{document['model_id']} {zone}: hours do not match the truth")
+        has_interval = hours[0]["p10"] is not None
+        previous_truth = [h["eur_mwh"] for h in previous[zone]["hours"]] if previous else None
+        zones_out[zone] = metrics.score_day(
+            truth=list(actual.values()),
+            p50=[h["p50"] for h in hours],
+            p10=[h["p10"] for h in hours] if has_interval else None,
+            p90=[h["p90"] for h in hours] if has_interval else None,
+            previous_truth=previous_truth,
+        )
+    return {
+        "status": status,
+        "on_time": on_time,
+        "scored": reason is None,
+        "reason": reason,
+        "zones": zones_out,
+    }
+
+
+def _forecast_days(forecasts_dir: Path, scores_dir: Path, first: date, last: date) -> list[date]:
+    days = []
+    for folder in sorted(forecasts_dir.glob("*")):
+        try:
+            day = date.fromisoformat(folder.name)
+        except ValueError:
+            continue
+        if first <= day <= last and not (scores_dir / "daily" / f"{day}.json").exists():
+            days.append(day)
+    return days
+
+
+def run_score(
+    client: HttpGetter,
+    now: datetime,
+    target_day: date | None = None,
+    dry_run: bool = False,
+    root: Path = REPO_ROOT,
+    out_root: Path | None = None,
+) -> ScoreRun:
+    """Score every delivery day of the last week that has forecasts but no score."""
+    run = ScoreRun(out_root=out_root or root)
+    forecasts_dir, scores_dir = _dirs(run.out_root)
+    today = timeutil.local_date(now)
+    if target_day is not None:
+        days = _forecast_days(forecasts_dir, scores_dir, target_day, target_day)
+    else:
+        days = _forecast_days(
+            forecasts_dir,
+            scores_dir,
+            today - timedelta(days=LOOKBACK_DAYS),
+            today + timedelta(days=1),
+        )
+    if days:
+        for day in days:
+            run.notes += fetch_truth(client, root, day)
+        tables = processed.rebuild_prices(root)
+        entries = {e.model_id: e for e in registry.load_registry()}
+        for day in days:
+            truth = _truth(tables, day)
+            if truth is None:
+                run.waiting.append(day)
+                continue
+            previous = _truth(tables, day - timedelta(days=1))
+            models = {}
+            for path in sorted((forecasts_dir / day.isoformat()).glob("*.json")):
+                document = json.loads(path.read_text(encoding="utf-8"))
+                entry = entries.get(document["model_id"])
+                effective = entry is not None and (
+                    entry.is_live(day) or (dry_run and entry.status == "active")
+                )
+                models[document["model_id"]] = score_forecast(document, truth, previous, effective)
+            score = {
+                "schema_version": 1,
+                "target_date": day.isoformat(),
+                "scored_at_utc": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
+                **provenance(),
+                "truth": truth,
+                "models": models,
+            }
+            path = scores_dir / "daily" / f"{day}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(score, indent=1) + "\n", encoding="utf-8")
+            run.scored.append(day)
+            flagged = [z for z, t in truth.items() if t["cross_check_flag"]]
+            if flagged:
+                run.notes.append(
+                    f"{day}: truth differs from ENTSO-E by > 0.01 EUR/MWh in {flagged}"
+                )
+
+    summary = build_summary(scores_dir)
+    (scores_dir / "summary.json").parent.mkdir(parents=True, exist_ok=True)
+    (scores_dir / "summary.json").write_text(
+        json.dumps(summary, indent=1, default=str) + "\n", encoding="utf-8"
+    )
+    if not dry_run and run.out_root == root:
+        reports.update_readme(root / "README.md", reports.leaderboard_markdown(summary))
+    month = _month_just_ended(today)
+    report = run.out_root / settings()["paths"]["reports"] / f"{month}.md"
+    if summary["n_days"] and not report.exists() and _has_scores_in(scores_dir, month):
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(reports.monthly_report(month, scores_dir), encoding="utf-8")
+        run.notes.append(f"monthly report {month} written")
+    return run
+
+
+# --- Summaries --------------------------------------------------------------
+
+
+def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    return json.loads(frame.replace({np.nan: None}).to_json(orient="records"))
+
+
+def dm_tests(rows: pd.DataFrame) -> list[dict[str, Any]]:
+    """DM tests of every model against the references, per zone and all zones (>= 30 common days)."""
+    daily = rows.pivot_table(index=["zone", "target_day"], columns="model_id", values="mae")
+    all_zones = rows.groupby(["model_id", "target_day"])["mae"].agg(["mean", "count"]).reset_index()
+    all_zones = all_zones[all_zones["count"] == 4].pivot(
+        index="target_day", columns="model_id", values="mean"
+    )
+    results = []
+    for zone, table in [
+        *((z, daily.xs(z)) for z in daily.index.get_level_values(0).unique()),
+        ("all", all_zones),
+    ]:
+        for reference in DM_REFERENCES:
+            if reference not in table:
+                continue
+            for model_id in table.columns:
+                if model_id == reference:
+                    continue
+                common = table[[model_id, reference]].dropna()
+                if len(common) < dm_test.MIN_COMMON_DAYS:
+                    continue
+                result = dm_test.dm_test((common[model_id] - common[reference]).to_numpy())
+                results.append(
+                    {"model_id": model_id, "versus": reference, "zone": zone, **result.__dict__}
+                )
+    return results
+
+
+def build_summary(scores_dir: Path) -> dict[str, Any]:
+    rows = reports.official_rows(scores_dir)
+    if rows.empty:
+        return {"generated_at_utc": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}", "n_days": 0}
+    first, last = rows["target_day"].min(), rows["target_day"].max()
+    months = sorted({f"{d:%Y-%m}" for d in rows["target_day"]})
+    return {
+        "generated_at_utc": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
+        "first_scored_day": first.isoformat(),
+        "last_scored_day": last.isoformat(),
+        "n_days": int(rows["target_day"].nunique()),
+        "interim": True,  # until the pre-registered checkpoints (PREREGISTRATION.md)
+        "since_launch": _records(metrics.summarize(rows)),
+        "last_30_days": _records(metrics.summarize(rows, last - timedelta(days=29), last)),
+        "by_month": {
+            month: _records(
+                metrics.summarize(
+                    rows[rows["target_day"].map(lambda d, m=month: f"{d:%Y-%m}" == m)]
+                )
+            )
+            for month in months
+        },
+        "tests": dm_tests(rows),
+        "tests_note": f"one-sided Diebold-Mariano (multivariate L1), shown from {dm_test.MIN_COMMON_DAYS} common days; interim",
+    }
+
+
+def _month_just_ended(today: date) -> str:
+    return f"{today.replace(day=1) - timedelta(days=1):%Y-%m}"
+
+
+def _has_scores_in(scores_dir: Path, month: str) -> bool:
+    return any((scores_dir / "daily").glob(f"{month}-*.json"))
