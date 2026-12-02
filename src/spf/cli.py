@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import functools
+import http.server
 import itertools
 import logging
 import tempfile
@@ -16,6 +18,7 @@ from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
 from spf.models import registry, tuning
 from spf.pipeline import backfill, forecast, score
+from spf.site import build as site_build
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
 
@@ -144,6 +147,22 @@ def _cmd_health(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_site(args: argparse.Namespace) -> int:
+    if args.action == "build":
+        source = args.source or REPO_ROOT
+        sizes = site_build.build_site_data(source, dry_run=args.source is not None)
+        total = sum(sizes.values())
+        log.info("site data: %s", ", ".join(f"{k} {v / 1024:.1f} KB" for k, v in sizes.items()))
+        print(f"site build: {total / 1024:.1f} KB of data" + (" (dry run)" if args.source else ""))
+        return 0 if total < 1_000_000 else 1
+    site_dir = REPO_ROOT / "site"
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=site_dir)
+    with http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
+        print(f"serving {site_dir} at http://127.0.0.1:{args.port}/ (Ctrl+C to stop)")
+        server.serve_forever()
+    return 0
+
+
 def _cmd_tune_gbm(args: argparse.Namespace) -> int:
     entry = next(e for e in registry.load_registry() if e.model_id == "gbm_v1")
     config = entry.config()
@@ -214,6 +233,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--sync-issue", action="store_true", help="open/update/close the GitHub issue"
     )
     healthy.set_defaults(handler=_cmd_health)
+
+    site = commands.add_parser("site", help="build or serve the dashboard")
+    site.add_argument("action", choices=["build", "serve"])
+    site.add_argument("--from", dest="source", type=Path, help="build from a dry-run directory")
+    site.add_argument("--port", type=int, default=8000)
+    site.set_defaults(handler=_cmd_site)
 
     tune = commands.add_parser(
         "tune-gbm", help="one-off GBM hyperparameter search on data up to 2025-06-30"
