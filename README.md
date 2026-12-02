@@ -1,5 +1,205 @@
 # Sweden Power Forecast
 
-A live forecasting experiment on Swedish day-ahead electricity prices.
+A live, pre-registered experiment: every morning, competing models forecast tomorrow's electricity prices in Sweden, and every afternoon they are scored against the real auction results.
 
-Work in progress, see [SPEC.md](SPEC.md).
+[![CI](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/ci.yml/badge.svg)](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/ci.yml)
+[![Forecast](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/forecast.yml/badge.svg)](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/forecast.yml)
+[![Pages](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/site.yml/badge.svg)](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/site.yml)
+
+**Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)**
+
+**Status:** Launching December 2026. <!-- TODO STOP4: replace with the first official delivery day and "Day N of the experiment". -->
+
+<!-- LEADERBOARD:START -->
+Launching December 2026. The leaderboard appears here after the first scored day.
+<!-- LEADERBOARD:END -->
+
+## In short
+
+Sweden's electricity for each hour of tomorrow is sold in a daily auction that closes at noon. This project forecasts those prices every morning for Sweden's four price zones, using two simple benchmarks, a statistical model, two machine-learning models, a combination of them, and Claude, a large language model. Each forecast is committed to this public repository before the auction closes, and any later change would be detectable: every forecast is chained into a hash ledger, checked before each push, and traceable to GitHub's own log of the run that made it. Every afternoon the forecasts are scored against the real prices, and the results build up into a track record anyone can audit. The questions, and what would count as a negative result, are written down before the first forecast.
+
+## The daily cycle
+
+All times come from cron schedules in UTC. The code converts them to Swedish time with the `Europe/Stockholm` time zone, so summer and winter time are handled automatically: Sweden is UTC+1 in winter and UTC+2 in summer.
+
+```mermaid
+flowchart LR
+    A["Morning forecast<br/>forecast.yml<br/>06:41, 07:53, 08:47 UTC"] --> B["Gate closure<br/>12:00 Stockholm<br/>11:00 UTC winter, 10:00 UTC summer"]
+    B --> C["Prices published<br/>about 13:00 Stockholm"]
+    C --> D["Afternoon scoring<br/>score.yml<br/>12:29, 14:17, 17:43, 21:13 UTC"]
+    D --> E["Dashboard deployed<br/>site.yml, GitHub Pages"]
+    A --> E
+```
+
+| Step | UTC | Stockholm, winter | Stockholm, summer |
+|---|---|---|---|
+| Forecast attempts (the job is idempotent: later attempts only fill gaps) | 06:41, 07:53, 08:47 | 07:41, 08:53, 09:47 | 08:41, 09:53, 10:47 |
+| Gate closure (the auction stops taking bids) | 11:00 or 10:00 | 12:00 | 12:00 |
+| Scoring attempts (truth is usually public around 13:00 Stockholm) | 12:29, 14:17, 17:43, 21:13 | 13:29, 15:17, 18:43, 22:13 | 14:29, 16:17, 19:43, 23:13 |
+
+All three forecast attempts run before the earliest gate closure (10:00 UTC in summer). A forecast issued after gate closure is still stored, flagged `on_time: false`, and never counted.
+
+## The competitors
+
+A **bidding zone** is one of Sweden's four price areas (SE1 Luleå, SE2 Sundsvall, SE3 Stockholm, SE4 Malmö). Each model forecasts every hour of tomorrow in all four. A **quantile** forecast gives a value the price should fall below with a given probability: P50 is the median, and P10 to P90 is an 80% interval.
+
+| Model | Family | Method | Interval | Training and refit |
+|---|---|---|---|---|
+| [`naive_d7`](models/naive_d7/README.md) | naive | Same hour one week earlier. The denominator of rMAE. | no | None |
+| [`naive_sd`](models/naive_sd/README.md) | naive | Similar-day rule (Lago et al. 2021): yesterday for Tuesday to Friday, one week earlier for Saturday to Monday. | no | None |
+| [`lear_v1`](models/lear_v1/README.md) | statistical | LEAR: a lasso regression per hour on the zone's prices of the last 1, 2, 3 and 7 days (96 inputs), temperature and wind (4) and weekday (7), with prices normalised and passed through `asinh`. | no | Refit for every forecast. Mean over calibration windows of 56, 84, 364 and 728 days; a window is used once 90% of its days have complete data. |
+| [`gbm_v1`](models/gbm_v1/README.md) | machine learning | LightGBM quantile regression for P10, P50 and P90, one model per zone and quantile, 32 features (calendar, recent prices, weather). | yes | Refit for every forecast on all data since 2024-03-15. Hyperparameters chosen once by a fixed rule (see the model card). <!-- TODO STOP3: state the final settings and the conformal calibration decision. --> |
+| [`gbm_adaptive_v1`](models/gbm_adaptive_v1/README.md) | machine learning | Identical to `gbm_v1`, except that older training days count less: weight `0.5 ** (age_days / 60)`. | yes | As `gbm_v1` |
+| [`ensemble_v1`](models/ensemble_v1/README.md) | combination | Hour-by-hour mean of the `lear_v1` and `gbm_v1` medians. | no | Missing whenever either member is missing |
+| [`claude_v1`](models/claude_v1/README.md) | large language model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) with a frozen, data-only [prompt](prompts/claude_v1.md): 14 days of prices in all zones, the weather forecast and the calendar. The JSON answer is checked in code. | yes | No training. Live only: never backtested, because its training data may contain historical prices. |
+| [`external_unagi`](models/external_unagi/README.md) | external | An unofficial public forecast, snapshotted before gate closure. | yes | Built but disabled: its licence covers personal use, so it is not published until the author gives permission. |
+
+Every model's recipe (code path, configuration, features, prompt) is frozen. The SHA-256 of each configuration file is pinned in [`models/registry.yaml`](models/registry.yaml).
+
+## Data
+
+| Source | Used for | Available for forecasting from | Licence and attribution |
+|---|---|---|---|
+| [elprisetjustnu.se](https://www.elprisetjustnu.se) | Day-ahead prices: the primary truth for scoring. 15-minute prices from 2025-10-01, hourly before; history from 2021-11-01. | 14:00 Stockholm on the day before delivery. Results usually appear around 12:45 to 13:00, so this is deliberately late. | Free and open for any use. Attribution as the site asks: "Elpriser tillhandahålls av Elpriset just nu.se". |
+| [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | Price history backfill (one request per zone and month), daily cross-check of the truth, and fallback truth. | Same rule as above. | Free API token. <!-- TODO step 13: quote ENTSO-E's terms of use and attribution wording. --> |
+| [Open-Meteo](https://open-meteo.com/) (ECMWF IFS 9 km) | Weather forecasts for 17 locations: temperature, wind at 100 m and 10 m, solar radiation, cloud cover, precipitation. The 00 UTC run of the day before delivery, from the Single Runs archive (from 2024-03-14). | Run start + 6 hours. Fallback 1: the Previous Runs value forecast 48 hours ahead, counted as available 39 hours before its valid time. Fallback 2 (live only): the latest Forecast API run, available when fetched. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), non-commercial free tier. |
+| [`holidays`](https://pypi.org/project/holidays/) package | Swedish public holidays, plus Midsummer Eve and Christmas Eve treated as holidays, bridge days and days before a holiday. | Known in advance. | MIT |
+
+**Do the two price sources agree?** [`reports/crosscheck.md`](reports/crosscheck.md) compares them period by period on seven fixed days (hourly days, the first 15-minute day and both 2026 daylight-saving days) in all four zones: 1824 periods in 28 of 28 zone-days, largest difference 0.0000 EUR/MWh. Re-run it with `uv run spf crosscheck`. After launch, every scored day is cross-checked again and flagged if the sources differ by more than 0.01 EUR/MWh.
+
+<!-- TODO STOP2: link data/COVERAGE.md (coverage table and gaps) once data/raw is committed. -->
+
+## Why you can trust the track record
+
+- **Point-in-time inputs.** Every input record carries `available_at_utc`. The feature builder selects only records public at the issue time, then asserts it on every record it used and raises `LeakageError` otherwise. Live forecasts and the backtest use the same code.
+- **Time-travel tests.** Tests build features at an early issue time and check that later inputs are left out, and inject a late record to check that `LeakageError` is raised.
+- **On time or it does not count.** Only forecasts issued before gate closure are scored.
+- **Immutable forecasts.** Files under `forecasts/` are only ever added. Each one is chained into a SHA-256 hash ledger (`ledger/forecasts.csv`, created with the first forecast) and records the hash of its input snapshot.
+- **History cannot be rewritten quietly.** A repository ruleset on `main` blocks force pushes and branch deletion, for everyone including the owner. Each forecast file also records the commit and the GitHub Actions run that produced it, and those run logs live on GitHub's servers.
+- **Checked before every push.** `spf verify` re-checks the hash chain, every file and input-snapshot hash, the JSON schemas and the registry. The pipeline runs it with `--since origin/main` before every bot push, which fails if any forecast file was modified or deleted. CI runs the same check on every push and pull request.
+- **Frozen recipes.** Configurations and the Claude prompt are pinned by SHA-256 in the registry. A change means a new version (for example `gbm_v2`) that runs next to the old one, at most one per model family every 28 days, announced in advance.
+- **No early runs.** The scheduled jobs only run when the repository variable `SPF_LIVE` is `true`, which is set at launch. Manual runs default to dry runs that commit nothing.
+- **Pre-registration.** The hypotheses and the analysis plan are fixed before the first official forecast. <!-- TODO STOP4: link PREREGISTRATION.md and summarise H1 to H7. -->
+- **Backtest and live never mix.** Backtest output lives only in `backtest/` and is never shown as a live result. `claude_v1` is never backtested.
+
+## Evaluation
+
+Only on-time forecasts are scored. Every metric is computed per model, zone and day over the day's local hours (23, 24 or 25), then averaged, and always reported with **n**, the number of scored days.
+
+| Metric | Definition |
+|---|---|
+| MAE | Mean absolute error of the median forecast, EUR/MWh |
+| RMSE | Root mean squared error of the median forecast |
+| Daily-average error | Absolute difference between the forecast and actual daily mean price |
+| Pinball loss | The standard score for quantile forecasts: for quantile q and error e = actual - forecast, max(q·e, (q-1)·e), averaged over P10, P50 and P90 |
+| 80% coverage and width | Share of hours whose actual price lies between P10 and P90 (ideal: 80%), and the mean interval width |
+| Cheapest-3h regret | If you charged a car in the 3 hours the model said were cheapest: actual price there minus the actual cheapest 3 hours |
+| Direction | Whether the forecast got the sign of the change in daily mean price from today to tomorrow right |
+| rMAE | Relative MAE: a model's MAE divided by `naive_d7`'s MAE over the same days. Below 1 beats the benchmark. |
+
+**Statistical tests.** Models are compared with the multivariate L1 Diebold-Mariano test from Lago et al. (2021). The daily loss differential is the difference in mean absolute error between two models; the test is one-sided (is model A more accurate than B?) and is reported both in its standard form and with a Newey-West (HAC) variance. Tests are shown only from 30 common scored days, and the pre-registered hypotheses are corrected for multiple testing with the Holm method.
+
+**Checkpoints.** Day 30: first descriptive look, no tests. Day 90: interim, labelled as such. Day 180: primary analysis. Day 365: final analysis; the experiment runs at least a year. <!-- TODO STOP4: confirm against PREREGISTRATION.md. -->
+
+<!-- TODO STOP3: link the backtest report (backtest/report.md), clearly separated from live results. -->
+
+Reference: Lago, J., Marcjasz, G., De Schutter, B., and Weron, R. (2021). Forecasting day-ahead electricity prices: A review of state-of-the-art algorithms, best practices and an open-access benchmark. *Applied Energy*, 293, 116983. [doi:10.1016/j.apenergy.2021.116983](https://doi.org/10.1016/j.apenergy.2021.116983)
+
+## Engineering
+
+```
+src/spf/            Python package, CLI entry point `spf`
+  timeutil.py       delivery days, gate closure, DST, canonical hours
+  sources/          elprisetjustnu, ENTSO-E, Open-Meteo, external feed
+  data/             raw store, validation, processed tables, point-in-time features
+  models/           naive, LEAR, GBM, ensemble, Claude, registry, tuning
+  pipeline/         backfill, forecast, score
+  eval/             metrics, Diebold-Mariano, reports, cross-check
+  site/             dashboard data builder
+config/             settings, weather locations, frozen model configs
+models/             registry and model cards
+prompts/            frozen Claude prompt
+schemas/            JSON schemas for forecast and score files
+site/               static dashboard (HTML, CSS, JS, vendored uPlot)
+tests/              unit and end-to-end tests on recorded data
+.github/workflows/  forecast, score, site, keepalive, CI
+data/raw/           raw API responses, compressed and append-only (data/processed/ is rebuilt)
+forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
+```
+
+**Command line** (`uv run spf <command>`):
+
+| Command | What it does |
+|---|---|
+| `forecast [--date T] [--dry-run]` | The morning job: fetch missing data, build point-in-time features, run every model in isolation, write forecast files and ledger rows |
+| `score [--date T] [--dry-run]` | The afternoon job: fetch and validate the truth, score every forecast, update the summary, README leaderboard and monthly report |
+| `verify [--since REV]` | Hash chain, file and snapshot hashes, schemas, registry, and (with `--since`) that forecasts were only added |
+| `health [--sync-issue]` | Checks tomorrow's forecasts and truth; opens, updates or closes the `pipeline-health` issue |
+| `backfill --start --end [--only prices\|weather]` | Fetches raw history; resumable, with a saved call budget for Open-Meteo |
+| `rebuild`, `coverage` | Rebuild `data/processed/` from `data/raw/`; write the coverage report |
+| `crosscheck` | ENTSO-E vs elprisetjustnu.se on fixed days |
+| `site build`, `site serve` | Build `site/data/*.json`; serve the dashboard locally |
+| `tune-gbm --round 2` | The last GBM tuning round (target days up to 2025-06-30 only) |
+
+**Workflows:**
+
+| File | Schedule (UTC) | What it does | Permissions |
+|---|---|---|---|
+| [`forecast.yml`](.github/workflows/forecast.yml) | 06:41, 07:53, 08:47 daily, when `SPF_LIVE` is `true` | Morning job; verify; commit and push; deploy | `contents: write` |
+| [`score.yml`](.github/workflows/score.yml) | 12:29, 14:17, 17:43, 21:13 daily, when `SPF_LIVE` is `true` | Afternoon job; verify; push; health issue; deploy | `contents: write`, `issues: write` |
+| [`site.yml`](.github/workflows/site.yml) | After a forecast or score push, or manually | Builds the data files and deploys to GitHub Pages | `pages: write`, `id-token: write` |
+| [`keepalive.yml`](.github/workflows/keepalive.yml) | 06:23 on the 1st and 15th | Re-enables the scheduled workflows (GitHub pauses them after 60 inactive days) | `actions: write` |
+| [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request, and 05:37 daily | Lint, tests, `spf verify` with the add-only check | `contents: read` |
+
+Forecast and score jobs share one concurrency group, so two jobs never push at once. Python 3.12 and uv 0.13.7 are pinned locally and in CI.
+
+**Testing.** Tests never touch the network. Parsers are tested on real API responses recorded during development, models on a small simulated market, and every metric and statistical test against values computed by hand. End-to-end dry runs on recorded data cover a normal day and both daylight-saving days. Other tests edit, delete or add forecast files and check that `spf verify` catches it.
+
+**Security.** API keys live only in GitHub Actions secrets and a local, gitignored `.env`. The ENTSO-E token travels in a URL, so the HTTP client's request logging is switched off, stored URLs are rebuilt without it, and error messages never include it. Workflow inputs reach shell steps through environment variables and are format-checked. Each job gets only the permissions it needs. The vendored chart library (uPlot 1.6.32, MIT) was checked against the npm registry's SHA-512 integrity value.
+
+**Cost.** One measured `claude_v1` forecast (a dry run on 2026-12-02) used 9,341 input and 4,346 output tokens: USD 0.062 at list prices. Every real API call, live or test, is logged in [`logs/claude_spend.jsonl`](logs/claude_spend.jsonl), and the model skips itself once the month's total reaches the cap in the repository variable `CLAUDE_MAX_MONTHLY_USD` (15 USD). Everything else runs on free tiers.
+
+## Reproduce it locally
+
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 for you.
+
+```bash
+git clone https://github.com/EmilDavidzzon/sweden-power-forecast.git
+cd sweden-power-forecast
+uv sync
+uv run pytest
+```
+
+Optional keys go in `.env` (copy [`.env.example`](.env.example)). Without them the pipeline still runs: Claude skips itself and ENTSO-E features are switched off.
+
+```bash
+uv run spf backfill --start 2024-01-01 --end 2026-12-02   # skips anything already in data/raw/
+uv run spf rebuild
+uv run spf forecast --dry-run --models naive_d7,naive_sd,lear_v1,gbm_v1,gbm_adaptive_v1,ensemble_v1
+uv run spf site build && uv run spf site serve
+```
+
+A dry run writes to a temporary directory and commits nothing. Leave `claude_v1` out of dry runs unless you mean to spend money on API calls.
+
+<!-- TODO STOP2: note that data/raw/ is committed, so a fresh clone only needs `spf rebuild`. -->
+
+## Design decisions
+
+- **An hourly target across the switch to 15-minute prices.** The auction moved to 15-minute periods on 2025-10-01. Forecasting the hourly average keeps the target the same before and after the switch, comparable with the literature, and manageable for the language model.
+- **Repeated ENTSO-E prices are filled forward.** ENTSO-E leaves out a period when its price equals the previous one (curve type A03); on 2026-10-25, SE3 had 86 points for 100 periods. A naive parser would silently drop periods, so the parser fills them in and a test checks it.
+- **The noise variance in LEAR's AIC is var(y).** Current scikit-learn refuses the AIC when a window has fewer rows than inputs (the 56- and 84-day windows have 107 inputs). Passing the variance of the target explicitly is what older versions, used by Lago et al.'s reference code, did implicitly.
+- **One GBM setting, chosen by a fixed rule.** One hyperparameter setting for all zones and quantiles, scored by mean pinball loss on data before the backtest period. Among settings within 1% of the best, the simplest wins. Two rounds, then no more searching. Both tables are in the model card.
+- **No fallback model for Claude.** The API can answer with another model when one declines. That is switched off: a silent swap would change the recipe. A refusal is recorded as a failed forecast.
+- **Conservative availability times.** Prices count as public at 14:00, an hour after they usually appear; a weather run at 6 hours after its start. Slightly older information is better than a forecast that could have seen the future.
+- **Processed data is not committed.** Raw API responses are committed, append-only and compressed. The processed tables are rebuilt from them in seconds, so committing them would only bloat the history.
+- **A launch switch.** Scheduled jobs check the repository variable `SPF_LIVE`. Everything could be built, tested and pushed in public without a single forecast appearing before the pre-registration.
+
+## Attribution, licence and author
+
+- Prices: Elpriser tillhandahålls av [Elpriset just nu.se](https://www.elprisetjustnu.se). Cross-checked with the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/).
+- Weather: [Open-Meteo](https://open-meteo.com/), ECMWF IFS forecasts, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Fonts: Schibsted Grotesk and Newsreader, SIL Open Font License (in `site/assets/fonts/`). Charts: uPlot, MIT.
+
+Code: MIT licence. <!-- TODO step 13: add the LICENSE file and link it. --> Data remain under each source's terms.
+
+Made by [Emil Fekete Davidsson](https://emildavidzzon.github.io). The full design is in [SPEC.md](SPEC.md).
