@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 from spf import health, timeutil, verify
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
-from spf.eval import reports
+from spf.eval import crosscheck, reports
 from spf.models import registry, tuning
 from spf.pipeline import backfill, cqr_seed, forecast, score
 from spf.site import build as site_build
@@ -169,6 +169,24 @@ def _cmd_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_crosscheck(args: argparse.Namespace) -> int:
+    days = (
+        [date.fromisoformat(d) for d in args.days.split(",")]
+        if args.days
+        else crosscheck.configured_days()
+    )
+    with PoliteClient() as client:
+        for note in crosscheck.ensure_raw(client, REPO_ROOT, days, entsoe.token_from_env()):
+            log.warning(note)
+    result = crosscheck.run(days)
+    md, _ = crosscheck.write(result)
+    print(
+        f"crosscheck: {result['periods_compared']} periods in {result['zone_days_compared']} zone-days, "
+        f"largest difference {result['largest_abs_diff_eur_mwh']} EUR/MWh -> {md.relative_to(REPO_ROOT)}"
+    )
+    return 0 if result["all_within_tolerance"] else 1
+
+
 def _cmd_cqr_seed(args: argparse.Namespace) -> int:
     paths = cqr_seed.generate(args.launch)
     print(f"cqr seed: {len(paths)} files in {cqr_seed.SEED_DIR} (calibration input, never scored)")
@@ -251,6 +269,10 @@ def build_parser() -> argparse.ArgumentParser:
     site.add_argument("--from", dest="source", type=Path, help="build from a dry-run directory")
     site.add_argument("--port", type=int, default=8000)
     site.set_defaults(handler=_cmd_site)
+
+    cross = commands.add_parser("crosscheck", help="ENTSO-E vs elprisetjustnu.se on fixed days")
+    cross.add_argument("--days", help="comma-separated days (default: crosscheck_days in settings)")
+    cross.set_defaults(handler=_cmd_crosscheck)
 
     seed = commands.add_parser(
         "cqr-seed",

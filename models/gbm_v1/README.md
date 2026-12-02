@@ -15,42 +15,85 @@
 **Tuning results.**
 
 <!-- TUNING:START -->
-Run of 2026-12-02 12:15 UTC. Target days 2024-03-15 to 2025-06-30 only; expanding-window
-cross-validation over 2025-03, 2025-04, 2025-05, 2025-06. One setting for all zones and quantiles, scored by
-mean pinball loss over P10, P50, P90 and the four zones. Rule: every setting within
-1% of the best counts as equally good, and the simplest of those wins (fewest leaves,
-then fewest trees).
+Target days 2024-03-15 to 2025-06-30 only; expanding-window cross-validation over
+2025-03, 2025-04, 2025-05, 2025-06. One setting for all zones and quantiles, scored by mean pinball loss over
+P10, P50, P90 and the four zones. Rule: every setting within 1% of the best (over all
+rounds) counts as equally good, and the simplest of those wins (fewest leaves, then
+fewest trees). Round 2 extended the grid toward fewer trees and a lower learning rate,
+because round 1's best settings sat at its lowest corner. Settings that appear in both
+rounds scored the same (deterministic training). Round 2 was the last round.
 
-Chosen: `n_estimators=300`, `learning_rate=0.03`, `num_leaves=15`, `min_child_samples=20` (mean pinball 4.8234; best 4.8212).
+Chosen: `n_estimators=300`, `learning_rate=0.02`, `num_leaves=15`, `min_child_samples=60` (mean pinball 4.8151; best 4.7714). Last run 2026-12-02 12:32 UTC.
+
+Round 1:
 
 | n_estimators | learning_rate | num_leaves | min_child_samples | mean_pinball | vs_best | chosen |
 |---|---|---|---|---|---|---|
-| 300 | 0.0300 | 31 | 60 | 4.8212 | +0.0% |  |
-| 300 | 0.0300 | 15 | 20 | 4.8234 | +0.0% | yes |
-| 300 | 0.0300 | 15 | 60 | 4.8382 | +0.4% |  |
-| 600 | 0.0300 | 15 | 20 | 4.8747 | +1.1% |  |
-| 300 | 0.0300 | 31 | 20 | 4.8855 | +1.3% |  |
-| 600 | 0.0300 | 15 | 60 | 4.9025 | +1.7% |  |
-| 300 | 0.0600 | 15 | 20 | 4.9100 | +1.8% |  |
-| 600 | 0.0300 | 31 | 60 | 4.9228 | +2.1% |  |
-| 300 | 0.0600 | 15 | 60 | 4.9339 | +2.3% |  |
-| 300 | 0.0300 | 63 | 20 | 4.9398 | +2.5% |  |
-| 300 | 0.0300 | 63 | 60 | 4.9399 | +2.5% |  |
-| 300 | 0.0600 | 31 | 20 | 4.9616 | +2.9% |  |
-| 600 | 0.0300 | 31 | 20 | 4.9719 | +3.1% |  |
-| 600 | 0.0600 | 15 | 20 | 4.9911 | +3.5% |  |
-| 300 | 0.0600 | 31 | 60 | 4.9965 | +3.6% |  |
-| 600 | 0.0600 | 15 | 60 | 5.0342 | +4.4% |  |
-| 600 | 0.0300 | 63 | 20 | 5.0573 | +4.9% |  |
-| 300 | 0.0600 | 63 | 20 | 5.0730 | +5.2% |  |
-| 600 | 0.0600 | 31 | 20 | 5.0733 | +5.2% |  |
-| 600 | 0.0300 | 63 | 60 | 5.1059 | +5.9% |  |
-| 300 | 0.0600 | 63 | 60 | 5.1245 | +6.3% |  |
-| 600 | 0.0600 | 31 | 60 | 5.1281 | +6.4% |  |
-| 600 | 0.0600 | 63 | 20 | 5.1955 | +7.8% |  |
-| 600 | 0.0600 | 63 | 60 | 5.2571 | +9.0% |  |
+| 300 | 0.0300 | 31 | 60 | 4.8212 | +1.0% |  |
+| 300 | 0.0300 | 15 | 20 | 4.8234 | +1.1% |  |
+| 300 | 0.0300 | 15 | 60 | 4.8382 | +1.4% |  |
+| 600 | 0.0300 | 15 | 20 | 4.8747 | +2.2% |  |
+| 300 | 0.0300 | 31 | 20 | 4.8855 | +2.4% |  |
+| 600 | 0.0300 | 15 | 60 | 4.9025 | +2.7% |  |
+| 300 | 0.0600 | 15 | 20 | 4.9100 | +2.9% |  |
+| 600 | 0.0300 | 31 | 60 | 4.9228 | +3.2% |  |
+| 300 | 0.0600 | 15 | 60 | 4.9339 | +3.4% |  |
+| 300 | 0.0300 | 63 | 20 | 4.9398 | +3.5% |  |
+| 300 | 0.0300 | 63 | 60 | 4.9399 | +3.5% |  |
+| 300 | 0.0600 | 31 | 20 | 4.9616 | +4.0% |  |
+| 600 | 0.0300 | 31 | 20 | 4.9719 | +4.2% |  |
+| 600 | 0.0600 | 15 | 20 | 4.9911 | +4.6% |  |
+| 300 | 0.0600 | 31 | 60 | 4.9965 | +4.7% |  |
+| 600 | 0.0600 | 15 | 60 | 5.0342 | +5.5% |  |
+| 600 | 0.0300 | 63 | 20 | 5.0573 | +6.0% |  |
+| 300 | 0.0600 | 63 | 20 | 5.0730 | +6.3% |  |
+| 600 | 0.0600 | 31 | 20 | 5.0733 | +6.3% |  |
+| 600 | 0.0300 | 63 | 60 | 5.1059 | +7.0% |  |
+| 300 | 0.0600 | 63 | 60 | 5.1245 | +7.4% |  |
+| 600 | 0.0600 | 31 | 60 | 5.1281 | +7.5% |  |
+| 600 | 0.0600 | 63 | 20 | 5.1955 | +8.9% |  |
+| 600 | 0.0600 | 63 | 60 | 5.2571 | +10.2% |  |
 
-Note: the best settings sit at the lower edge of the grid (300 trees, learning rate 0.03), so an even simpler setting might do as well; the grid was not extended.
+Round 2:
+
+| n_estimators | learning_rate | num_leaves | min_child_samples | mean_pinball | vs_best | chosen |
+|---|---|---|---|---|---|---|
+| 300 | 0.0200 | 31 | 60 | 4.7714 | +0.0% |  |
+| 200 | 0.0300 | 31 | 60 | 4.7821 | +0.2% |  |
+| 200 | 0.0200 | 31 | 60 | 4.8074 | +0.8% |  |
+| 300 | 0.0200 | 15 | 60 | 4.8151 | +0.9% | yes |
+| 200 | 0.0300 | 15 | 60 | 4.8210 | +1.0% |  |
+| 300 | 0.0300 | 31 | 60 | 4.8212 | +1.0% |  |
+| 300 | 0.0300 | 15 | 20 | 4.8234 | +1.1% |  |
+| 200 | 0.0300 | 15 | 20 | 4.8245 | +1.1% |  |
+| 300 | 0.0200 | 15 | 20 | 4.8298 | +1.2% |  |
+| 300 | 0.0300 | 15 | 60 | 4.8382 | +1.4% |  |
+| 300 | 0.0200 | 31 | 20 | 4.8421 | +1.5% |  |
+| 200 | 0.0300 | 31 | 20 | 4.8605 | +1.9% |  |
+| 100 | 0.0300 | 31 | 60 | 4.8838 | +2.4% |  |
+| 300 | 0.0300 | 31 | 20 | 4.8855 | +2.4% |  |
+| 200 | 0.0200 | 15 | 60 | 4.8862 | +2.4% |  |
+| 300 | 0.0100 | 31 | 60 | 4.8863 | +2.4% |  |
+| 200 | 0.0200 | 31 | 20 | 4.8908 | +2.5% |  |
+| 200 | 0.0200 | 15 | 20 | 4.9069 | +2.8% |  |
+| 300 | 0.0100 | 31 | 20 | 4.9466 | +3.7% |  |
+| 100 | 0.0300 | 31 | 20 | 4.9780 | +4.3% |  |
+| 300 | 0.0100 | 15 | 60 | 4.9949 | +4.7% |  |
+| 100 | 0.0300 | 15 | 60 | 4.9960 | +4.7% |  |
+| 300 | 0.0100 | 15 | 20 | 5.0072 | +4.9% |  |
+| 100 | 0.0300 | 15 | 20 | 5.0142 | +5.1% |  |
+| 100 | 0.0200 | 31 | 60 | 5.0578 | +6.0% |  |
+| 200 | 0.0100 | 31 | 60 | 5.0634 | +6.1% |  |
+| 200 | 0.0100 | 31 | 20 | 5.1373 | +7.7% |  |
+| 100 | 0.0200 | 31 | 20 | 5.1475 | +7.9% |  |
+| 100 | 0.0200 | 15 | 60 | 5.1798 | +8.6% |  |
+| 200 | 0.0100 | 15 | 60 | 5.1878 | +8.7% |  |
+| 100 | 0.0200 | 15 | 20 | 5.2091 | +9.2% |  |
+| 200 | 0.0100 | 15 | 20 | 5.2141 | +9.3% |  |
+| 100 | 0.0100 | 31 | 60 | 5.5615 | +16.6% |  |
+| 100 | 0.0100 | 31 | 20 | 5.6439 | +18.3% |  |
+| 100 | 0.0100 | 15 | 60 | 5.6758 | +19.0% |  |
+| 100 | 0.0100 | 15 | 20 | 5.7030 | +19.5% |  |
 <!-- TUNING:END -->
 
 **Option under evaluation: conformal calibration (not enabled).** `spf.models.conformal` implements conformalized quantile regression: P10/P90 move by the conformal quantile of the model's own interval misses over the trailing 56 days, using only days whose truth was public at issue time. The backtest reports its coverage and pinball loss next to the uncalibrated model; whether it becomes part of the recipe is decided before launch, never after.

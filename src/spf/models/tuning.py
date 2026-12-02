@@ -111,7 +111,9 @@ def card_section(
         f"{months}. One setting for all zones and quantiles, scored by mean pinball loss over",
         "P10, P50, P90 and the four zones. Rule: every setting within 1% of the best (over all",
         "rounds) counts as equally good, and the simplest of those wins (fewest leaves, then",
-        f"fewest trees). Round {FINAL_ROUND} was the last round; no further searches.",
+        "fewest trees). Round 2 extended the grid toward fewer trees and a lower learning rate,",
+        "because round 1's best settings sat at its lowest corner. Settings that appear in both",
+        f"rounds scored the same (deterministic training). Round {FINAL_ROUND} was the last round.",
         "",
         f"Chosen: {params} (mean pinball {chosen['mean_pinball']:.4f}; best {best:.4f}). Last run {run_at}.",
     ]
