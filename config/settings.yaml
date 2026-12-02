@@ -9,6 +9,10 @@ zones:
   SE4: {name: Malmö, eic: 10Y1001A1001A47J}
 
 unit: EUR/MWh
+
+# Delivery days for `spf crosscheck` (ENTSO-E vs elprisetjustnu.se, all zones):
+# hourly days, the last hourly and first 15-minute days, and both 2026 DST days.
+crosscheck_days: ["2024-06-15", "2025-01-15", "2025-09-30", "2025-10-01", "2026-03-29", "2026-10-25", "2026-12-02"]
 sanity_range_eur_mwh: [-500, 5000]
 
 # Intended run times in UTC. The workflow files are the source of truth; the jobs
