@@ -31,6 +31,9 @@ If a request conflicts with these rules, stop and say so.
 - Pushes made with `GITHUB_TOKEN` do not trigger CI, so the forecast and score jobs run `spf verify` and the immutability check before every push.
 - Scheduled jobs only run when the repository variable `SPF_LIVE` is `true` (set at launch).
 - `CLAUDE_MAX_MONTHLY_USD` is a repository variable (15); the code default is 10 for forks.
+- Price history is backfilled from ENTSO-E (one A44 request per zone and month); elprisetjustnu.se stays the primary live truth source, with ENTSO-E as cross-check and fallback (decided 2026-12-02).
+- ENTSO-E URLs carry the security token: the `httpx`/`httpcore` loggers stay at WARNING, stored URLs are rebuilt without the token, and `EntsoeError` messages never include it.
+- ENTSO-E A44 uses curve type A03: omitted points repeat the previous price and must be filled forward (`spf.sources.entsoe.parse_day_ahead`).
 
 ## Layout
 

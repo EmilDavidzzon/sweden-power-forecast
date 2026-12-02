@@ -1,0 +1,37 @@
+# Weather locations (SPEC.md Section 5.3).
+#
+# Coordinates are approximate city or area centres (two decimals); Open-Meteo
+# snaps each point to the nearest model grid cell.
+#
+# roles: load  -> part of the zone's population-weighted temperature
+#        temp  -> temperature feature site
+#        wind  -> part of the zone's wind index (mean wind_speed_100m)
+#        solar -> shortwave radiation site
+#
+# population: municipal population on 31 Dec 2024 from Statistics Sweden (SCB),
+# table BE0101N1 (BefolkningNy), fetched 2026-12-02. Used only as rough weights
+# between a zone's load locations; only SE3 has more than one.
+
+locations:
+  # SE1
+  - {id: lulea, name: Luleå, area: SE1, lat: 65.58, lon: 22.15, roles: [load, temp], population: 79645}
+  - {id: kiruna, name: Kiruna, area: SE1, lat: 67.86, lon: 20.23, roles: [temp]}
+  - {id: markbygden, name: Piteå inland (Markbygden wind area), area: SE1, lat: 65.45, lon: 20.90, roles: [wind]}
+  # SE2
+  - {id: sundsvall, name: Sundsvall, area: SE2, lat: 62.39, lon: 17.31, roles: [load, temp], population: 99048}
+  - {id: ostersund, name: Östersund, area: SE2, lat: 63.18, lon: 14.64, roles: [temp, wind]}
+  - {id: jamtland_wind, name: Jämtland/Västernorrland wind belt, area: SE2, lat: 63.00, lon: 16.00, roles: [wind]}
+  # SE3
+  - {id: stockholm, name: Stockholm, area: SE3, lat: 59.33, lon: 18.07, roles: [load, temp], population: 995574}
+  - {id: goteborg, name: Göteborg, area: SE3, lat: 57.71, lon: 11.97, roles: [load, temp, wind], population: 608993}
+  - {id: uppsala, name: Uppsala, area: SE3, lat: 59.86, lon: 17.64, roles: [load, temp], population: 248016}
+  - {id: vasteras, name: Västerås, area: SE3, lat: 59.61, lon: 16.55, roles: [load, temp], population: 160634}
+  # SE4
+  - {id: malmo, name: Malmö, area: SE4, lat: 55.60, lon: 13.00, roles: [load, temp, solar], population: 365644}
+  - {id: kristianstad, name: Kristianstad, area: SE4, lat: 56.03, lon: 14.16, roles: [wind, solar]}
+  - {id: kalmar, name: Kalmar, area: SE4, lat: 56.66, lon: 16.36, roles: [wind, solar]}
+  # Neighbours
+  - {id: hamburg, name: Hamburg, area: DE, lat: 53.55, lon: 9.99, roles: [wind]}
+  - {id: esbjerg, name: Esbjerg, area: DK1, lat: 55.48, lon: 8.45, roles: [wind]}
+  - {id: oslo, name: Oslo, area: NO1, lat: 59.91, lon: 10.75, roles: [temp]}
+  - {id: helsinki, name: Helsinki, area: FI, lat: 60.17, lon: 24.94, roles: [temp]}
