@@ -78,7 +78,7 @@ Every model's recipe (code path, configuration, features, prompt) is frozen. The
 - **History cannot be rewritten quietly.** A repository ruleset on `main` blocks force pushes and branch deletion, for everyone including the owner. Each forecast file also records the commit and the GitHub Actions run that produced it, and those run logs live on GitHub's servers.
 - **Checked before every push.** `spf verify` re-checks the hash chain, every file and input-snapshot hash, the JSON schemas and the registry. The pipeline runs it with `--since origin/main` before every bot push, which fails if any forecast file was modified or deleted. CI runs the same check on every push and pull request.
 - **Frozen recipes.** Configurations and the Claude prompt are pinned by SHA-256 in the registry. A change means a new version (for example `gbm_v2`) that runs next to the old one, at most one per model family every 28 days, announced in advance.
-- **No early runs.** The scheduled jobs only run when the repository variable `SPF_LIVE` is `true`, which is set at launch. Manual runs default to dry runs that commit nothing.
+- **No early runs.** Live runs, scheduled or started by hand, only happen when the repository variable `SPF_LIVE` is `true`, which is set at launch. Manual runs default to dry runs that commit nothing.
 - **Pre-registration.** The hypotheses and the analysis plan are fixed before the first official forecast. <!-- TODO STOP4: link PREREGISTRATION.md and summarise H1 to H7. -->
 - **Backtest and live never mix.** Backtest output lives only in `backtest/` and is never shown as a live result. `claude_v1` is never backtested.
 

@@ -2,7 +2,7 @@ name: Forecast
 
 # The morning job (SPEC.md 7.1). Three attempts, all before the earliest gate
 # closure (10:00 UTC in summer); the job is idempotent, so later attempts only
-# fill in what an earlier one missed. Scheduled runs happen only when the
+# fill in what an earlier one missed. Live runs happen only when the
 # repository variable SPF_LIVE is "true" (set at launch).
 
 on:
@@ -31,7 +31,9 @@ permissions: {}
 
 jobs:
   forecast:
-    if: github.event_name != 'schedule' || vars.SPF_LIVE == 'true'
+    # Live runs (scheduled, by hand, or from the backup trigger in ops/dispatch-worker/)
+    # only while SPF_LIVE is "true"; dry runs always.
+    if: vars.SPF_LIVE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

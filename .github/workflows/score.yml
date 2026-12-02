@@ -3,7 +3,7 @@ name: Score
 # The afternoon job (SPEC.md 7.2): score every delivery day of the last week
 # that has forecasts but no score, update the summary, README leaderboard and
 # monthly report, run the health check, push, and redeploy the dashboard.
-# Scheduled runs happen only when the repository variable SPF_LIVE is "true".
+# Live runs happen only when the repository variable SPF_LIVE is "true".
 
 on:
   schedule:
@@ -29,7 +29,9 @@ permissions: {}
 
 jobs:
   score:
-    if: github.event_name != 'schedule' || vars.SPF_LIVE == 'true'
+    # Live runs (scheduled, by hand, or from the backup trigger in ops/dispatch-worker/)
+    # only while SPF_LIVE is "true"; dry runs always.
+    if: vars.SPF_LIVE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

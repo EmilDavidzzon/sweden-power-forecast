@@ -29,7 +29,7 @@ If a request conflicts with these rules, stop and say so.
 - `data/raw/` (gzip JSON, append-only) is committed; `data/processed/` is gitignored and rebuilt from raw.
 - Only `forecast.yml` and `score.yml` share the `pipeline` concurrency group (they push). `site.yml` uses its own `pages` group and checks out `main`.
 - Pushes made with `GITHUB_TOKEN` do not trigger CI, so the forecast and score jobs run `spf verify` and the immutability check before every push.
-- Scheduled jobs only run when the repository variable `SPF_LIVE` is `true` (set at launch).
+- Live runs (scheduled, manual or from the prepared backup trigger `ops/dispatch-worker/`) only happen when the repository variable `SPF_LIVE` is `true` (set at launch); dry runs always may. The backup trigger, a Cloudflare Worker calling `workflow_dispatch`, is prepared but not deployed; deploying it is decided at STOP 2.
 - `main` is protected by repository ruleset 28566672: no force pushes and no branch deletion, with no bypass, owner included (2026-12-02). Fast-forward pushes, including the bot's, work. Never plan around rewriting history.
 - `CLAUDE_MAX_MONTHLY_USD` is a repository variable (15); the code default is 10 for forks. It counts every real Claude API call, live or dry run, from the spend ledger `logs/claude_spend.jsonl` (each line flagged `dry_run`); dry runs on GitHub commit only that file (decided 2026-12-02).
 - Price history is backfilled from ENTSO-E (one A44 request per zone and month); elprisetjustnu.se stays the primary live truth source, with ENTSO-E as cross-check and fallback (decided 2026-12-02).

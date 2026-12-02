@@ -1,0 +1,21 @@
+// Backup trigger for forecast.yml and score.yml. Prepared, NOT deployed:
+// see README.md. Cron Triggers run in UTC; the free plan allows 5 per account,
+// and this Worker uses 2.
+{
+  "name": "spf-dispatch",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": false,
+  "triggers": {
+    // must match SCHEDULE in src/index.js character for character
+    "crons": ["50 6,7,8 * * *", "35 12,14,17,21 * * *"]
+  },
+  "vars": {
+    "REPOSITORY": "EmilDavidzzon/sweden-power-forecast"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  }
+}

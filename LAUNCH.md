@@ -209,7 +209,7 @@ Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not y
 
 | Symptom | What to do |
 |---|---|
-| No scheduled run by 07:30 UTC | Wait: the 07:53 and 08:47 attempts follow, and GitHub cron is often late. Check `gh variable list` (`SPF_LIVE true`) and `gh workflow list --all` (Forecast `active`). If nothing has run by 10:00 UTC, T0 has no official forecast: do not start a live run by hand, because the first official day is defined by the scheduled run. Fix the cause and let D0 + 1's scheduled run make the first forecasts; record T0 + 1 as the first official delivery day in step 3. |
+| No scheduled run by 07:30 UTC | Wait: the 07:53 and 08:47 attempts follow, and GitHub cron is often late. If the backup trigger (`ops/dispatch-worker/`) is deployed, its 06:50 dispatch shows as a `workflow_dispatch` run. Check `gh variable list` (`SPF_LIVE true`) and `gh workflow list --all` (Forecast `active`). If nothing has run by 10:00 UTC, T0 has no official forecast: do not start a live run by hand, because the first official day is defined by the scheduled run. Fix the cause and let D0 + 1's scheduled run make the first forecasts; record T0 + 1 as the first official delivery day in step 3. |
 | A run failed before the Forecast step (checkout, install) | Usually transient. The next attempt retries automatically. `gh run view <run id> --log-failed` shows why. |
 | The Forecast step failed for the whole job | A pipeline bug, since each model runs in isolation. Read `gh run view <run id> --log-failed`. A fix that does not touch any model's recipe (config, model code, features, prompt) can be pushed before the next attempt. A fix that does touch a recipe means a new version under the change rules, so the affected model stays missing for now. |
 | "Commit, verify and push" failed | `spf verify` printed the problem in the log. Do not work around it. That run's forecasts are lost (the runner is gone), and the next attempt makes them again if gate closure has not passed. If verify keeps failing, stop and investigate before the next morning. |
@@ -219,4 +219,4 @@ Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not y
 | A forecast file has `on_time: false` | It was issued after gate closure: stored, never scored. Find out why the run was late. |
 | The dashboard did not update | `gh workflow run site.yml`. Deployment does not affect the record. |
 | A `pipeline-health` issue opened | GitHub e-mails it to the watchers. Read it: it names the missing forecast or price. It closes itself once a check passes. |
-| Abort before any live forecast exists | `gh variable set SPF_LIVE --body false`. Scheduled jobs stop. Once a live forecast is committed, it stays. |
+| Abort before any live forecast exists | `gh variable set SPF_LIVE --body false`. Every live run stops, scheduled, by hand or from the backup trigger. Once a live forecast is committed, it stays. |
