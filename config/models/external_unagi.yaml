@@ -1,0 +1,9 @@
+# external_unagi: unofficial public forecast snapshotted before gate closure.
+# Disabled until the feed's author permits publishing daily snapshots (licence:
+# personal, non-commercial use with attribution). See models/external_unagi/README.md.
+model_id: external_unagi
+kind: external
+url: https://catch.unagieel.net/v1/forecast/{zone}.json
+requests_per_zone_per_day: 1
+dashboard_label: "Unofficial reference. Method unknown. Snapshot time is ours, not theirs."
+attribution: "Unagi — unagieel.net"

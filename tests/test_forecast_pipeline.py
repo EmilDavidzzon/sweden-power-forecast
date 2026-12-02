@@ -132,3 +132,21 @@ def test_ledger_chain() -> None:
     first = ledger.chain(ledger.GENESIS, "a" * 64, "forecasts/x.json")
     assert first == ledger.chain(ledger.GENESIS, "a" * 64, "forecasts/x.json")
     assert first != ledger.chain(ledger.GENESIS, "b" * 64, "forecasts/x.json")
+
+
+def test_disabled_external_feed_is_never_fetched(data_root, tmp_path, monkeypatch) -> None:
+    client = Offline()
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    now = datetime(2026, 12, 4, tzinfo=UTC)
+    run = forecast.run_forecast(
+        client,
+        now,
+        date(2026, 12, 2),
+        dry_run=True,
+        root=data_root,
+        out_root=tmp_path / "out",
+        history_start=date(2026, 11, 1),
+    )
+    assert "external_unagi" not in run.statuses
+    assert not any("unagieel" in url for url in client.urls)
+    assert not (data_root / "data" / "raw" / "external_unagi").exists()

@@ -72,3 +72,12 @@ models:
     prompt_sha256: b915e3e3ca7a38bb719f57c78e4700ead13587a7cfa85007db4ecaff9633e726
     description: "Claude Sonnet 5.5 (claude-sonnet-5-5) with the same information; live only."
     has_intervals: true
+  external_unagi:
+    family: external
+    version: 1
+    status: disabled  # pending the author's permission to publish snapshots
+    effective_from: null  # if enabled later: a new competitor under the change rules
+    config_path: config/models/external_unagi.yaml
+    config_sha256: ab190cbdc707626397c0e08b4771b912b189608d6123ad8c6f72d44986b9d433
+    description: "Unofficial public forecast (unagieel.net); method unknown; our snapshot time."
+    has_intervals: true

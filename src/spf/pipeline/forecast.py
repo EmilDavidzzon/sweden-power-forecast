@@ -32,7 +32,7 @@ from spf.models import ensemble, registry
 from spf.models.base import MissingInput, ModelInput, ModelSkipped, ZoneForecast
 from spf.models.claude import ClaudeForecaster
 from spf.pipeline.backfill import days_between
-from spf.sources import elpris, entsoe, openmeteo
+from spf.sources import elpris, entsoe, external, openmeteo
 from spf.sources.http import HttpGetter
 
 log = logging.getLogger(__name__)
@@ -135,6 +135,21 @@ def ingest(client: HttpGetter, root: Path, target_day: date) -> list[str]:
             if latest is not None:
                 key = f"{latest.fetched_at_utc:%Y}/{latest.fetched_at_utc:%Y-%m-%dT%H%M%S}Z"
                 save_raw(raw_path(openmeteo.SOURCE_FORECAST_API, key, root), latest)
+    return notes
+
+
+def snapshot_external(client: HttpGetter, root: Path, target_day: date) -> list[str]:
+    """Store this morning's snapshot of the external feed (one request per zone)."""
+    notes = []
+    for zone in zones():
+        path = raw_path(external.SOURCE, external.raw_key(target_day, zone), root)
+        if path.exists():
+            continue
+        raw = external.fetch_snapshot(client, zone)
+        if raw is None:
+            notes.append(f"external snapshot missing: {zone}")
+            continue
+        save_raw(path, raw)
     return notes
 
 
@@ -253,6 +268,8 @@ def run_forecast(
         )
 
     run.notes += ingest(client, root, target)
+    if any(e.config()["kind"] == "external" for e in entries):
+        run.notes += snapshot_external(client, root, target)
     processed.rebuild_prices(root)
     processed.rebuild_weather(root)
     prices, weather = features.load_inputs(root)
@@ -285,7 +302,9 @@ def run_forecast(
             if entry.config()["kind"] == "ensemble":
                 forecast = ensemble.combine(results, entry.config()["members"])
             else:
-                model = registry.build_model(entry, log_dir=root / "logs" / "claude")
+                model = registry.build_model(
+                    entry, log_dir=root / "logs" / "claude", data_root=root
+                )
                 forecast = model.predict(data)
                 if isinstance(model, ClaudeForecaster) and model.call_log:
                     notes = model.call_log["rationale"]
