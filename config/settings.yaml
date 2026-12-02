@@ -32,6 +32,7 @@ paths:
   scores: scores
   ledger: ledger/forecasts.csv
   logs: logs
+  claude_spend: logs/claude_spend.jsonl  # every real Claude API call, live and dry run
   backtest: backtest
   reports: reports/monthly
   site: site

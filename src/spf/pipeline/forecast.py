@@ -302,9 +302,7 @@ def run_forecast(
             if entry.config()["kind"] == "ensemble":
                 forecast = ensemble.combine(results, entry.config()["members"])
             else:
-                model = registry.build_model(
-                    entry, log_dir=root / "logs" / "claude", data_root=root
-                )
+                model = registry.build_model(entry, data_root=root, dry_run=run.dry_run)
                 forecast = model.predict(data)
                 if isinstance(model, ClaudeForecaster) and model.call_log:
                     notes = model.call_log["rationale"]

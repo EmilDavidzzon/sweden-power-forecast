@@ -13,9 +13,12 @@ forecast fails. A refusal also fails the forecast: the API's fallback to
 another model is never used, because a silent model swap would break the
 frozen recipe (hard rule 4).
 
-Every attempt, including failed ones, is recorded in ``call_log`` so that its
-cost counts against ``CLAUDE_MAX_MONTHLY_USD``. The API key is read by the SDK
-from the environment and is never logged.
+Every real API call, live or dry run, including failed attempts, is appended to
+the spend ledger ``logs/claude_spend.jsonl`` (with a ``dry_run`` flag) and counts
+against ``CLAUDE_MAX_MONTHLY_USD``: the cap is about money. The full call log
+(prompt, replies, tokens) goes to ``call_log``; only live runs write it to the
+live record ``logs/claude/{T}.json``. The API key is read by the SDK from the
+environment and is never logged.
 """
 
 from __future__ import annotations
@@ -210,13 +213,28 @@ def validate_reply(
 # --- Budget -----------------------------------------------------------------
 
 
-def month_spend(log_dir: Path, month: str) -> float:
-    """USD spent on Claude calls logged in ``log_dir`` during ``month`` (YYYY-MM)."""
+def record_spend(spend_path: Path, entry: dict[str, Any]) -> None:
+    """Append one real API call to the spend ledger (``logs/claude_spend.jsonl``).
+
+    Every call counts, live or dry run: the budget is about money. The
+    ``dry_run`` flag keeps test calls apart from the live record.
+    """
+    spend_path.parent.mkdir(parents=True, exist_ok=True)
+    with spend_path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def month_spend(spend_path: Path, month: str) -> float:
+    """USD spent on Claude API calls (live and dry runs) during ``month`` (YYYY-MM)."""
+    if not spend_path.exists():
+        return 0.0
     total = 0.0
-    for path in log_dir.glob("*.json"):
-        log = json.loads(path.read_text(encoding="utf-8"))
-        if str(log.get("issued_at_utc", "")).startswith(month):
-            total += float(log.get("cost_usd", 0.0))
+    for line in spend_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        if str(entry.get("called_at_utc", "")).startswith(month):
+            total += float(entry.get("cost_usd", 0.0))
     return total
 
 
@@ -234,10 +252,16 @@ class ClaudeForecaster(Model):
     has_intervals = True
 
     def __init__(
-        self, model_id: str, config: dict[str, Any], log_dir: Path, client_factory=None
+        self,
+        model_id: str,
+        config: dict[str, Any],
+        spend_path: Path,
+        dry_run: bool = False,
+        client_factory=None,
     ) -> None:
         super().__init__(model_id, config)
-        self.log_dir = log_dir
+        self.spend_path = spend_path
+        self.dry_run = dry_run
         self.client_factory = client_factory
         self.call_log: dict[str, Any] | None = None
 
@@ -256,7 +280,7 @@ class ClaudeForecaster(Model):
         if not os.environ.get(KEY_ENV):
             raise ModelSkipped("skipped_no_key", f"{KEY_ENV} is not set")
         month = f"{datetime.now(UTC):%Y-%m}"
-        spent, budget = month_spend(self.log_dir, month), monthly_budget()
+        spent, budget = month_spend(self.spend_path, month), monthly_budget()
         if spent >= budget:
             raise ModelSkipped(
                 "skipped_budget", f"spent {spent:.2f} of {budget:.2f} USD in {month}"
@@ -270,6 +294,7 @@ class ClaudeForecaster(Model):
             "model": self.config["model"],
             "issued_at_utc": f"{data.issue_time_utc:%Y-%m-%dT%H:%M:%SZ}",
             "prompt": prompt,
+            "dry_run": self.dry_run,
             "attempts": [],
             "cost_usd": 0.0,
             "rationale": None,
@@ -280,6 +305,20 @@ class ClaudeForecaster(Model):
             reply_text, record = self._call(client, message)
             self.call_log["attempts"].append(record)
             self.call_log["cost_usd"] += record["cost_usd"]
+            record_spend(
+                self.spend_path,
+                {
+                    "called_at_utc": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
+                    "target_date": data.target_day.isoformat(),
+                    "model_id": self.model_id,
+                    "model": self.config["model"],
+                    "dry_run": self.dry_run,
+                    "request_id": record["request_id"],
+                    "input_tokens": record["input_tokens"],
+                    "output_tokens": record["output_tokens"],
+                    "cost_usd": round(record["cost_usd"], 6),
+                },
+            )
             try:
                 if record["stop_reason"] != "end_turn":
                     raise InvalidReply(f"stop_reason {record['stop_reason']}")

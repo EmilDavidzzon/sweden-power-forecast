@@ -11,7 +11,7 @@ from spf import timeutil
 from spf.config import zones
 from spf.models import registry
 from spf.models.base import ModelInput, ModelSkipped
-from spf.models.claude import ClaudeForecaster, month_spend, response_schema
+from spf.models.claude import ClaudeForecaster, month_spend, record_spend, response_schema
 
 from .synthetic import simulated_table
 
@@ -73,9 +73,13 @@ def make_model(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_MAX_MONTHLY_USD", raising=False)
     entry = next(e for e in registry.load_registry() if e.model_id == "claude_v1")
 
-    def make(client: FakeClient) -> ClaudeForecaster:
+    def make(client: FakeClient, dry_run: bool = False) -> ClaudeForecaster:
         return ClaudeForecaster(
-            "claude_v1", entry.config(), tmp_path, client_factory=lambda: client
+            "claude_v1",
+            entry.config(),
+            tmp_path / "spend.jsonl",
+            dry_run=dry_run,
+            client_factory=lambda: client,
         )
 
     return make
@@ -182,12 +186,28 @@ def test_skipped_without_key(tables, make_model, monkeypatch) -> None:
 
 def test_skipped_over_budget(tables, make_model, tmp_path, monkeypatch) -> None:
     month = f"{datetime.now(UTC):%Y-%m}"
-    log = {"issued_at_utc": f"{month}-01T07:00:00Z", "cost_usd": 15.0}
-    (tmp_path / "2026-01-01.json").write_text(json.dumps(log), encoding="utf-8")
-    assert month_spend(tmp_path, month) == 15.0
+    record_spend(
+        tmp_path / "spend.jsonl",
+        {"called_at_utc": f"{month}-01T07:00:00Z", "dry_run": True, "cost_usd": 15.0},
+    )
+    assert month_spend(tmp_path / "spend.jsonl", month) == 15.0
     monkeypatch.setenv("CLAUDE_MAX_MONTHLY_USD", "15")
     client = FakeClient()
     with pytest.raises(ModelSkipped) as info:
         make_model(client).predict(model_input(tables, NORMAL_DAY))
     assert info.value.status == "skipped_budget"
     assert client.calls == []
+
+
+def test_every_real_call_counts_toward_the_budget(tables, make_model, tmp_path) -> None:
+    """Dry runs spend real money too: each attempt is in the spend ledger, flagged."""
+    client = FakeClient(response("not json"), response(reply_json(NORMAL_DAY)))
+    model = make_model(client, dry_run=True)
+    model.predict(model_input(tables, NORMAL_DAY))
+    lines = [json.loads(line) for line in (tmp_path / "spend.jsonl").read_text().splitlines()]
+    assert len(lines) == 2  # the rejected attempt was paid for as well
+    assert all(line["dry_run"] is True and line["request_id"] == "req_test" for line in lines)
+    assert model.call_log["dry_run"] is True
+    month = f"{datetime.now(UTC):%Y-%m}"
+    assert month_spend(tmp_path / "spend.jsonl", month) == pytest.approx(2 * 0.054)
+    assert month_spend(tmp_path / "spend.jsonl", "1999-01") == 0.0

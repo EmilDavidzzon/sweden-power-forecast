@@ -17,7 +17,7 @@ It never sees another model's forecast, and it has no tools or web access.
 
 **No model swaps.** The API can fall back to another model when one refuses; that is switched off here, because a silent swap would change the recipe. If `claude-sonnet-5-5` is ever retired, the successor runs as a new version (`claude_v2`).
 
-**Cost.** Every call, including failed attempts, is logged in `logs/claude/{T}.json` with tokens, estimated cost (list price $2 input / $10 output per million tokens, thinking counted as output) and latency. When the month's logged spend reaches `CLAUDE_MAX_MONTHLY_USD`, the model skips with status `skipped_budget`. Without `ANTHROPIC_API_KEY` it skips with `skipped_no_key`, so forks of the repository still run.
+**Cost.** Every real API call, live or dry run, including failed attempts, is appended to `logs/claude_spend.jsonl` with its tokens, estimated cost (list price $2 input / $10 output per million tokens, thinking counted as output) and a `dry_run` flag. The monthly cap `CLAUDE_MAX_MONTHLY_USD` counts all of it, because test runs spend the same money; when it is reached, the model skips with status `skipped_budget`. Live forecasts also keep their full call log (prompt, reply, latency) in `logs/claude/{T}.json`, the live record; dry runs never write there. Without `ANTHROPIC_API_KEY` the model skips with `skipped_no_key`, so forks of the repository still run.
 
 **Known weaknesses.** No memory between days; it cannot learn from its own errors. Hourly detail may be smoother than real prices.
 

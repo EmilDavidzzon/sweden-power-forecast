@@ -15,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from spf.config import REPO_ROOT
+from spf.config import REPO_ROOT, settings
 from spf.models.base import Model
 from spf.models.claude import ClaudeForecaster
 from spf.models.external import ExternalReference
@@ -110,8 +110,8 @@ def check_registry(root: Path = REPO_ROOT) -> list[str]:
 def build_model(
     entry: RegistryEntry,
     root: Path = REPO_ROOT,
-    log_dir: Path | None = None,
     data_root: Path | None = None,
+    dry_run: bool = False,
 ) -> Model:
     """Instantiate a model from its registry entry and config.
 
@@ -119,7 +119,8 @@ def build_model(
     """
     config = entry.config(root)
     if config["kind"] == "claude":
-        return ClaudeForecaster(entry.model_id, config, log_dir or root / "logs" / "claude")
+        spend_path = (data_root or root) / settings()["paths"]["claude_spend"]
+        return ClaudeForecaster(entry.model_id, config, spend_path, dry_run=dry_run)
     if config["kind"] == "external":
         return ExternalReference(entry.model_id, config, data_root or root)
     return MODEL_CLASSES[config["kind"]](entry.model_id, config)

@@ -76,6 +76,25 @@ jobs:
           echo "$summary"
           echo "summary=$summary" >> "$GITHUB_OUTPUT"
 
+      - name: Record Claude API spend from a dry run
+        # Dry runs commit nothing except the spend ledger: every real API call
+        # counts against CLAUDE_MAX_MONTHLY_USD, test runs included.
+        if: env.DRY_RUN == 'true'
+        run: |
+          if [ ! -f logs/claude_spend.jsonl ] || [ -z "$(git status --porcelain -- logs/claude_spend.jsonl)" ]; then
+            echo "no Claude API calls in this dry run"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add logs/claude_spend.jsonl
+          git commit -m "chore: record Claude API spend from a dry run"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
+
       - name: Commit, verify and push
         id: push
         if: env.DRY_RUN != 'true'

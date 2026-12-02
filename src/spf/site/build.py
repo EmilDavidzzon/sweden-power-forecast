@@ -183,7 +183,6 @@ def status_data(root: Path, dry_run: bool, now: datetime) -> dict[str, Any]:
         if document.get("notes"):
             note = {"target_date": document["target_date"], "text": document["notes"]}
             break
-    log_dir = root / paths["logs"] / "claude"
     return {
         "generated_at_utc": f"{now:%Y-%m-%dT%H:%M:%SZ}",
         "dry_run": dry_run,
@@ -192,9 +191,9 @@ def status_data(root: Path, dry_run: bool, now: datetime) -> dict[str, Any]:
         "last_runs": runs,
         "failures": failures[-30:],
         "missed_days": missed,
-        "claude_cost_this_month_usd": round(month_spend(log_dir, f"{now:%Y-%m}"), 2)
-        if log_dir.exists()
-        else 0.0,
+        "claude_cost_this_month_usd": round(
+            month_spend(root / paths["claude_spend"], f"{now:%Y-%m}"), 2
+        ),
         "claude_note": note,
         "health_problems": [] if dry_run else health.check(now, root),
     }
