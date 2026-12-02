@@ -1,0 +1,34 @@
+name: Probe data availability (temporary)
+
+# Temporary measurement for STOP 2 (December 2026), removed afterwards.
+# 1. When does the ECMWF IFS 00 UTC run appear in full on Open-Meteo's Single
+#    Runs API? (The first forecast attempt is at 06:41 UTC.)
+# 2. When are tomorrow's day-ahead prices published on elprisetjustnu.se?
+# Read-only: it prints one PROBE line per run and commits nothing.
+
+on:
+  schedule:
+    - cron: "*/10 2-7 * * *" # 02:00-07:50 UTC
+    - cron: "*/10 10-13 * * *" # 10:00-13:50 UTC (11:00-14:50 Stockholm time in winter)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe
+        env:
+          UA: "sweden-power-forecast probe (+https://github.com/EmilDavidzzon/sweden-power-forecast)"
+        run: |
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          today=$(date -u +%Y-%m-%d)
+          tomorrow=$(TZ=Europe/Stockholm date -d tomorrow +%Y/%m-%d)
+          # Hours with a value in today's 00 UTC run (72 = the full 3 days we use).
+          hours=$(curl -s -A "$UA" "https://single-runs-api.open-meteo.com/v1/forecast?latitude=59.33&longitude=18.07&hourly=temperature_2m&models=ecmwf_ifs&run=${today}T00:00&forecast_days=3&timezone=GMT" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(0 if d.get("error") else sum(v is not None for v in d["hourly"]["temperature_2m"]))')
+          price=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' "https://www.elprisetjustnu.se/api/v1/prices/${tomorrow}_SE3.json")
+          echo "PROBE now=$now ecmwf_00z_run=$today hours=$hours/72 elpris_next_day=$tomorrow http=$price"
