@@ -1,0 +1,121 @@
+from datetime import UTC, date, datetime, timedelta
+
+import httpx
+
+from spf.data.store import load_raw, raw_path
+from spf.pipeline import backfill
+from spf.sources import openmeteo
+
+from .conftest import load_fixture
+
+
+class FakeClock:
+    def __init__(self, start: datetime) -> None:
+        self.now = start
+        self.slept: list[float] = []
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += timedelta(seconds=seconds)
+
+
+def test_budget_waits_for_the_hourly_window() -> None:
+    clock = FakeClock(datetime(2026, 12, 2, 10, tzinfo=UTC))
+    budget = backfill.CallBudget(per_hour=40, per_day=1000, clock=clock, sleep=clock.sleep)
+    assert budget.acquire(17)
+    assert budget.acquire(17)
+    assert budget.acquire(17)  # 51 > 40: waits until the first call is an hour old
+    assert len(clock.slept) == 1
+    assert clock.now >= datetime(2026, 12, 2, 11, tzinfo=UTC)
+
+
+def test_budget_stops_or_waits_at_the_daily_limit() -> None:
+    clock = FakeClock(datetime(2026, 12, 2, 22, tzinfo=UTC))
+    stopping = backfill.CallBudget(per_hour=1000, per_day=30, wait=False, clock=clock)
+    assert stopping.acquire(17)
+    assert not stopping.acquire(17)
+
+    waiting = backfill.CallBudget(per_hour=1000, per_day=30, clock=clock, sleep=clock.sleep)
+    assert waiting.acquire(17)
+    assert waiting.acquire(17)  # resumes after midnight UTC
+    assert clock.now.date() == date(2026, 12, 3)
+
+
+class FakeOpenMeteo:
+    """Serves the recorded single run for every requested run time, except ``missing`` days."""
+
+    def __init__(self, missing: set[str] | None = None, status: int = 200) -> None:
+        self.missing = missing or set()
+        self.status = status
+        self.runs: list[str] = []
+
+    def get(self, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+        params = params or {}
+        request = httpx.Request("GET", url, params=params)
+        if self.status != 200:
+            return httpx.Response(self.status, json={"error": True}, request=request)
+        if "run" in params:
+            self.runs.append(params["run"])
+            if params["run"][:10] in self.missing:
+                body = {"error": True, "reason": "The requested model run is not available."}
+                return httpx.Response(400, json=body, request=request)
+        if "start_date" in params:
+            body = load_fixture("openmeteo/previous_runs_2026-11-28_2026-11-30.json")
+        else:
+            body = load_fixture("openmeteo/single_run_2026-12-01T00Z.json")
+        return httpx.Response(200, json=body, request=request)
+
+
+def unlimited() -> backfill.CallBudget:
+    return backfill.CallBudget(per_hour=10**9, per_day=10**9)
+
+
+def test_weather_backfill_is_resumable(tmp_path) -> None:
+    client = FakeOpenMeteo()
+    first = backfill.backfill_weather(
+        client, date(2026, 11, 28), date(2026, 11, 30), unlimited(), tmp_path
+    )
+    assert first.fetched == 3
+    second = backfill.backfill_weather(
+        client, date(2026, 11, 28), date(2026, 12, 1), unlimited(), tmp_path
+    )
+    assert (second.fetched, second.skipped) == (1, 3)
+    assert client.runs[-1] == "2026-12-01T00:00"
+    path = raw_path(openmeteo.SOURCE_SINGLE_RUNS, "2026/2026-12-01T00Z", tmp_path)
+    assert load_raw(path).source == openmeteo.SOURCE_SINGLE_RUNS
+
+
+def test_weather_backfill_starts_at_the_archive_start(tmp_path) -> None:
+    client = FakeOpenMeteo()
+    backfill.backfill_weather(client, date(2024, 3, 12), date(2024, 3, 14), unlimited(), tmp_path)
+    assert client.runs == ["2024-03-14T00:00"]
+
+
+def test_missing_run_is_filled_from_previous_runs(tmp_path) -> None:
+    client = FakeOpenMeteo(missing={"2026-11-29"})
+    summary = backfill.backfill_weather(
+        client, date(2026, 11, 28), date(2026, 11, 30), unlimited(), tmp_path
+    )
+    assert summary.missing == ["2026-11-29"]
+    filled = raw_path(openmeteo.SOURCE_PREVIOUS_RUNS, "2026/2026-11-29_2026-11-30", tmp_path)
+    assert filled.exists()
+
+
+def test_rate_limit_stops_the_backfill(tmp_path) -> None:
+    summary = backfill.backfill_weather(
+        FakeOpenMeteo(status=429), date(2026, 11, 28), date(2026, 11, 30), unlimited(), tmp_path
+    )
+    assert summary.stopped_early
+    assert summary.fetched == 0
+
+
+def test_month_chunks() -> None:
+    chunks = list(backfill._month_chunks(date(2024, 1, 15), date(2024, 3, 2)))
+    assert chunks == [
+        (date(2024, 1, 1), date(2024, 1, 31)),
+        (date(2024, 2, 1), date(2024, 2, 29)),
+        (date(2024, 3, 1), date(2024, 3, 31)),
+    ]

@@ -55,6 +55,10 @@ FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 FIRST_SINGLE_RUN = datetime(2024, 3, 14, tzinfo=UTC)
 RUN_AVAILABLE_AFTER = timedelta(hours=6)  # conservative availability of a run
 PREVIOUS_DAY2_SUFFIX = "_previous_day2"
+FIRST_PREVIOUS_RUNS_DAY = date(2025, 10, 15)  # first day seen with ecmwf_ifs data (live check)
+# A _previous_day2 value is forecast 48 h before its valid time. Allow 3 h for
+# rounding to the run that produced it and 6 h for that run to be published.
+PREVIOUS_DAY2_AVAILABLE_BEFORE_VALID = timedelta(hours=48 - 3 - 6)
 
 SOURCE_SINGLE_RUNS = "openmeteo_single_runs"
 SOURCE_PREVIOUS_RUNS = "openmeteo_previous_runs"
@@ -71,8 +75,14 @@ def _location_params(locations: Sequence[Location]) -> dict[str, str]:
     }
 
 
+class RateLimited(Exception):
+    """Open-Meteo answered HTTP 429: stop and resume later instead of retrying."""
+
+
 def _fetch(client: HttpGetter, source: str, url: str, params: dict[str, str]) -> RawResponse | None:
     response: httpx.Response = client.get(url, params=params)
+    if response.status_code == 429:
+        raise RateLimited(f"{source}: HTTP 429 (free-tier limit reached)")
     try:
         body = response.json()
     except ValueError:
