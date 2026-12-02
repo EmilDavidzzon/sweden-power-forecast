@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Rebuilt from data/raw by the pipeline (see CLAUDE.md)
+data/processed/
+
 # Virtual environments
 .venv/
 venv/

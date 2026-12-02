@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+Guidance for Claude Code sessions in this repo. `SPEC.md` is the full design; read it before changing models, data or workflows.
+
+## What this is
+
+A live, pre-registered forecasting experiment. Every morning before the Nordic day-ahead gate closure (12:00 Europe/Stockholm), several models forecast tomorrow's hourly prices for SE1 to SE4; every afternoon they are scored against the auction results. GitHub Actions commits forecasts, scores and logs, so the git history is the track record. A GitHub Pages dashboard shows it.
+
+## Hard rules (SPEC.md Section 2, non-negotiable)
+
+1. **Forecasts are immutable.** Never modify or delete anything committed under `forecasts/`. Never backfill forecasts or present a late forecast as on time. Missed days stay missing.
+2. **Point-in-time inputs only.** Every input record carries `available_at_utc`; the feature builder asserts `available_at_utc <= issue_time_utc` (live and backtest alike).
+3. **On time or it does not count.** Only forecasts issued before gate closure are scored officially; late ones are stored with `on_time: false`.
+4. **Frozen model versions.** A version's recipe (code path, config, hyperparameters, features, prompt, model id) never changes after `effective_from`. Any change is a new version id (e.g. `gbm_v2`) that runs alongside the old one.
+5. **Change budget.** At most one new version per model family per 28 days, added to `models/registry.yaml` and `CHANGELOG.md` with `effective_from` at least one day after the commit.
+6. **Backtest and live never mix.** Backtest output lives only in `backtest/` and is labelled as backtest.
+7. **Claude is live only.** Never backtest `claude_v1`.
+8. **No secrets in git.** Keys live only in GitHub Actions secrets and the local `.env`. Never print, cat or echo `.env` or any key, and never log request headers.
+9. **Honest reporting.** Show every model, report `n` next to every metric, no significance tests before 30 common days, "interim" until the pre-registered checkpoints.
+10. **Failure isolation.** One failing model or source never stops the others; every failure is logged and visible.
+11. **Pre-registration is append-only** after launch (dated "Amendments" section only).
+
+If a request conflicts with these rules, stop and say so.
+
+## Decisions made at planning time (approved 2026-12-02)
+
+- Python is pinned to 3.12 (`.python-version`, `requires-python`) for local runs and CI. Always use `uv run`; never the system Python.
+- `claude_v1` never uses the API's server-side model fallback: a refusal marks the forecast `failed` (a silent model swap would break rule 4). Sonnet 5.5 rejects sampling parameters, so `claude_v1` is not deterministic.
+- `data/raw/` (gzip JSON, append-only) is committed; `data/processed/` is gitignored and rebuilt from raw.
+- Only `forecast.yml` and `score.yml` share the `pipeline` concurrency group (they push). `site.yml` uses its own `pages` group and checks out `main`.
+- Pushes made with `GITHUB_TOKEN` do not trigger CI, so the forecast and score jobs run `spf verify` and the immutability check before every push.
+- Scheduled jobs only run when the repository variable `SPF_LIVE` is `true` (set at launch).
+- `CLAUDE_MAX_MONTHLY_USD` is a repository variable (15); the code default is 10 for forks.
+
+## Layout
+
+```
+src/spf/            Python package (CLI: `uv run spf <command>`)
+  timeutil.py       delivery days, gate closure, DST, canonical hours
+  sources/          one module per external API
+  data/             storage, validation, point-in-time features
+  models/           naive, LEAR, GBM, ensemble, Claude
+  pipeline/         forecast, score, backfill, backtest
+  eval/             metrics, Diebold-Mariano tests, reports
+  site/             dashboard data builder
+config/             settings.yaml, locations.yaml, models/*.yaml
+models/             registry.yaml and model cards
+prompts/            frozen LLM prompts
+data/raw/           raw API responses (committed); data/processed/ is rebuilt
+forecasts/{T}/      immutable forecast files
+scores/, ledger/, logs/, backtest/, reports/, site/, tests/
+```
+
+## Commands
+
+```bash
+uv sync                      # install (Python 3.12)
+uv run pytest                # tests (no network)
+uv run ruff check . && uv run ruff format --check .
+```
+
+Pipeline commands are added to this list as they are built.
+
+## Conventions
+
+- Simple, readable, typed Python; docstrings on public functions; small modules; no dead code. Recruiters read this code.
+- UTC everywhere in storage; convert with `zoneinfo` via `spf.timeutil`. Never hard-code UTC offsets.
+- Unit is EUR/MWh internally and on the dashboard. Never clip true prices (they can be negative or spike).
+- Tests never touch the network: parsers are tested against real responses saved in `tests/fixtures/`.
+- Before writing a parser for an external API, call the live endpoint and inspect the real response. Never invent fields or data.
