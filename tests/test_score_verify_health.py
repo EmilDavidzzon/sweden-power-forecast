@@ -99,7 +99,9 @@ def test_immutability_check(tmp_path) -> None:
     assert len(problems) == 1  # b.json was added and deleted within the range: net nothing
 
 
-def test_health_quiet_before_launch(tmp_path) -> None:
+def test_health_quiet_before_launch(tmp_path, monkeypatch) -> None:
+    unlaunched = [replace(e, effective_from=None) for e in registry.load_registry()]
+    monkeypatch.setattr(registry, "load_registry", lambda *args, **kwargs: unlaunched)
     assert health.check(datetime(2027, 1, 1, 22, tzinfo=UTC), tmp_path) == []
 
 

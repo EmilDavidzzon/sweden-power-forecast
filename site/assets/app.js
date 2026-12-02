@@ -192,7 +192,9 @@
       pill.dataset.state = "pending";
       pill.textContent = "Not launched yet";
     }
-    $("#day-number").textContent = s.day_number ? `Day ${s.day_number} of the experiment` : "Starts after the pre-registration is published";
+    $("#day-number").textContent = s.day_number
+      ? `Day ${s.day_number} of the experiment`
+      : s.launch_date ? `Day 1 is delivery day ${s.launch_date}` : "Starts after the pre-registration is published";
     const lastRun = s.last_runs.at(-1);
     $("#last-run").textContent = lastRun ? `Last run ${stockholm.format(new Date(lastRun.run_at_utc))}` : "";
     $("#updated").textContent = `Updated ${stockholm.format(new Date(s.generated_at_utc))} (Swedish time).`;

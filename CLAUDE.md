@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code sessions in this repo. `SPEC.md` is the full design; read it before changing models, data or workflows.
+Guidance for Claude Code sessions in this repo. `SPEC.md` is the full design; read it before changing models, data or workflows. `LAUNCH.md` is the launch-day runbook.
 
 ## What this is
 

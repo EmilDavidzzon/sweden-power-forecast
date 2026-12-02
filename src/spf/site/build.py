@@ -169,8 +169,8 @@ def status_data(root: Path, dry_run: bool, now: datetime) -> dict[str, Any]:
     entries = registry.load_registry()
     launch = min((e.effective_from for e in entries if e.effective_from), default=None)
     missed = []
+    today = timeutil.local_date(now)
     if launch:
-        today = now.date()
         for offset in range((today - launch).days + 1):
             day = launch + timedelta(days=offset)
             folder = root / paths["forecasts"] / day.isoformat()
@@ -187,7 +187,8 @@ def status_data(root: Path, dry_run: bool, now: datetime) -> dict[str, Any]:
         "generated_at_utc": f"{now:%Y-%m-%dT%H:%M:%SZ}",
         "dry_run": dry_run,
         "launch_date": launch,
-        "day_number": (now.date() - launch).days + 1 if launch else None,
+        # Day 1 is the first official delivery day; None before it
+        "day_number": (today - launch).days + 1 if launch and today >= launch else None,
         "last_runs": runs,
         "failures": failures[-30:],
         "missed_days": missed,

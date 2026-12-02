@@ -1,5 +1,6 @@
 """Dashboard data build and static-site integrity."""
 
+import dataclasses
 import json
 import re
 from datetime import UTC, date, datetime
@@ -68,9 +69,26 @@ def test_site_assets_stay_small() -> None:
     assert total < 600_000  # page assets; the data files are budgeted separately
 
 
-def test_prelaunch_placeholder() -> None:
+def test_prelaunch_placeholder(monkeypatch) -> None:
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert "Launching soon: a live forecasting experiment on Swedish electricity prices." in html
     assert '<main class="live-only">' in html
+    unlaunched = [dataclasses.replace(e, effective_from=None) for e in registry.load_registry()]
+    monkeypatch.setattr(registry, "load_registry", lambda *args, **kwargs: unlaunched)
     status = build.status_data(REPO_ROOT, dry_run=False, now=datetime(2026, 12, 2, tzinfo=UTC))
     assert status["launch_date"] is None  # before launch the page shows the placeholder
+
+
+def test_day_number_starts_on_the_first_official_delivery_day(tmp_path, monkeypatch) -> None:
+    launch = date(2026, 12, 10)
+    entries = [dataclasses.replace(e, effective_from=launch) for e in registry.load_registry()]
+    monkeypatch.setattr(registry, "load_registry", lambda *args, **kwargs: entries)
+
+    def status_at(moment: datetime) -> dict:
+        return build.status_data(tmp_path, dry_run=False, now=moment)
+
+    before = status_at(datetime(2026, 12, 9, 7, 0, tzinfo=UTC))  # launch morning: T0's forecast
+    assert before["launch_date"] == launch and before["day_number"] is None
+    assert status_at(datetime(2026, 12, 10, 7, 0, tzinfo=UTC))["day_number"] == 1
+    # 23:30 UTC on 10 December is already 11 December in Stockholm
+    assert status_at(datetime(2026, 12, 10, 23, 30, tzinfo=UTC))["day_number"] == 2
