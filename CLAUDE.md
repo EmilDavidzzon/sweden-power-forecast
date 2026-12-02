@@ -62,7 +62,19 @@ uv run pytest                # tests (no network)
 uv run ruff check . && uv run ruff format --check .
 ```
 
+uv run spf backfill --start 2024-01-01 --end <day> [--only prices|weather]   # resumable
+uv run spf rebuild           # data/processed/ from data/raw/
+uv run spf coverage          # writes data/COVERAGE.md
+```
+
 Pipeline commands are added to this list as they are built.
+
+```text
+Point-in-time rules (available_at_utc):
+  prices of delivery day X      14:00 Europe/Stockholm on X-1  (timeutil.results_available_utc)
+  ECMWF single run              run start + 6 h
+  Open-Meteo _previous_day2     valid time - 39 h
+  Open-Meteo forecast API       time it was fetched (live only)
 
 ## Conventions
 

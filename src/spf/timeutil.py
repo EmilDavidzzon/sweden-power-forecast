@@ -15,6 +15,9 @@ from zoneinfo import ZoneInfo
 
 MARKET_TZ = ZoneInfo("Europe/Stockholm")
 GATE_CLOSURE_LOCAL = time(12, 0)
+# Day-ahead results are normally public around 12:45-13:00 local time on the day
+# before delivery. Point-in-time logic assumes 14:00: later is safer.
+RESULTS_AVAILABLE_LOCAL = time(14, 0)
 QUARTER_HOUR_START = date(2025, 10, 1)  # first delivery day with 15-minute prices
 CANONICAL_HOURS = 24
 DST_HOUR = 2  # the local hour that is missing (spring) or repeated (autumn)
@@ -76,6 +79,12 @@ def periods_in_day(day: date) -> int:
 def gate_closure_utc(delivery_day: date) -> datetime:
     """Gate closure for a delivery day: 12:00 Europe/Stockholm on the day before."""
     local = datetime.combine(delivery_day - timedelta(days=1), GATE_CLOSURE_LOCAL, MARKET_TZ)
+    return local.astimezone(UTC)
+
+
+def results_available_utc(delivery_day: date) -> datetime:
+    """When a delivery day's auction prices count as public (``available_at_utc``)."""
+    local = datetime.combine(delivery_day - timedelta(days=1), RESULTS_AVAILABLE_LOCAL, MARKET_TZ)
     return local.astimezone(UTC)
 
 

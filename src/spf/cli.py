@@ -9,9 +9,14 @@ from datetime import UTC, date, datetime
 from dotenv import load_dotenv
 
 from spf import timeutil
+from spf.config import REPO_ROOT
+from spf.data import coverage, processed
 from spf.pipeline import backfill
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
+
+HISTORY_START = date(2024, 1, 1)  # SPEC.md Section 12
+COVERAGE_REPORT = REPO_ROOT / "data" / "COVERAGE.md"
 
 log = logging.getLogger("spf")
 
@@ -40,6 +45,29 @@ def _cmd_backfill(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_rebuild(args: argparse.Namespace) -> int:
+    prices = processed.rebuild_prices()
+    log.info(
+        "prices: %s periods, %s hourly rows, %s zone-days failed validation",
+        len(prices.periods),
+        len(prices.hourly),
+        int((~prices.checks["ok"]).sum()),
+    )
+    weather = processed.rebuild_weather()
+    log.info("weather: %s rows", len(weather))
+    return 0
+
+
+def _cmd_coverage(args: argparse.Namespace) -> int:
+    end = args.end or timeutil.local_date(datetime.now(UTC))
+    prices = processed.rebuild_prices()
+    weather = processed.rebuild_weather()
+    report = coverage.coverage_report(prices.checks, weather, args.start, end)
+    COVERAGE_REPORT.write_text(report, encoding="utf-8")
+    print(report)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``spf`` argument parser."""
     parser = argparse.ArgumentParser(prog="spf", description="Sweden Power Forecast pipeline")
@@ -50,6 +78,14 @@ def build_parser() -> argparse.ArgumentParser:
     fill.add_argument("--end", type=date.fromisoformat, required=True, help="last day")
     fill.add_argument("--only", choices=["prices", "weather"], help="limit to one data type")
     fill.set_defaults(handler=_cmd_backfill)
+
+    rebuild = commands.add_parser("rebuild", help="rebuild data/processed/ from data/raw/")
+    rebuild.set_defaults(handler=_cmd_rebuild)
+
+    cover = commands.add_parser("coverage", help="write data/COVERAGE.md (rebuilds first)")
+    cover.add_argument("--start", type=date.fromisoformat, default=HISTORY_START)
+    cover.add_argument("--end", type=date.fromisoformat, help="default: today")
+    cover.set_defaults(handler=_cmd_coverage)
     return parser
 
 
