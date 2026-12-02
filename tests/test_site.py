@@ -66,3 +66,11 @@ def test_local_assets_referenced_by_the_page_exist() -> None:
 def test_site_assets_stay_small() -> None:
     total = sum(p.stat().st_size for p in (SITE / "assets").rglob("*") if p.is_file())
     assert total < 600_000  # page assets; the data files are budgeted separately
+
+
+def test_prelaunch_placeholder() -> None:
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    assert "Launching soon: a live forecasting experiment on Swedish electricity prices." in html
+    assert '<main class="live-only">' in html
+    status = build.status_data(REPO_ROOT, dry_run=False, now=datetime(2026, 12, 2, tzinfo=UTC))
+    assert status["launch_date"] is None  # before launch the page shows the placeholder

@@ -17,8 +17,9 @@
   <div class="wrap">
     <p class="eyebrow">Live, pre-registered experiment · SE1 to SE4</p>
     <h1>Sweden Power Forecast</h1>
-    <p class="lede">Every morning, before the Nordic day-ahead auction closes at noon, competing models forecast tomorrow's hourly electricity prices in Sweden's four price zones. Every afternoon they are scored against the real auction results.</p>
-    <div class="statusline">
+    <p class="lede prelaunch-only" hidden>Launching soon: a live forecasting experiment on Swedish electricity prices.</p>
+    <p class="lede live-only">Every morning, before the Nordic day-ahead auction closes at noon, competing models forecast tomorrow's hourly electricity prices in Sweden's four price zones. Every afternoon they are scored against the real auction results.</p>
+    <div class="statusline live-only">
       <span class="pill" id="status-pill" data-state="pending">Loading</span>
       <span id="day-number"></span>
       <span id="last-run"></span>
@@ -27,7 +28,7 @@
   </div>
 </header>
 
-<main>
+<main class="live-only">
   <section class="section" id="tomorrow" aria-labelledby="tomorrow-title">
     <div class="wrap">
       <div class="section-title"><h2 id="tomorrow-title">Tomorrow</h2></div>

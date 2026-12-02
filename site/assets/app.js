@@ -410,6 +410,13 @@
     $("#read-more").replaceChildren(...links.map(([text, href]) => el("li", {}, el("a", { href, text }))));
   }
 
+  /** Before launch: title and "Launching soon" only, no data. */
+  function renderPrelaunch() {
+    document.body.classList.add("prelaunch");
+    document.querySelectorAll(".prelaunch-only").forEach((node) => { node.hidden = false; });
+    $("#updated").textContent = "";
+  }
+
   async function main() {
     try {
       const [registry, latest, leaderboard, timeseries, status] = await Promise.all(
@@ -418,6 +425,10 @@
     } catch (error) {
       $("#status-pill").textContent = "Data unavailable";
       empty($("#tomorrow-content"), `The data files could not be loaded (${error.message}).`);
+      return;
+    }
+    if (!status.launch_date && !status.dry_run) {
+      renderPrelaunch();
       return;
     }
     renderStatus();
