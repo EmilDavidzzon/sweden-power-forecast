@@ -246,5 +246,5 @@ def test_tuning_choice_prefers_the_simplest_setting_within_one_percent() -> None
         300,
         10.09,
     )
-    section = tuning.card_section(results, chosen, date(2024, 3, 15), "test")
+    section = tuning.card_section({1: results}, chosen, date(2024, 3, 15), "test")
     assert "`num_leaves=15`" in section and section.count("| yes |") == 1
