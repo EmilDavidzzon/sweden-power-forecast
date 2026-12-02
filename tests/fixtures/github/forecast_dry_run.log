@@ -1,0 +1,27 @@
+forecast	Forecast	2026-12-02T10:55:19.6386295Z ^[[36;1m  args+=(--models "$MODELS")^[[0m
+forecast	Forecast	2026-12-02T10:55:19.6386652Z ^[[36;1mfi^[[0m
+forecast	Forecast	2026-12-02T10:55:19.6387096Z ^[[36;1msummary=$(uv run spf forecast "${args[@]}")^[[0m
+forecast	Forecast	2026-12-02T10:55:19.6387500Z ^[[36;1mecho "$summary"^[[0m
+forecast	Forecast	2026-12-02T10:55:19.6387895Z ^[[36;1mecho "summary=$summary" >> "$GITHUB_OUTPUT"^[[0m
+forecast	Forecast	2026-12-02T10:55:19.6411518Z shell: /usr/bin/bash -e {0}
+forecast	Forecast	2026-12-02T10:55:19.6411936Z env:
+forecast	Forecast	2026-12-02T10:55:19.6412919Z   ANTHROPIC_API_KEY: ***
+forecast	Forecast	2026-12-02T10:55:19.6413460Z   ENTSOE_API_TOKEN: ***
+forecast	Forecast	2026-12-02T10:55:19.6413890Z   CLAUDE_MAX_MONTHLY_USD: 15
+forecast	Forecast	2026-12-02T10:55:19.6414231Z   TARGET_DATE: 
+forecast	Forecast	2026-12-02T10:55:19.6414517Z   DRY_RUN: true
+forecast	Forecast	2026-12-02T10:55:19.6414867Z   MODELS: naive_d7,naive_sd,gbm_v1
+forecast	Forecast	2026-12-02T10:55:19.6415293Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+forecast	Forecast	2026-12-02T10:55:19.6415804Z   UV_PYTHON: 3.12
+forecast	Forecast	2026-12-02T10:55:19.6416159Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+forecast	Forecast	2026-12-02T10:55:19.6416537Z ##[endgroup]
+forecast	Forecast	2026-12-02T10:55:24.3287822Z 2026-12-02 10:55:24,328 INFO spf: dry run: writing outputs to /tmp/spf-dry-run-rpaj3dlr (never committed)
+forecast	Forecast	2026-12-02T10:55:58.8295196Z 2026-12-02 10:55:58,829 INFO spf.pipeline.forecast: naive_d7: ok
+forecast	Forecast	2026-12-02T10:55:58.8341021Z 2026-12-02 10:55:58,833 INFO spf.pipeline.forecast: naive_sd: ok
+forecast	Forecast	2026-12-02T10:55:58.8384389Z 2026-12-02 10:55:58,838 INFO spf.pipeline.forecast: gbm_v1: missing_source
+forecast	Forecast	2026-12-02T10:55:58.8416140Z 2026-12-02 10:55:58,841 INFO spf: forecast 2026-12-03: 2/3 models ok, on_time=True, {'naive_d7': 'ok', 'naive_sd': 'ok', 'gbm_v1': 'missing_source'}
+forecast	Forecast	2026-12-02T10:55:59.0377380Z forecast: 2026-12-03 (2/3 models)
+forecast	Post Run astral-sh/setup-uv@v10.4.1	﻿2026-12-02T10:55:59.0583395Z Post job cleanup.
+forecast	Post Run astral-sh/setup-uv@v10.4.1	2026-12-02T10:55:59.1710190Z UV_CACHE_DIR is already set to /home/runner/work/_temp/setup-uv-cache
+forecast	Post Run astral-sh/setup-uv@v10.4.1	2026-12-02T10:55:59.1717139Z UV_PYTHON_INSTALL_DIR is already set to /home/runner/work/_temp/uv-python-dir
+forecast	Post Run astral-sh/setup-uv@v10.4.1	2026-12-02T10:55:59.1718389Z Including uv cache path: /home/runner/work/_temp/setup-uv-cache

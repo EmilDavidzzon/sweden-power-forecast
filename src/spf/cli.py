@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 from dotenv import load_dotenv
 
-from spf import health, timeutil, verify
+from spf import health, stop2, timeutil, verify
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
 from spf.eval import backtest_report, crosscheck, reports
@@ -206,6 +206,16 @@ def _cmd_backtest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_stop2(args: argparse.Namespace) -> int:
+    end = args.end or timeutil.local_date(datetime.now(UTC))
+    text = stop2.report(args.start, end)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"stop2: written to {args.out}")
+    return 0
+
+
 def _cmd_cqr_seed(args: argparse.Namespace) -> int:
     paths = cqr_seed.generate(args.launch)
     print(f"cqr seed: {len(paths)} files in {cqr_seed.SEED_DIR} (calibration input, never scored)")
@@ -292,6 +302,16 @@ def build_parser() -> argparse.ArgumentParser:
     cross = commands.add_parser("crosscheck", help="ENTSO-E vs elprisetjustnu.se on fixed days")
     cross.add_argument("--days", help="comma-separated days (default: crosscheck_days in settings)")
     cross.set_defaults(handler=_cmd_crosscheck)
+
+    checkpoint = commands.add_parser(
+        "stop2", help="assemble the STOP 2 report: coverage, gaps, probe timings, GitHub dry run"
+    )
+    checkpoint.add_argument("--start", type=date.fromisoformat, default=HISTORY_START)
+    checkpoint.add_argument("--end", type=date.fromisoformat, help="default: today")
+    checkpoint.add_argument(
+        "--out", type=Path, default=REPO_ROOT / "reports" / "stop2.md", help="report file"
+    )
+    checkpoint.set_defaults(handler=_cmd_stop2)
 
     replay = commands.add_parser(
         "backtest", help="walk-forward backtest and shift test (a sanity check, not a result)"

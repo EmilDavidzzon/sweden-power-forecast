@@ -1,0 +1,10 @@
+probe	Probe	2026-12-02T09:51:34.2165215Z ^[[36;1mhours=$(curl -s -A "$UA" "https://single-runs-api.open-meteo.com/v1/forecast?latitude=59.33&longitude=18.07&hourly=temperature_2m&models=ecmwf_ifs&run=${today}T00:00&forecast_days=3&timezone=GMT" \^[[0m
+probe	Probe	2026-12-02T09:51:34.2167387Z ^[[36;1m  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(0 if d.get("error") else sum(v is not None for v in d["hourly"]["temperature_2m"]))')^[[0m
+probe	Probe	2026-12-02T09:51:34.2169493Z ^[[36;1mprice=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' "https://www.elprisetjustnu.se/api/v1/prices/${tomorrow}_SE3.json")^[[0m
+probe	Probe	2026-12-02T09:51:34.2171001Z ^[[36;1mecho "PROBE now=$now ecmwf_00z_run=$today hours=$hours/72 elpris_next_day=$tomorrow http=$price"^[[0m
+probe	Probe	2026-12-02T09:51:34.2533017Z shell: /usr/bin/bash -e {0}
+probe	Probe	2026-12-02T09:51:34.2534028Z env:
+probe	Probe	2026-12-02T09:51:34.2535042Z   UA: sweden-power-forecast probe (+https://github.com/EmilDavidzzon/sweden-power-forecast)
+probe	Probe	2026-12-02T09:51:34.2536102Z ##[endgroup]
+probe	Probe	2026-12-02T09:51:34.9536158Z PROBE now=2026-12-02T09:51:34Z ecmwf_00z_run=2026-12-02 hours=72/72 elpris_next_day=2026/12-03 http=404
+probe	Complete job	﻿2026-12-02T09:51:34.9688006Z Cleaning up orphan processes
