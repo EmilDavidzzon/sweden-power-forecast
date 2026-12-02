@@ -1,0 +1,28 @@
+name: Keepalive
+
+# GitHub disables scheduled workflows in public repositories after 60 days
+# without repository activity, and it is unclear whether bot commits count.
+# Re-enable the pipeline's scheduled workflows twice a month (SPEC.md 7.5).
+
+on:
+  schedule:
+    - cron: "23 6 1,15 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  enable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Re-enable scheduled workflows
+        run: |
+          gh workflow enable forecast.yml
+          gh workflow enable score.yml
+          gh workflow list --all

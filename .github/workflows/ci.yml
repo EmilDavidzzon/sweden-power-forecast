@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
   # Pushes made by the pipeline (GITHUB_TOKEN) do not trigger CI, so also run daily.
+  # The pipeline jobs run `spf verify` themselves before every push.
   schedule:
     - cron: "37 5 * * *"
   workflow_dispatch:
@@ -17,6 +18,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the immutability check compares with earlier commits
 
       # setup-uv publishes exact release tags only (no moving major tag).
       - uses: astral-sh/setup-uv@v10.4.1
@@ -35,3 +38,20 @@ jobs:
 
       - name: Tests
         run: uv run pytest
+
+      - name: Integrity (ledger, hashes, schemas, registry, forecasts only added)
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          since=""
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            since="$BEFORE"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            since="origin/$BASE_REF"
+          fi
+          if [ -n "$since" ]; then
+            uv run spf verify --since "$since"
+          else
+            uv run spf verify
+          fi

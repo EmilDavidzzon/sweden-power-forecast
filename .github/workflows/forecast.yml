@@ -1,0 +1,113 @@
+name: Forecast
+
+# The morning job (SPEC.md 7.1). Three attempts, all before the earliest gate
+# closure (10:00 UTC in summer); the job is idempotent, so later attempts only
+# fill in what an earlier one missed. Scheduled runs happen only when the
+# repository variable SPF_LIVE is "true" (set at launch).
+
+on:
+  schedule:
+    - cron: "41 6 * * *"
+    - cron: "53 7 * * *"
+    - cron: "47 8 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Target delivery day, YYYY-MM-DD (default: tomorrow)"
+        required: false
+      dry_run:
+        description: "Dry run: write to a temporary directory and commit nothing"
+        type: boolean
+        default: true
+      models:
+        description: "Dry runs only: comma-separated model ids (default: all active)"
+        required: false
+
+concurrency:
+  group: pipeline  # shared with score.yml: never two pushes at once
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  forecast:
+    if: github.event_name != 'schedule' || vars.SPF_LIVE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ENTSOE_API_TOKEN: ${{ secrets.ENTSOE_API_TOKEN }}
+      CLAUDE_MAX_MONTHLY_USD: ${{ vars.CLAUDE_MAX_MONTHLY_USD }}
+      TARGET_DATE: ${{ inputs.date }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      MODELS: ${{ inputs.models }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Forecast
+        id: forecast
+        run: |
+          args=()
+          if [ -n "$TARGET_DATE" ]; then
+            [[ "$TARGET_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "bad date: $TARGET_DATE"; exit 1; }
+            args+=(--date "$TARGET_DATE")
+          fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$MODELS" ]; then
+            [[ "$MODELS" =~ ^[a-z0-9_,]+$ ]] || { echo "bad models: $MODELS"; exit 1; }
+            args+=(--models "$MODELS")
+          fi
+          summary=$(uv run spf forecast "${args[@]}")
+          echo "$summary"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+
+      - name: Commit, verify and push
+        id: push
+        if: env.DRY_RUN != 'true'
+        env:
+          SUMMARY: ${{ steps.forecast.outputs.summary }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add forecasts ledger logs data/raw
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "$SUMMARY"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            uv run spf verify --since origin/main
+            if git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "push failed after 3 attempts"
+          exit 1
+
+  site:
+    needs: forecast
+    if: needs.forecast.outputs.pushed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml

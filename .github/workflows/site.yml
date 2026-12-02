@@ -1,0 +1,56 @@
+name: Site
+
+# Build site/data/*.json and deploy the dashboard to GitHub Pages (source:
+# "GitHub Actions"). Called by forecast.yml and score.yml after they push:
+# pushes made with GITHUB_TOKEN do not trigger other workflows, so deployment
+# has to be explicit. It checks out main, i.e. the commit that was just pushed.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: pages  # not "pipeline": the callers hold that group, and this job never pushes
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Build site data
+        run: |
+          uv sync --locked
+          uv run spf site build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
