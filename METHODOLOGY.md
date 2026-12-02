@@ -1,0 +1,120 @@
+# Methodology
+
+How the experiment works, in plain language. The full design is in [SPEC.md](SPEC.md); the hypotheses and the analysis plan are in [PREREGISTRATION.md](PREREGISTRATION.md). Where this document and the code differ, the code is what ran, and the difference is a bug to report.
+
+<!-- DRAFT (build step 13). TODO STOP3: fill in the conformal calibration decision and link the backtest report. TODO STOP4: check against the final PREREGISTRATION.md. -->
+
+## 1. What is forecast
+
+- **Market.** The Nordic day-ahead auction. Bids for every period of tomorrow close at 12:00 Stockholm time (gate closure), and the prices are usually published around 13:00.
+- **Zones.** Sweden's four bidding zones: SE1 (Luleå), SE2 (Sundsvall), SE3 (Stockholm) and SE4 (Malmö).
+- **Target.** The price of every local delivery hour of tomorrow, in EUR/MWh. Since 2025-10-01 the auction sets 15-minute prices; the target is then the mean of the hour's four quarter-hour prices. Before that it is the hourly price. An hourly target is the same before and after the switch, comparable with the literature, and manageable for the language model.
+- **Hours.** A delivery day has 24 local hours, or 23 and 25 on the days clocks change. Models work on 24 canonical hours. On a 23-hour day the missing 02:00 hour is dropped from the output. On a 25-hour day the forecast for 02:00 is used for both 02:00 hours. In training data, the two 02:00 hours of a 25-hour day are averaged; on a 23-hour day the missing hour is filled with the mean of 01:00 and 03:00 for building lagged inputs only, and is never scored.
+- **Quantiles.** Every model gives a median forecast, P50. Models with intervals also give P10 and P90, an 80% interval: the price should fall below P10 one hour in ten and above P90 one hour in ten.
+- **Unit.** EUR/MWh throughout. True prices are never clipped: they can be negative and can spike far above normal.
+
+Notation: forecasts are issued on day D (Stockholm time) for delivery day T = D + 1.
+
+## 2. When forecasts are made
+
+The morning job runs three times on day D, at 06:41, 07:53 and 08:47 UTC, all before the earliest gate closure (10:00 UTC in summer). It is idempotent: a later attempt only fills in models that have no forecast yet.
+
+- **On time or it does not count.** A forecast issued before gate closure is official. A forecast issued later is still stored, flagged `on_time: false`, and never scored.
+- **Missed days stay missing.** Nothing is backfilled. A model that fails, lacks an input, or is skipped gets a forecast file with that status, so every gap is visible.
+- **Failure isolation.** Each model runs on its own. One model or one source failing never stops the others.
+
+## 3. Information set: only what was public at issue time
+
+The main risk in a forecasting backtest is using information that was not yet public. Every input record therefore carries `available_at_utc`, the earliest time it could have been known. The feature builder selects only records available at the issue time, then checks every record it actually used and raises `LeakageError` if one became public later. Live forecasts and the backtest run the same code.
+
+| Input | Counted as public from | Why |
+|---|---|---|
+| Day-ahead prices of delivery day X | 14:00 Stockholm on X-1 | Usually published 12:45 to 13:00; an hour later is deliberately conservative. |
+| ECMWF weather run (Open-Meteo Single Runs archive) | Run start + 6 hours | A 00 UTC global run is usually accessible from 04:00 to 06:00 UTC. |
+| Open-Meteo Previous Runs, `_previous_day2` | Valid time - 39 hours | A forecast made at least 48 hours ahead; the 39-hour rule follows from the run timing. Never `_previous_day1`, which for late hours of T was issued after gate closure. |
+| Open-Meteo Forecast API (live fallback only) | The time it was fetched | Only used live, when the archived run is not available yet. |
+| Calendar (holidays, weekdays) | Always | Known in advance. |
+
+The weather for T is the newest complete ECMWF run public at issue time; normally the 00 UTC run of D. If none is complete, the Previous Runs values are used, and live, as a last resort, the latest Forecast API run. Each forecast file records which source and run it used.
+
+Tests check the rules from both sides: features built at an early issue time must leave out later prices and weather, and a record injected with a late availability time must raise `LeakageError`.
+
+## 4. Data
+
+Sources, licences and attribution are in [DATA_SOURCES.md](DATA_SOURCES.md).
+
+- **Truth.** elprisetjustnu.se is the primary source of actual prices; the ENTSO-E Transparency Platform is the fallback and a daily cross-check. Both are kept raw. A scored day is flagged if the two differ by more than 0.01 EUR/MWh (both publish two decimals). A fixed-day comparison of the two sources is in [reports/crosscheck.md](reports/crosscheck.md).
+- **Validation.** Before a zone-day of prices is used, it must have the right number of periods (23, 24 or 25 hours, times four after 2025-10-01), cover the delivery day exactly, have periods of the right length with no duplicates, gaps or overlaps, and contain only finite values. Values outside -500 to 5000 EUR/MWh are reported, never clipped. A zone-day that fails is not used.
+- **Weather.** Temperature, wind speed at 100 m and 10 m, solar radiation, cloud cover and precipitation for 17 locations from the ECMWF IFS model via Open-Meteo. Each zone's temperature is a population-weighted mean of its main cities (Statistics Sweden, municipal population at the end of 2024). Its wind index is the mean 100 m wind speed at its wind sites, with a cube clipped at 25 m/s as a rough power curve. Solar radiation is used for SE3 and SE4, and wind at Hamburg and Esbjerg for neighbouring markets.
+- **Storage.** Raw API responses are stored compressed and append-only in `data/raw/`. Processed tables are rebuilt from them.
+
+## 5. The competitors
+
+Each model has a model card in `models/<id>/README.md`, and its recipe (code path, configuration, features, prompt) is frozen and pinned by SHA-256 in [models/registry.yaml](models/registry.yaml).
+
+- **`naive_d7`**: the same hour one week earlier. It is the denominator of rMAE.
+- **`naive_sd`**: the similar-day rule of Lago et al. (2021): yesterday's price for Tuesday to Friday, the price one week earlier for Saturday to Monday.
+- **`lear_v1`**: the lasso-estimated autoregressive model (LEAR), the strong statistical benchmark of Lago et al. (2021), adapted. Per zone, one linear model per canonical hour on 107 inputs: the zone's prices for all 24 hours of T-1, T-2, T-3 and T-7, the zone's temperature and wind index for the target hour and their daily means for T, and weekday dummies. Prices are normalised with the calibration window's median and MAD and passed through `asinh`; inputs are standardised. The penalty is chosen by AIC (`LassoLarsIC`), with the noise variance set to the variance of the transformed target, and the lasso is refit with it. Four calibration windows (56, 84, 364 and 728 days) are each used once at least 90% of their days have complete inputs; the forecast is the mean over the windows used. Refit for every forecast.
+- **`gbm_v1`**: LightGBM quantile regression, one model per zone and quantile (P10, P50, P90), all hours in one model with the hour as a feature. 32 point-in-time features: calendar, the zone's recent prices and their daily statistics, the daily mean price of all four zones yesterday, and the weather for the target hour and day. Trained on all days since 2024-03-15 (the first day with archived point-in-time weather) and refit for every forecast; at least 28 training days are required. Quantiles are sorted so that P10 <= P50 <= P90. Hyperparameters were chosen once, on data up to 2025-06-30 only, by a rule fixed in advance: one setting for all zones and quantiles, the simplest within 1% of the best mean pinball loss, in two rounds and no more. Both tuning tables are in the model card. <!-- TODO STOP3: whether conformal calibration is part of the recipe. -->
+- **`gbm_adaptive_v1`**: identical to `gbm_v1` in every respect except that each training day is weighted by `0.5 ** (age_days / 60)`, a half-life of 60 days. It is the pre-registered "adjusts itself every day" model.
+- **`ensemble_v1`**: the hour-by-hour mean of the `lear_v1` and `gbm_v1` medians. If either member is missing, the ensemble is missing too, rather than silently becoming a single model.
+- **`claude_v1`**: Claude Sonnet 5.5 (`claude-sonnet-5-5`) with a frozen prompt, [prompts/claude_v1.md](prompts/claude_v1.md), that contains only data: the last 14 days of hourly prices in all four zones, the weather forecast for T and calendar facts. It never sees another model's forecast and has no tools or web access. The answer is constrained by a JSON schema and then checked in code: the right hours in the right order, finite numbers, P10 <= P50 <= P90, values within -500 to 5000 EUR/MWh, and a rationale of at most 80 words. One retry is made with the validation error; after that, or after a refusal, the forecast is recorded as failed. The API's fallback to another model is switched off, because a silent model swap would change the recipe. The model does not accept sampling settings, so its answers are not deterministic. It is never backtested: its training data may contain historical prices. A monthly cost cap applies; a skipped day is recorded as `skipped_budget`.
+- **`external_unagi`**: an unofficial public forecast. It is built but disabled, and not part of the hypotheses (see its model card).
+
+## 6. Scoring
+
+Every afternoon the truth for each forecast day is fetched, validated and compared with every forecast file. A forecast is scored officially only if it was issued on time, has status `ok`, and its model was effective for that day (a new version counts from its `effective_from` date).
+
+Per model, zone and delivery day, over the day's local hours:
+
+| Metric | Definition |
+|---|---|
+| MAE | Mean absolute error of P50 |
+| RMSE | Root mean squared error of P50 |
+| Daily-average error | Absolute difference between the forecast and the actual daily mean |
+| Pinball loss | For quantile q and error e = actual - forecast, max(q·e, (q-1)·e), averaged over hours and over P10, P50 and P90 |
+| 80% coverage and width | Share of hours with the actual price inside [P10, P90] (ideal 80%), and the mean width |
+| Cheapest-3h regret and hit | The model picks the 3 consecutive hours with the lowest forecast mean; regret is the actual mean there minus the actual mean of the truly cheapest 3 hours. Hit: whether it picked the right block. |
+| Direction | Whether the forecast got the sign of (mean of T minus actual mean of D) right |
+
+Daily values are averaged, so every scored day counts equally, and every number is reported with **n**, the number of scored days. Aggregates are kept since launch, for the last 30 days and per calendar month, per zone and for all four zones (days on which all four were scored, zones averaged first).
+
+- **rMAE** is a model's MAE divided by `naive_d7`'s MAE on the same days (Lago et al. 2021). Below 1 beats the benchmark.
+- **Common days.** Any comparison between two models uses only days on which both were scored.
+
+## 7. Statistical comparisons
+
+Models are compared with the multivariate L1 Diebold-Mariano test of Lago et al. (2021). For models A and B, the daily loss differential is `d_t = mean_h |e_A,t,h| - mean_h |e_B,t,h|`, a mean over the day's hours so that 23- and 25-hour days are comparable. The test is one-sided: the alternative is that A is more accurate than B. The standard statistic uses the sample variance of `d_t`; a robust version uses a Newey-West (HAC) long-run variance with lag `floor(4 (n/100)^(2/9))`. Every model is tested against `naive_sd` and against `gbm_v1`, per zone and for all zones.
+
+Tests are shown only from 30 common scored days, and every result before the pre-registered checkpoints is labelled interim. Formal conclusions are drawn only at the checkpoints in [PREREGISTRATION.md](PREREGISTRATION.md), with a Holm correction across the pre-registered hypothesis family.
+
+## 8. Integrity of the record
+
+- **Immutable forecasts.** Files under `forecasts/` are only ever added. Each is chained into a SHA-256 hash ledger, `ledger/forecasts.csv`, and records the hash of its input snapshot, the code commit and the GitHub Actions run that made it.
+- **Checked before every push.** `spf verify` re-checks the hash chain, every file and snapshot hash, the JSON schemas and the registry, and fails if any forecast file was modified or deleted. The pipeline runs it before every push; CI runs it on every push and pull request.
+- **History cannot be rewritten quietly.** A repository ruleset on `main` blocks force pushes and branch deletion for everyone, the owner included.
+- **Frozen versions and a change budget.** A recipe never changes after its `effective_from` date. A change is a new version (for example `gbm_v2`) that runs next to the old one, at most one per model family every 28 days, announced in [CHANGELOG.md](CHANGELOG.md) at least a day ahead. New versions never replace v1 in the pre-registered hypotheses.
+- **Everything is shown.** Every model, every failure and every missed day appears on the dashboard and in the score files.
+
+## 9. The backtest: a sanity check, not a result
+
+Before launch, the pipeline is replayed on history to find bugs, not to claim performance. Its output lives only in `backtest/` and is never shown as a live result. `claude_v1` is never backtested.
+
+- **Method.** Walk-forward from 2025-07-01 to the day before launch. For each target day, features are built at a simulated issue time of 08:00 UTC on the day before, with the point-in-time assertions on, and every model is rebuilt from its registry entry and refit through the same function the live job uses. Refit is daily, as live; days are spread over worker processes, which gives identical results.
+- **Shift test.** The last 13 weeks are run again with every weather input, training rows included, taken from the forecast that was public one day earlier. Accuracy should drop a little. A large drop would mean the backtest depends on weather timing that live runs might not get.
+- **Alarm.** If the backtest looks better than the Nord Pool results in Lago et al. (2021), that is treated as a possible leak to investigate before launch.
+- **Diagnostics before the recipes freeze.** Each LEAR calibration window on its own (inputs kept by the lasso, and its MAE next to the combined forecast); GBM interval coverage and width per zone and month; and conformalized quantile regression (Romano et al. 2019) for the GBM intervals as an option, with two ways to start it at launch. <!-- TODO STOP3: the decision on conformal calibration, and a link to backtest/report.md. -->
+
+## 10. Known limitations
+
+- One market, one year at minimum: results may not carry over to other markets or periods.
+- The inputs are prices, weather and the calendar. Hydro reservoir levels, nuclear outages, load and wind forecasts from the system operators, fuel and carbon prices, and neighbouring zones' prices for the same day are not used (backlog items for later versions).
+- The availability rules are deliberately conservative, so the models see slightly older information than they could.
+- Hourly forecasts only: quarter-hour forecasts are a backlog item.
+- `claude_v1` is not deterministic and cannot be backtested, so its live record is the only evidence about it.
+
+## Reference
+
+Lago, J., Marcjasz, G., De Schutter, B., and Weron, R. (2021). Forecasting day-ahead electricity prices: A review of state-of-the-art algorithms, best practices and an open-access benchmark. *Applied Energy*, 293, 116983. [doi:10.1016/j.apenergy.2021.116983](https://doi.org/10.1016/j.apenergy.2021.116983)
+
+Romano, Y., Patterson, E., and Candès, E. (2019). Conformalized quantile regression. *Advances in Neural Information Processing Systems*, 32.

@@ -61,7 +61,7 @@ Every model's recipe (code path, configuration, features, prompt) is frozen. The
 | Source | Used for | Available for forecasting from | Licence and attribution |
 |---|---|---|---|
 | [elprisetjustnu.se](https://www.elprisetjustnu.se) | Day-ahead prices: the primary truth for scoring. 15-minute prices from 2025-10-01, hourly before; history from 2021-11-01. | 14:00 Stockholm on the day before delivery. Results usually appear around 12:45 to 13:00, so this is deliberately late. | Free and open for any use. Attribution as the site asks: "Elpriser tillhandahålls av Elpriset just nu.se". |
-| [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | Price history backfill (one request per zone and month), daily cross-check of the truth, and fallback truth. | Same rule as above. | Free API token. <!-- TODO step 13: quote ENTSO-E's terms of use and attribution wording. --> |
+| [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | Price history backfill (one request per zone and month), daily cross-check of the truth, and fallback truth. | Same rule as above. | Free API token. Terms of Use with an open-data list under CC BY 4.0; see [DATA_SOURCES.md](DATA_SOURCES.md). <!-- TODO: confirm day-ahead prices are on ENTSO-E's open-data list and add its attribution wording. --> |
 | [Open-Meteo](https://open-meteo.com/) (ECMWF IFS 9 km) | Weather forecasts for 17 locations: temperature, wind at 100 m and 10 m, solar radiation, cloud cover, precipitation. The 00 UTC run of the day before delivery, from the Single Runs archive (from 2024-03-14). | Run start + 6 hours. Fallback 1: the Previous Runs value forecast 48 hours ahead, counted as available 39 hours before its valid time. Fallback 2 (live only): the latest Forecast API run, available when fetched. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), non-commercial free tier. |
 | [`holidays`](https://pypi.org/project/holidays/) package | Swedish public holidays, plus Midsummer Eve and Christmas Eve treated as holidays, bridge days and days before a holiday. | Known in advance. | MIT |
 
@@ -102,6 +102,8 @@ Only on-time forecasts are scored. Every metric is computed per model, zone and 
 **Checkpoints.** Day 30: first descriptive look, no tests. Day 90: interim, labelled as such. Day 180: primary analysis. Day 365: final analysis; the experiment runs at least a year. <!-- TODO STOP4: confirm against PREREGISTRATION.md. -->
 
 <!-- TODO STOP3: link the backtest report (backtest/report.md), clearly separated from live results. -->
+
+The full method, in plain language: [METHODOLOGY.md](METHODOLOGY.md).
 
 Reference: Lago, J., Marcjasz, G., De Schutter, B., and Weron, R. (2021). Forecasting day-ahead electricity prices: A review of state-of-the-art algorithms, best practices and an open-access benchmark. *Applied Energy*, 293, 116983. [doi:10.1016/j.apenergy.2021.116983](https://doi.org/10.1016/j.apenergy.2021.116983)
 
@@ -197,9 +199,10 @@ A dry run writes to a temporary directory and commits nothing. Leave `claude_v1`
 ## Attribution, licence and author
 
 - Prices: Elpriser tillhandahålls av [Elpriset just nu.se](https://www.elprisetjustnu.se). Cross-checked with the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/).
-- Weather: [Open-Meteo](https://open-meteo.com/), ECMWF IFS forecasts, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Weather: [Weather data by Open-Meteo.com](https://open-meteo.com/), ECMWF IFS forecasts, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and combined into zone features.
+- Population weights: Statistics Sweden (SCB), CC0. Holidays: the `holidays` package, MIT.
 - Fonts: Schibsted Grotesk and Newsreader, SIL Open Font License (in `site/assets/fonts/`). Charts: uPlot, MIT.
 
-Code: MIT licence. <!-- TODO step 13: add the LICENSE file and link it. --> Data remain under each source's terms.
+Code: [MIT licence](LICENSE). Data remain under each source's terms; see [DATA_SOURCES.md](DATA_SOURCES.md).
 
 Made by [Emil Fekete Davidsson](https://emildavidzzon.github.io). The full design is in [SPEC.md](SPEC.md).
