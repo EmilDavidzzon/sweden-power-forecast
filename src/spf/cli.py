@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import itertools
 import logging
+import tempfile
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -13,7 +15,7 @@ from spf import timeutil
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
 from spf.models import registry, tuning
-from spf.pipeline import backfill
+from spf.pipeline import backfill, forecast
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
 
@@ -71,6 +73,41 @@ def _cmd_coverage(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dry_run_dir(enabled: bool) -> Path | None:
+    if not enabled:
+        return None
+    path = Path(tempfile.mkdtemp(prefix="spf-dry-run-"))
+    log.info("dry run: writing outputs to %s (never committed)", path)
+    return path
+
+
+def _cmd_forecast(args: argparse.Namespace) -> int:
+    only = set(args.models.split(",")) if args.models else None
+    if only and not args.dry_run:
+        raise SystemExit("--models is only allowed with --dry-run")
+    with PoliteClient() as client:
+        run = forecast.run_forecast(
+            client,
+            datetime.now(UTC),
+            target_day=args.date,
+            dry_run=args.dry_run,
+            only=only,
+            out_root=_dry_run_dir(args.dry_run),
+        )
+    log.info(
+        "forecast %s: %s/%s models ok, on_time=%s, %s",
+        run.target_day,
+        run.n_ok,
+        len(run.statuses),
+        run.on_time,
+        run.statuses,
+    )
+    for note in run.notes:
+        log.info("note: %s", note)
+    print(f"forecast: {run.target_day} ({run.n_ok}/{len(run.statuses)} models)")
+    return 0
+
+
 def _cmd_tune_gbm(args: argparse.Namespace) -> int:
     entry = next(e for e in registry.load_registry() if e.model_id == "gbm_v1")
     config = entry.config()
@@ -116,6 +153,12 @@ def build_parser() -> argparse.ArgumentParser:
     cover.add_argument("--start", type=date.fromisoformat, default=HISTORY_START)
     cover.add_argument("--end", type=date.fromisoformat, help="default: today")
     cover.set_defaults(handler=_cmd_coverage)
+
+    predict = commands.add_parser("forecast", help="the morning forecast job")
+    predict.add_argument("--date", type=date.fromisoformat, help="target day (default: tomorrow)")
+    predict.add_argument("--dry-run", action="store_true", help="write to a temporary directory")
+    predict.add_argument("--models", help="comma-separated model ids (dry runs only)")
+    predict.set_defaults(handler=_cmd_forecast)
 
     tune = commands.add_parser(
         "tune-gbm", help="one-off GBM hyperparameter search on data up to 2025-06-30"

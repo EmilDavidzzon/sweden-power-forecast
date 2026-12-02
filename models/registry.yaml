@@ -32,7 +32,7 @@ models:
     status: active
     effective_from: null  # set at launch (build step 14)
     config_path: config/models/lear_v1.yaml
-    config_sha256: d055d5670832d41771ff313fec33ac047731a7a2027cfb3af4c014b7cc8d777b
+    config_sha256: c7036111d68a974779279e7d60d2b9680874ef636894cc58721cd89e590f2346
     description: "LEAR: lasso autoregressive model per hour, mean over four calibration windows."
     has_intervals: false
   gbm_v1:

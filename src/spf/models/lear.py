@@ -19,6 +19,7 @@ calibration windows that lie fully inside the point-in-time history.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 import numpy as np
@@ -36,32 +37,57 @@ WEATHER_INPUTS = ["temp", "wind", "temp_daily_mean", "wind_daily_mean"]
 MAD_TO_SIGMA = 1.4826  # makes the MAD comparable to a standard deviation
 
 
+@dataclass(frozen=True)
+class WindowFit:
+    """One calibration window's forecast for one zone, with what the lasso kept."""
+
+    window_days: int
+    p50: np.ndarray  # 24 canonical hours
+    selected_inputs: np.ndarray  # non-zero coefficients per hour (of 107)
+    training_days: int
+
+
 class Lear(Model):
     """Lasso-estimated autoregressive model, refit on every forecast."""
 
     def predict(self, data: ModelInput) -> dict[str, ZoneForecast]:
-        first_day = date.fromisoformat(self.config["first_point_in_time_day"])
-        return {zone: self._predict_zone(data, zone, first_day) for zone in zones()}
+        out = {}
+        for zone in zones():
+            fits = self.fit_windows(data, zone)
+            out[zone] = ZoneForecast(p50=tuple(map(float, np.mean([f.p50 for f in fits], axis=0))))
+        return out
 
-    def _predict_zone(self, data: ModelInput, zone: str, first_day: date) -> ZoneForecast:
+    def fit_windows(self, data: ModelInput, zone: str) -> list[WindowFit]:
+        """Fit every calibration window that is covered by point-in-time data.
+
+        A window is covered if it starts on or after the first point-in-time day
+        and at least ``min_window_coverage`` of its days have complete inputs.
+        """
+        first_day = date.fromisoformat(self.config["first_point_in_time_day"])
         target = data.zone_rows(zone)
         if target[PRICE_INPUTS + WEATHER_INPUTS].isna().any().any():
             raise MissingInput(f"{zone}: LEAR inputs missing for {data.target_day}")
         history = data.zone_history(zone)
+        complete = history.dropna(subset=[*PRICE_INPUTS, *WEATHER_INPUTS, "y"])
         last_known = history["target_day"].max() if len(history) else None
-        forecasts = []
+        fits = []
         for window in self.config["calibration_windows_days"]:
-            if last_known is None or last_known - timedelta(days=window - 1) < first_day:
-                continue  # the window is not fully covered by point-in-time data
+            if last_known is None:
+                break
             start = last_known - timedelta(days=window - 1)
-            rows = history[history["target_day"] >= start]
-            rows = rows.dropna(subset=[*PRICE_INPUTS, *WEATHER_INPUTS, "y"])
-            forecasts.append(self._fit_window(rows, target))
-        if not forecasts:
-            raise MissingInput(f"{zone}: no calibration window is covered yet")
-        return ZoneForecast(p50=tuple(map(float, np.mean(forecasts, axis=0))))
+            rows = complete[complete["target_day"] >= start]
+            covered = rows["target_day"].nunique() >= self.config["min_window_coverage"] * window
+            if start < first_day or not covered:
+                continue
+            p50, selected = self._fit_window(rows, target)
+            fits.append(WindowFit(window, p50, selected, rows["target_day"].nunique()))
+        if not fits:
+            raise MissingInput(f"{zone}: no calibration window is covered by point-in-time data")
+        return fits
 
-    def _fit_window(self, rows: pd.DataFrame, target: pd.DataFrame) -> np.ndarray:
+    def _fit_window(
+        self, rows: pd.DataFrame, target: pd.DataFrame
+    ) -> tuple[np.ndarray, np.ndarray]:
         prices = rows["y"].to_numpy()
         median = float(np.median(prices))
         mad = float(np.median(np.abs(prices - median))) * MAD_TO_SIGMA or 1.0
@@ -76,6 +102,7 @@ class Lear(Model):
             )
 
         prediction = np.empty(len(HOURS))
+        selected = np.empty(len(HOURS), dtype=int)
         for h in HOURS:
             train = rows[rows["canonical_hour"] == h]
             scaler = StandardScaler().fit(design(train))
@@ -86,4 +113,5 @@ class Lear(Model):
             lasso = Lasso(alpha=alpha, max_iter=self.config["max_iter"]).fit(x_train, y_train)
             x_target = scaler.transform(design(target[target["canonical_hour"] == h]))
             prediction[h] = median + mad * np.sinh(lasso.predict(x_target)[0])
-        return prediction
+            selected[h] = int(np.count_nonzero(lasso.coef_))
+        return prediction, selected

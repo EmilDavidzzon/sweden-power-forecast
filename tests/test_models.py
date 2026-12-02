@@ -54,6 +54,7 @@ LEAR_CONFIG = {
     "calibration_windows_days": [56, 84, 364, 728],
     "first_point_in_time_day": START.isoformat(),
     "max_iter": 10000,
+    "min_window_coverage": 0.9,
 }
 
 
@@ -168,3 +169,36 @@ def test_gbm_twins_differ_only_in_recency_weights() -> None:
     base, adaptive = by_id["gbm_v1"], by_id["gbm_adaptive_v1"]
     assert {k for k in base if base[k] != adaptive.get(k)} == {"model_id", "half_life_days"}
     assert adaptive["half_life_days"] == 60
+
+
+def test_lear_skips_windows_with_gaps(table) -> None:
+    day = START + timedelta(days=100)
+    data = model_input(table, day)
+    last_known = data.history["target_day"].max()
+
+    def with_gaps(first_offset: int, last_offset: int) -> ModelInput:
+        history = data.history.copy()
+        days = history["target_day"]
+        older = (days >= last_known - timedelta(days=last_offset)) & (
+            days <= last_known - timedelta(days=first_offset)
+        )
+        every_third = days.map(lambda d: d.toordinal() % 3 == 0)
+        history.loc[older & every_third, "temp"] = np.nan
+        return ModelInput(day, data.issue_time_utc, data.target_rows, history)
+
+    lear = Lear("lear_v1", LEAR_CONFIG)
+    # gaps only in days 57-83 back: the 84-day window drops below 90%, the 56-day one is intact
+    assert [f.window_days for f in lear.fit_windows(with_gaps(56, 83), "SE3")] == [56]
+    with pytest.raises(MissingInput, match="covered"):
+        lear.fit_windows(with_gaps(0, 83), "SE3")
+
+
+def test_lear_window_diagnostics(table) -> None:
+    data = model_input(table, START + timedelta(days=100))
+    fits = Lear("lear_v1", LEAR_CONFIG).fit_windows(data, "SE3")
+    assert [f.window_days for f in fits] == [56, 84]
+    for fit in fits:
+        assert fit.p50.shape == (24,)
+        assert fit.selected_inputs.shape == (24,)
+        assert 0 < fit.selected_inputs.mean() < 107  # the lasso keeps some inputs, not all
+        assert fit.training_days >= 0.9 * fit.window_days

@@ -1,0 +1,134 @@
+"""End-to-end forecast dry runs on recorded data, and the ledger chain."""
+
+import json
+import shutil
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+import httpx
+import pytest
+
+from spf import ledger, timeutil
+from spf.models import gbm
+from spf.pipeline import forecast
+
+from .conftest import FIXTURES
+
+E2E = FIXTURES / "e2e"
+
+
+class Offline:
+    """No network: every source answers 404, so only recorded data is used."""
+
+    def __init__(self) -> None:
+        self.urls: list[str] = []
+
+    def get(self, url: str, params: dict[str, str] | None = None) -> httpx.Response:
+        self.urls.append(url)
+        return httpx.Response(404, text="offline", request=httpx.Request("GET", url))
+
+
+@pytest.fixture(autouse=True)
+def small_gbm(monkeypatch):
+    """These tests check the plumbing, not accuracy: keep LightGBM tiny and single-threaded."""
+    original = gbm.fit_predict
+
+    def fast(config, train, predict, weights=None):
+        params = config["params"] | {"n_estimators": 20, "num_threads": 1}
+        return original(config | {"params": params}, train, predict, weights)
+
+    monkeypatch.setattr(gbm, "fit_predict", fast)
+
+
+@pytest.fixture
+def data_root(tmp_path) -> Path:
+    root = tmp_path / "repo"
+    shutil.copytree(E2E, root)
+    return root
+
+
+def dry_run(data_root: Path, out: Path, target: date, monkeypatch) -> forecast.ForecastRun:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ENTSOE_API_TOKEN", raising=False)
+    now = datetime.combine(target, datetime.min.time(), UTC) + timedelta(days=2)  # long after
+    return forecast.run_forecast(
+        Offline(),
+        now,
+        target_day=target,
+        dry_run=True,
+        root=data_root,
+        out_root=out,
+        history_start=target - timedelta(days=40),
+    )
+
+
+@pytest.mark.parametrize("target", [date(2026, 12, 2), date(2026, 10, 25), date(2026, 3, 29)])
+def test_dry_run_writes_a_file_for_every_model(data_root, tmp_path, target, monkeypatch) -> None:
+    out = tmp_path / "out"
+    run = dry_run(data_root, out, target, monkeypatch)
+    assert run.issue_time == datetime.combine(
+        target - timedelta(days=1), datetime.min.time(), UTC
+    ) + timedelta(hours=8)
+    assert run.on_time
+    expected = {
+        "naive_d7",
+        "naive_sd",
+        "lear_v1",
+        "gbm_v1",
+        "gbm_adaptive_v1",
+        "claude_v1",
+        "ensemble_v1",
+    }
+    assert set(run.statuses) == expected
+    assert run.statuses["naive_d7"] == "ok"
+    assert run.statuses["claude_v1"] == "skipped_no_key"
+    assert run.statuses["lear_v1"] == "missing_source"  # one month of data covers no window
+    folder = out / "forecasts" / target.isoformat()
+    assert (folder / "inputs.parquet").exists()
+    naive = json.loads((folder / "naive_d7.json").read_text())
+    assert naive["status"] == "ok" and naive["on_time"] is True
+    assert naive["inputs"]["weather_source"] == "single_run"
+    hours = naive["zones"]["SE3"]
+    assert len(hours) == timeutil.hours_in_day(target)
+    assert hours[0]["hour_start_utc"] == f"{timeutil.local_midnight_utc(target):%Y-%m-%dT%H:%M:%SZ}"
+    assert hours[0]["p10"] is None  # no intervals
+    ensemble = json.loads((folder / "ensemble_v1.json").read_text())
+    assert ensemble["status"] == "missing_source" and ensemble["zones"] == {}
+    assert ledger.verify(out / "ledger" / "forecasts.csv", out, out / "forecasts") == []
+
+
+def test_second_run_does_nothing(data_root, tmp_path, monkeypatch) -> None:
+    out = tmp_path / "out"
+    dry_run(data_root, out, date(2026, 12, 2), monkeypatch)
+    again = dry_run(data_root, out, date(2026, 12, 2), monkeypatch)
+    assert again.statuses == {}
+    assert "every model already has a forecast file" in again.notes
+
+
+def test_tampering_breaks_the_ledger(data_root, tmp_path, monkeypatch) -> None:
+    out = tmp_path / "out"
+    dry_run(data_root, out, date(2026, 12, 2), monkeypatch)
+    ledger_path, forecasts = out / "ledger" / "forecasts.csv", out / "forecasts"
+    path = forecasts / "2026-12-02" / "naive_d7.json"
+    document = json.loads(path.read_text())
+    document["zones"]["SE3"][0]["p50"] += 1
+    path.write_text(json.dumps(document))
+    problems = ledger.verify(ledger_path, out, forecasts)
+    assert any("naive_d7.json was modified" in p for p in problems)
+
+
+def test_deleted_file_and_unlisted_file_are_caught(data_root, tmp_path, monkeypatch) -> None:
+    out = tmp_path / "out"
+    dry_run(data_root, out, date(2026, 12, 2), monkeypatch)
+    folder = out / "forecasts" / "2026-12-02"
+    (folder / "naive_sd.json").unlink()
+    (folder / "backfilled.json").write_text("{}")
+    problems = ledger.verify(out / "ledger" / "forecasts.csv", out, out / "forecasts")
+    assert any("naive_sd.json is missing" in p for p in problems)
+    assert any("backfilled.json is not in the ledger" in p for p in problems)
+
+
+def test_ledger_chain() -> None:
+    first = ledger.chain(ledger.GENESIS, "a" * 64, "forecasts/x.json")
+    assert first == ledger.chain(ledger.GENESIS, "a" * 64, "forecasts/x.json")
+    assert first != ledger.chain(ledger.GENESIS, "b" * 64, "forecasts/x.json")

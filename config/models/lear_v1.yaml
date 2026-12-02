@@ -7,3 +7,5 @@ calibration_windows_days: [56, 84, 364, 728]
 # 2024-03-14 00 UTC run) and all price lags.
 first_point_in_time_day: "2024-03-15"
 max_iter: 10000
+# A window is used only if this share of its days has complete inputs.
+min_window_coverage: 0.9
