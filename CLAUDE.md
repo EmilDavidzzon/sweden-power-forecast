@@ -65,9 +65,23 @@ uv run ruff check . && uv run ruff format --check .
 uv run spf backfill --start 2024-01-01 --end <day> [--only prices|weather]   # resumable
 uv run spf rebuild           # data/processed/ from data/raw/
 uv run spf coverage          # writes data/COVERAGE.md
+uv run spf forecast [--date T] [--dry-run [--models a,b] [--out DIR]]   # morning job
+uv run spf score [--date T] [--dry-run [--out DIR]]                     # afternoon job
+uv run spf verify [--since REV]   # ledger chain, hashes, schemas, registry, forecasts only added
+uv run spf health [--sync-issue]  # tomorrow's forecasts and truth; GitHub issue
+uv run spf site build [--from DIR] && uv run spf site serve             # dashboard
+uv run spf tune-gbm               # one-off, data up to 2025-06-30 only
 ```
 
-Pipeline commands are added to this list as they are built.
+Dry runs never commit and write forecasts, scores, ledger and logs to a temporary
+directory (raw data they fetch is stored as usual). A dry run of a past day
+simulates the 08:00 UTC issue time. Never run claude_v1 in a dry run without the
+owner's go-ahead: every call costs money.
+
+Workflows: `forecast.yml` and `score.yml` run on schedule only when the repository
+variable `SPF_LIVE` is `true`; manual runs default to dry runs. `site.yml` deploys
+the dashboard; `keepalive.yml` re-enables schedules; `ci.yml` runs lint, tests and
+`spf verify`. `probe.yml` is a temporary measurement (remove after STOP 2).
 
 ```text
 Point-in-time rules (available_at_utc):
