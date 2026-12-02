@@ -14,13 +14,13 @@ Only live results are used here (hard rule 6): backtest files never appear.
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from spf import health
+from spf import health, timeutil
 from spf.config import REPO_ROOT, settings, zones
 from spf.eval import reports
 from spf.models import registry
@@ -96,12 +96,7 @@ def latest_data(root: Path) -> dict[str, Any] | None:
                 for zone, hours in document["zones"].items()
             },
         }
-    any_zones = next((m for m in models.values() if m["zones"]), None)
-    hours = []
-    if any_zones:
-        first = _read(next((root / paths["forecasts"] / day).glob("*.json")))
-        sample = next(iter(first["zones"].values()), None) or []
-        hours = [h["hour_local"] for h in sample]
+    hours = [hour.hour_local for hour in timeutil.delivery_hours(date.fromisoformat(day))]
     score_path = root / paths["scores"] / "daily" / f"{day}.json"
     truth = None
     if score_path.exists():
