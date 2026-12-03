@@ -117,3 +117,28 @@ def test_disabled_external_feed_is_never_fetched(data_root, tmp_path, monkeypatc
     assert "external_unagi" not in run.statuses
     assert not any("unagieel" in url for url in client.urls)
     assert not (data_root / "data" / "raw" / "external_unagi").exists()
+
+
+def test_prices_come_only_from_elprisetjustnu(data_root, tmp_path, monkeypatch) -> None:
+    """ENTSO-E prices are never a model input, even with a token and a price day missing."""
+    monkeypatch.setenv("ENTSOE_API_TOKEN", "test-token-not-real")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    missing = date(2026, 11, 30)
+    for path in (data_root / "data" / "raw" / "elprisetjustnu").rglob(
+        f"{missing.isoformat()}_*.json.gz"
+    ):
+        path.unlink()
+    client = Offline()
+    run = forecast.run_forecast(
+        client,
+        datetime(2026, 12, 4, tzinfo=UTC),
+        date(2026, 12, 2),
+        dry_run=True,
+        only={"naive_d7"},
+        root=data_root,
+        out_root=tmp_path / "out",
+        history_start=date(2026, 11, 1),
+    )
+    assert any("elprisetjustnu" in url for url in client.urls)  # the missing day was asked for
+    assert not any("entsoe" in url for url in client.urls)
+    assert f"prices missing: {missing} SE3" in run.notes

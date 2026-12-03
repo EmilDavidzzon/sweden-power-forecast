@@ -60,8 +60,8 @@ Every model's recipe (code path, configuration, features, prompt) is frozen. The
 
 | Source | Used for | Available for forecasting from | Licence and attribution |
 |---|---|---|---|
-| [elprisetjustnu.se](https://www.elprisetjustnu.se) | Day-ahead prices: the primary truth for scoring. 15-minute prices from 2025-10-01, hourly before; history from 2021-11-01. | 14:00 Stockholm on the day before delivery. Results usually appear around 12:45 to 13:00, so this is deliberately late. | Free and open for any use. Attribution as the site asks: "Elpriser tillhandahålls av Elpriset just nu.se". |
-| [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | Price history backfill (one request per zone and month), daily cross-check of the truth, and fallback truth. | Same rule as above. | Free API token. Terms of Use with an open-data list under CC BY 4.0; see [DATA_SOURCES.md](DATA_SOURCES.md). <!-- TODO: confirm day-ahead prices are on ENTSO-E's open-data list and add its attribution wording. --> |
+| [elprisetjustnu.se](https://www.elprisetjustnu.se) | Day-ahead prices: the truth for scoring, every model's price inputs, and the committed price history from 2024-01-01 (the API serves from 2021-11-01). 15-minute prices from 2025-10-01, hourly before. | 14:00 Stockholm on the day before delivery. Results usually appear around 12:45 to 13:00, so this is deliberately late. | Free and open for any use. Attribution as the site asks: "Elpriser tillhandahålls av Elpriset just nu.se". |
+| [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) | Daily cross-check of the truth only. | Same rule as above. | Free API token. Day-ahead prices are not on ENTSO-E's list of data open for re-use, so they are fetched for the check and never stored here; see [DATA_SOURCES.md](DATA_SOURCES.md). |
 | [Open-Meteo](https://open-meteo.com/) (ECMWF IFS 9 km) | Weather forecasts for 17 locations: temperature, wind at 100 m and 10 m, solar radiation, cloud cover, precipitation. The 00 UTC run of the day before delivery, from the Single Runs archive (from 2024-03-14). | Run start + 6 hours. Fallback 1: the Previous Runs value forecast 48 hours ahead, counted as available 39 hours before its valid time. Fallback 2 (live only): the latest Forecast API run, available when fetched. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), non-commercial free tier. |
 | [`holidays`](https://pypi.org/project/holidays/) package | Swedish public holidays, plus Midsummer Eve and Christmas Eve treated as holidays, bridge days and days before a holiday. | Known in advance. | MIT |
 
@@ -172,7 +172,7 @@ uv sync
 uv run pytest
 ```
 
-Optional keys go in `.env` (copy [`.env.example`](.env.example)). Without them the pipeline still runs: Claude skips itself and ENTSO-E features are switched off.
+Optional keys go in `.env` (copy [`.env.example`](.env.example)). Without them the pipeline still runs: Claude skips itself and the ENTSO-E cross-check is switched off.
 
 ```bash
 uv run spf backfill --start 2024-01-01 --end 2026-12-02   # skips anything already in data/raw/

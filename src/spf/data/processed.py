@@ -2,12 +2,14 @@
 
 ``data/processed/`` is not committed: it is always derived from ``data/raw/``.
 
-- ``prices_periods.parquet``: one row per auction period (15 or 60 minutes),
-  from the preferred valid source for each zone-day.
+- ``prices_periods.parquet``: one row per auction period (15 or 60 minutes)
+  of every valid elprisetjustnu.se zone-day: the only source of truth and of
+  model inputs. ENTSO-E's day-ahead prices are not on its list of data open
+  for re-use, so they serve only as a cross-check and are never committed.
 - ``prices_hourly.parquet``: the hourly target (mean of the periods in each
   local delivery hour) with ``available_at_utc``.
-- ``price_checks.csv``: every zone-day per source, its issues, which source was
-  used and the cross-check between sources.
+- ``price_checks.csv``: every zone-day per source, its issues, whether it was
+  used and the largest difference between the two sources.
 - ``weather.parquet``: one row per (source, run, location, valid hour) with
   ``available_at_utc``.
 """
@@ -28,7 +30,8 @@ from spf.data.store import load_raw
 from spf.data.validate import PriceLike, check_day, cross_check
 from spf.sources import elpris, entsoe, openmeteo
 
-PRICE_SOURCES = (elpris.SOURCE, entsoe.SOURCE)  # order of preference
+PRICE_SOURCES = (elpris.SOURCE, entsoe.SOURCE)
+TRUTH_SOURCE = elpris.SOURCE  # ENTSO-E: cross-check only (DATA_SOURCES.md)
 PARSERS = {elpris.SOURCE: elpris.parse_periods, entsoe.SOURCE: entsoe.parse_day_ahead}
 
 WEATHER_SINGLE_RUN = "single_run"
@@ -77,8 +80,24 @@ def _load_price_periods(
     return grouped, conflicts
 
 
+HOURLY_COLUMNS = [
+    "zone",
+    "delivery_day",
+    "hour_start_utc",
+    "hour_local",
+    "canonical_hour",
+    "eur_mwh",
+    "n_periods",
+    "source",
+    "available_at_utc",
+]
+PERIOD_COLUMNS = ["zone", "delivery_day", "start_utc", "end_utc", "eur_mwh", "source"]
+
+
 def _hourly(periods: pd.DataFrame) -> pd.DataFrame:
     """Average the periods of each local delivery hour; attach labels and availability."""
+    if periods.empty:  # no valid elprisetjustnu.se day at all
+        return pd.DataFrame(columns=HOURLY_COLUMNS)
     frame = periods.assign(hour_start_utc=periods["start_utc"].dt.floor("h"))
     hourly = frame.groupby(
         ["zone", "delivery_day", "hour_start_utc", "source"], as_index=False, sort=True
@@ -94,19 +113,7 @@ def _hourly(periods: pd.DataFrame) -> pd.DataFrame:
         day: timeutil.results_available_utc(day) for day in hourly["delivery_day"].unique()
     }
     hourly["available_at_utc"] = pd.to_datetime(hourly["delivery_day"].map(available), utc=True)
-    return hourly[
-        [
-            "zone",
-            "delivery_day",
-            "hour_start_utc",
-            "hour_local",
-            "canonical_hour",
-            "eur_mwh",
-            "n_periods",
-            "source",
-            "available_at_utc",
-        ]
-    ]
+    return hourly[HOURLY_COLUMNS]
 
 
 def rebuild_prices(root: Path = REPO_ROOT) -> PriceTables:
@@ -128,7 +135,7 @@ def rebuild_prices(root: Path = REPO_ROOT) -> PriceTables:
             for source, check in checks.items()
             if check.ok and not conflicts.get((source, zone, day))
         }
-        chosen = next((source for source in PRICE_SOURCES if source in ok), None)
+        chosen = TRUTH_SOURCE if TRUTH_SOURCE in ok else None
         difference = None
         if len(candidates) == 2:
             difference = cross_check(candidates[elpris.SOURCE], candidates[entsoe.SOURCE])
@@ -158,7 +165,7 @@ def rebuild_prices(root: Path = REPO_ROOT) -> PriceTables:
                 }
             )
 
-    periods = pd.DataFrame(period_rows)
+    periods = pd.DataFrame(period_rows, columns=PERIOD_COLUMNS)
     tables = PriceTables(periods, _hourly(periods), pd.DataFrame(check_rows))
     out = processed_dir(root)
     out.mkdir(parents=True, exist_ok=True)

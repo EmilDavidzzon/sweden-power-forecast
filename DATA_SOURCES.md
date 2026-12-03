@@ -2,7 +2,7 @@
 
 Every external source this project uses, what it is used for, its terms and the attribution it asks for. Terms were read on the sources' own pages on 2026-12-02; links point to them, and the pages themselves are authoritative if they change. The code that calls each source is in `src/spf/sources/`, and raw responses are kept compressed and append-only in `data/raw/`.
 
-<!-- DRAFT (build step 13). TODO before data/raw/ is committed: confirm the ENTSO-E open-data status below. -->
+<!-- DRAFT (build step 13). -->
 
 ## Where attribution appears
 
@@ -15,7 +15,7 @@ Every external source this project uses, what it is used for, its terms and the 
 ### elprisetjustnu.se (primary truth)
 
 - **What:** Swedish day-ahead prices per zone and day, as JSON: `https://www.elprisetjustnu.se/api/v1/prices/{YYYY}/{MM}-{DD}_{ZONE}.json`. 15-minute periods from 2025-10-01, hourly before. In our checks at build step 2 the API served history from 2021-11-01 for all four zones.
-- **Used for:** the truth every forecast is scored against; prices for the morning job's inputs.
+- **Used for:** the truth every forecast is scored against, the price inputs of every model, and the committed price history in `data/raw/elprisetjustnu/` (from 2024-01-01).
 - **Terms:** the [API page](https://www.elprisetjustnu.se/elpris-api) describes the API as completely open and free, "Fritt tillgänglig för vem som helst, för vad som helst" (freely available to anyone, for anything). No licence is named. Prices exclude VAT, surcharges and taxes. The site says it takes its data from entsoe.eu in euros, with exchange rates from exchangeratesapi.io, so prices can differ slightly from official ones.
 - **Attribution:** the site asks to be credited as the source when its prices are used publicly, with this line linked to its home page:
 
@@ -24,12 +24,14 @@ Every external source this project uses, what it is used for, its terms and the 
   We use it in the dashboard footer and the README.
 - **Our use:** at most 2 requests per second, every response cached, and a `User-Agent` naming this repository. The page states no rate limit.
 
-### ENTSO-E Transparency Platform (backfill, cross-check, fallback truth)
+### ENTSO-E Transparency Platform (cross-check only, never stored)
 
 - **What:** day-ahead prices (document type A44) per bidding zone, as XML, from `https://web-api.tp.entsoe.eu/api` with a free security token.
-- **Used for:** the price history backfill (one request per zone and month), the daily cross-check of the truth, and fallback truth when elprisetjustnu.se is unavailable. The token is a GitHub Actions secret, never written to logs, and stored URLs are rebuilt without it.
-- **Terms:** the platform's [Legal Terms and Conditions](https://transparencyplatform.zendesk.com/hc/en-us/articles/40921911218961-Legal-Terms-and-Conditions) page says that access and use are subject to its Terms of Use (current version dated 29/03/2023, applicable from 1 November 2023). Under clause 2.5 of those terms, ENTSO-E publishes a list of data open for free re-use without the data owners' prior agreement. Since the version of 18/02/2022 that list incorporates the Creative Commons Attribution 4.0 International licence (CC BY 4.0); the current list is dated 18/10/2023.
-- **Attribution:** <!-- TODO: confirm from the PDFs linked on the terms page (231018_List_of_Data_available_for_reuse.pdf and 230329_ENTSOE_Transparency_Terms_Conditions_MC_APPROVED.pdf) that day-ahead prices (Regulation (EU) 543/2013, Article 12.1.d) are on the open-data list, and copy the attribution wording they require. --> To be confirmed. Until then the dashboard and README name the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) as the cross-check source.
+- **Used for:** the daily cross-check of the truth, and the fixed-day comparison in [reports/crosscheck.md](reports/crosscheck.md). Only the size of the difference between the two sources is recorded. ENTSO-E prices are never used as truth or as model inputs, and their raw responses stay out of the repository (`data/raw/entsoe/` is in `.gitignore`): in GitHub Actions they exist only for the length of the run. The token is a GitHub Actions secret, never written to logs, and stored URLs are rebuilt without it.
+- **Terms:** use is governed by the platform's [General Terms and Conditions](https://transparencyplatform.zendesk.com/hc/en-us/articles/40921911218961-Legal-Terms-and-Conditions) (approved 29 March 2023, applicable from 1 November 2023). Clause 3.1 asks every data user to mention the ENTSO-E Transparency Platform as the source of publication of the data, not to suggest any endorsement by ENTSO-E, and not to prejudice the copyright of the Primary Owner of Data, seeking the owner's prior agreement where there is a risk of that. Data on ENTSO-E's list of data available for free re-use is exempt from that agreement and licensed under CC BY 4.0 (clause 2.5).
+- **Day-ahead prices are not on that list.** The current list (last modified 18 October 2023) has 35 items; the only items from Article 12.1 of Regulation (EU) 543/2013 are 12.1.a, b, c and g. Day-ahead prices (Article 12.1.d) are not included. That is why ENTSO-E prices are not republished here, and why the price history comes from elprisetjustnu.se instead.
+- **Attribution:** the dashboard footer and the README name the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) as the source of the cross-check, as clause 3.1 asks.
+- **Test fixtures:** the parser is tested on synthetic files that keep the real A44 structure, including the A03 gaps, with made-up prices, labelled as such (`tests/fixtures/entsoe/README.md`). The end-to-end fixtures use elprisetjustnu.se prices. Fixtures with real ENTSO-E prices recorded in build step 2 remain in the git history up to commit `cd7519e`, which is never rewritten.
 
 ## Weather
 

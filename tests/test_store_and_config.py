@@ -1,8 +1,9 @@
+import subprocess
 from datetime import UTC, datetime
 
 import pytest
 
-from spf.config import locations, zones
+from spf.config import REPO_ROOT, locations, zones
 from spf.data.store import RawResponse, load_raw, raw_path, save_raw
 
 
@@ -47,3 +48,10 @@ def test_config() -> None:
         load = [loc for loc in locs if loc.area == zone and "load" in loc.roles]
         assert load
         assert all(loc.population for loc in load)
+
+
+def test_entsoe_raw_files_are_never_committed() -> None:
+    """ENTSO-E day-ahead prices are not open for re-use (DATA_SOURCES.md): git must ignore them."""
+    probe = "data/raw/entsoe/2026/2026-12-02_SE3.json.gz"
+    result = subprocess.run(["git", "check-ignore", "-q", probe], cwd=REPO_ROOT)
+    assert result.returncode == 0

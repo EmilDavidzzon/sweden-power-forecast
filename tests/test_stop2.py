@@ -100,7 +100,7 @@ def test_report_has_every_section_and_flags_what_is_missing(data_root) -> None:
     )
     for heading in ("## 1. Raw data", "#### Gaps", "## 2. Probe timings", "## 3. Forecast dry run"):
         assert heading in text
-    assert "23 files on disk, unknown committed" in text  # the fixture copy is no git repository
+    assert "379 files on disk, unknown committed" in text  # the fixture copy is no git repository
     assert "none of the probe's scheduled runs has fired" in text
     assert "**Not in this run:** lear_v1, gbm_adaptive_v1, ensemble_v1" in text
     assert "| `gbm_v1` | missing_source |" in text

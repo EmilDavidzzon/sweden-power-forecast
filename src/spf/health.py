@@ -21,7 +21,7 @@ from spf import timeutil
 from spf.config import REPO_ROOT, settings, zones
 from spf.data.store import raw_path
 from spf.models import registry
-from spf.sources import elpris, entsoe
+from spf.sources import elpris
 
 LABEL = "pipeline-health"
 TITLE = "Pipeline health: action needed"
@@ -51,11 +51,7 @@ def check(now: datetime, root: Path = REPO_ROOT) -> list[str]:
             problems.append(f"no on-time forecast for {target} after the last forecast attempt")
     if clock >= TRUTH_DEADLINE_UTC:
         for zone in zones():
-            sources = [
-                raw_path(elpris.SOURCE, elpris.raw_key(target, zone), root),
-                raw_path(entsoe.SOURCE, f"{target:%Y}/{target.isoformat()}_{zone}", root),
-            ]
-            if not any(path.exists() for path in sources):
+            if not raw_path(elpris.SOURCE, elpris.raw_key(target, zone), root).exists():
                 problems.append(f"prices for {target} {zone} still missing at {clock:%H:%M} UTC")
     return problems
 

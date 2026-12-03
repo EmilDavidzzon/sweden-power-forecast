@@ -28,8 +28,31 @@ def test_budget_waits_for_the_hourly_window() -> None:
     assert budget.acquire(17)
     assert budget.acquire(17)
     assert budget.acquire(17)  # 51 > 40: waits until the first call is an hour old
-    assert len(clock.slept) == 1
+    assert max(clock.slept) <= backfill.MAX_NAP_SECONDS  # short naps, clock re-read each time
     assert clock.now >= datetime(2026, 12, 2, 11, tzinfo=UTC)
+
+
+def test_budget_keeps_under_the_minute_limit() -> None:
+    clock = FakeClock(datetime(2026, 12, 3, 6, tzinfo=UTC))
+    budget = backfill.CallBudget(per_minute=40, clock=clock, sleep=clock.sleep)
+    assert budget.acquire(17) and budget.acquire(17)
+    assert budget.acquire(17)  # 51 > 40 within a minute: waits until the first call is a minute old
+    assert clock.now >= datetime(2026, 12, 3, 6, 1, tzinfo=UTC)
+    assert clock.now < datetime(2026, 12, 3, 6, 2, tzinfo=UTC)
+
+
+def test_budget_wait_survives_a_sleeping_laptop() -> None:
+    """A nap that lasts hours (laptop asleep) ends the wait as soon as the clock is re-read."""
+    clock = FakeClock(datetime(2026, 12, 2, 13, tzinfo=UTC))
+
+    def asleep_for_the_night(seconds: float) -> None:
+        clock.slept.append(seconds)
+        clock.now += timedelta(hours=12)
+
+    budget = backfill.CallBudget(per_hour=1000, per_day=30, clock=clock, sleep=asleep_for_the_night)
+    assert budget.acquire(17)
+    assert budget.acquire(17)  # daily budget spent: waits for 00:05 UTC
+    assert len(clock.slept) == 1 and clock.now.date() == date(2026, 12, 3)
 
 
 def test_budget_stops_or_waits_at_the_daily_limit() -> None:
@@ -110,15 +133,6 @@ def test_rate_limit_stops_the_backfill(tmp_path) -> None:
     )
     assert summary.stopped_early
     assert summary.fetched == 0
-
-
-def test_month_chunks() -> None:
-    chunks = list(backfill._month_chunks(date(2024, 1, 15), date(2024, 3, 2)))
-    assert chunks == [
-        (date(2024, 1, 1), date(2024, 1, 31)),
-        (date(2024, 2, 1), date(2024, 2, 29)),
-        (date(2024, 3, 1), date(2024, 3, 31)),
-    ]
 
 
 def test_budget_survives_a_restart(tmp_path) -> None:

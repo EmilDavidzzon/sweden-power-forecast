@@ -39,7 +39,7 @@ def test_scoring_dry_run(data_root, tmp_path, target, monkeypatch) -> None:
     assert run.scored == [target]
     document = json.loads((out / "scores" / "daily" / f"{target}.json").read_text())
     truth = document["truth"]["SE3"]
-    assert truth["source"] == "entsoe"
+    assert truth["source"] == "elprisetjustnu"
     assert len(truth["hours"]) == (25 if target.month == 10 else 24)
     naive = document["models"]["naive_d7"]
     assert naive["scored"] and naive["reason"] is None

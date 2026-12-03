@@ -8,7 +8,7 @@ from spf import timeutil
 from spf.config import locations
 from spf.data import coverage, processed
 from spf.data.store import RawResponse, raw_path, save_raw
-from spf.data.validate import check_day
+from spf.data.validate import check_day, cross_check
 from spf.sources import elpris, entsoe, openmeteo
 
 from .conftest import FIXTURES, load_fixture
@@ -23,7 +23,7 @@ def put_elpris(root, day: date, zone: str, body: list | None = None) -> None:
 
 
 def put_entsoe(root, day: date, zone: str) -> None:
-    xml = (FIXTURES / "entsoe" / f"A44_{day}_{zone}.xml").read_text(encoding="utf-8")
+    xml = (FIXTURES / "entsoe" / f"synthetic_A44_{day}_{zone}.xml").read_text(encoding="utf-8")
     raw = RawResponse(entsoe.SOURCE, entsoe.API_URL, FETCHED, 200, xml)
     save_raw(raw_path(entsoe.SOURCE, f"{day:%Y}/{day}_{zone}", root), raw)
 
@@ -72,14 +72,26 @@ def test_results_available_time() -> None:
     assert timeutil.results_available_utc(date(2026, 7, 1)) == datetime(2026, 6, 30, 12, tzinfo=UTC)
 
 
-def test_prefers_elprisetjustnu_and_cross_checks(price_root) -> None:
+def test_elprisetjustnu_is_the_truth_and_entsoe_only_a_cross_check(price_root) -> None:
     tables = processed.rebuild_prices(price_root)
     used = tables.checks[tables.checks["used"]].set_index("delivery_day")["source"].to_dict()
     assert used[date(2026, 12, 2)] == "elprisetjustnu"
-    assert used[date(2025, 10, 1)] == "entsoe"
+    assert set(used.values()) == {"elprisetjustnu"}
+    assert date(2025, 10, 1) not in used  # ENTSO-E alone is never the truth (not open for re-use)
+    assert date(2025, 10, 1) not in set(tables.hourly["delivery_day"])
     both = tables.checks.dropna(subset=["cross_check_max_abs_diff"])
     assert len(both) == 6  # three days, two sources each
-    assert both["cross_check_max_abs_diff"].max() == 0.0
+    # the ENTSO-E fixtures carry made-up prices, so the recorded difference is large and exact
+    day = date(2026, 12, 2)
+    ours = {
+        p.start_utc: p.eur_mwh
+        for p in elpris.parse_periods(load_fixture(f"elprisetjustnu/{day}_SE3.json"))
+    }
+    xml = (FIXTURES / "entsoe" / f"synthetic_A44_{day}_SE3.xml").read_text(encoding="utf-8")
+    theirs = {p.start_utc: p.eur_mwh for p in entsoe.parse_day_ahead(xml)}
+    expected = max(abs(ours[k] - theirs[k]) for k in ours)
+    recorded = both[both["delivery_day"] == day]["cross_check_max_abs_diff"]
+    assert recorded.tolist() == pytest.approx([expected] * 2) and expected > 0.01
     assert (processed.processed_dir(price_root) / "prices_hourly.parquet").exists()
 
 
@@ -107,7 +119,7 @@ def test_dst_and_hourly_days(price_root) -> None:
     assert set(old["n_periods"]) == {1}
 
 
-def test_invalid_day_falls_back_to_the_other_source(tmp_path) -> None:
+def test_invalid_day_is_not_replaced_by_entsoe(tmp_path) -> None:
     day = date(2026, 12, 2)
     body = load_fixture(f"elprisetjustnu/{day}_SE3.json")
     put_elpris(tmp_path, day, "SE3", body[:-1])  # one quarter-hour missing
@@ -115,7 +127,7 @@ def test_invalid_day_falls_back_to_the_other_source(tmp_path) -> None:
     checks = processed.rebuild_prices(tmp_path).checks.set_index("source")
     assert not checks.loc["elprisetjustnu", "ok"]
     assert "95 periods, expected 96" in checks.loc["elprisetjustnu", "issues"]
-    assert checks.loc["entsoe", "used"]
+    assert checks.loc["entsoe", "ok"] and not checks["used"].any()  # the day stays missing
     assert pd.isna(checks.loc["entsoe", "cross_check_max_abs_diff"])  # periods differ
 
 
@@ -158,3 +170,9 @@ def test_coverage_lists_gaps(price_root) -> None:
     assert "weather run 2026-11-30 (target day 2026-12-01)" in weather_gaps
     report = coverage.coverage_report(checks, weather, date(2026, 12, 1), date(2026, 12, 2))
     assert "## Gaps" in report
+
+
+def test_cross_check_by_hand() -> None:
+    periods = elpris.parse_periods(load_fixture("elprisetjustnu/2025-09-30_SE3.json"))
+    assert cross_check(periods, periods) == 0.0
+    assert cross_check(periods, periods[:-1]) is None  # different periods: not comparable

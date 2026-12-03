@@ -30,7 +30,7 @@ All take `effective_from` = the first official delivery day. Configurations are 
 
 ### Data
 
-- Prices: elprisetjustnu.se (truth), ENTSO-E Transparency Platform (history, cross-check, fallback). History from 2024-01-01.
+- Prices: elprisetjustnu.se (truth, inputs and the committed history from 2024-01-01); ENTSO-E Transparency Platform as a daily cross-check only, never stored.
 - Weather: Open-Meteo, ECMWF IFS 00 UTC runs from the Single Runs archive (from 2024-03-14), with Previous Runs and the live Forecast API as fallbacks.
 - Point-in-time rules and sources: [METHODOLOGY.md](METHODOLOGY.md), [DATA_SOURCES.md](DATA_SOURCES.md).
 

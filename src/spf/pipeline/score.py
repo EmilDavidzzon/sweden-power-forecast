@@ -1,7 +1,7 @@
 """The afternoon scoring job (SPEC.md Section 7.2): ``spf score``.
 
 For every delivery day of the last week that has forecasts but no score yet:
-fetch the truth (elprisetjustnu.se, ENTSO-E as fallback and cross-check),
+fetch the truth (elprisetjustnu.se; ENTSO-E only as a cross-check),
 validate it, score every forecast file and write ``scores/daily/{T}.json``.
 Then rebuild ``scores/summary.json`` (since launch, last 30 days, per month,
 Diebold-Mariano tests from 30 common days) and, when a month has ended, its
@@ -51,7 +51,11 @@ def _dirs(out_root: Path) -> tuple[Path, Path]:
 
 
 def fetch_truth(client: HttpGetter, root: Path, day: date) -> list[str]:
-    """Store elprisetjustnu.se prices for ``day`` and, with a token, ENTSO-E's for the cross-check."""
+    """Store elprisetjustnu.se prices for ``day`` and, with a token, ENTSO-E's for the cross-check.
+
+    ENTSO-E files land in ``data/raw/entsoe/``, which git ignores: they are not
+    open for re-use, so they only live on the machine that runs the check.
+    """
     notes = []
     token = entsoe.token_from_env()
     for zone in zones():

@@ -2,8 +2,8 @@
 
 1. Work out D (today in Stockholm), T = D + 1, gate closure and the issue time.
 2. Stop if every model already has a forecast file for T.
-3. Fetch what is missing: prices up to D, the ECMWF 00 UTC run of D (or, as a
-   last resort, the live Forecast API).
+3. Fetch what is missing: prices up to D from elprisetjustnu.se, the ECMWF
+   00 UTC run of D (or, as a last resort, the live Forecast API).
 4. Rebuild the processed tables and build point-in-time features.
 5. Run every model that has no file for T yet, each in isolation (hard rule 10).
 6. Write the forecast files, the input snapshot and the ledger rows.
@@ -32,7 +32,7 @@ from spf.models import ensemble, registry
 from spf.models.base import MissingInput, Model, ModelInput, ModelSkipped, ZoneForecast
 from spf.models.claude import ClaudeForecaster
 from spf.pipeline.backfill import days_between
-from spf.sources import elpris, entsoe, external, openmeteo
+from spf.sources import elpris, external, openmeteo
 from spf.sources.http import HttpGetter
 
 log = logging.getLogger(__name__)
@@ -84,38 +84,20 @@ def provenance() -> dict[str, str | None]:
 # --- Ingest -----------------------------------------------------------------
 
 
-def _have_prices(root: Path, day: date, zone: str) -> bool:
-    candidates = [
-        raw_path(elpris.SOURCE, elpris.raw_key(day, zone), root),
-        raw_path(entsoe.SOURCE, f"{day:%Y}/{day.isoformat()}_{zone}", root),
-        raw_path(entsoe.SOURCE, f"{day:%Y}/{day:%Y-%m}_{zone}", root),
-    ]
-    return any(path.exists() for path in candidates)
-
-
 def ingest(client: HttpGetter, root: Path, target_day: date) -> list[str]:
-    """Fetch the prices and the weather run the forecast needs, if not stored yet."""
+    """Fetch the prices and the weather run the forecast needs, if not stored yet.
+
+    Prices come only from elprisetjustnu.se: ENTSO-E's are not open for re-use,
+    so they are never a model input (DATA_SOURCES.md).
+    """
     notes = []
     last_price_day = target_day - timedelta(days=1)
-    token = entsoe.token_from_env()
-    if token is None:
-        notes.append("ENTSOE_API_TOKEN not set: ENTSO-E fallback off")
     for day in days_between(last_price_day - timedelta(days=PRICE_DAYS_NEEDED - 1), last_price_day):
         for zone in zones():
-            if _have_prices(root, day, zone):
+            path = raw_path(elpris.SOURCE, elpris.raw_key(day, zone), root)
+            if path.exists():
                 continue
             raw = elpris.fetch_day(client, day, zone)
-            path = raw_path(elpris.SOURCE, elpris.raw_key(day, zone), root)
-            if raw is None and token:
-                eic = settings()["zones"][zone]["eic"]
-                start = timeutil.local_midnight_utc(day)
-                try:
-                    raw = entsoe.fetch_day_ahead(
-                        client, token, eic, start, start + timedelta(days=1)
-                    )
-                except entsoe.EntsoeError as exc:
-                    notes.append(f"ENTSO-E {day} {zone}: {exc}")
-                path = raw_path(entsoe.SOURCE, f"{day:%Y}/{day.isoformat()}_{zone}", root)
             if raw is None:
                 notes.append(f"prices missing: {day} {zone}")
                 continue

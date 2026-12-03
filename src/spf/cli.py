@@ -32,19 +32,10 @@ log = logging.getLogger("spf")
 
 
 def _cmd_backfill(args: argparse.Namespace) -> int:
-    today = timeutil.local_date(datetime.now(UTC))
     with PoliteClient() as client:
         if args.only in (None, "prices"):
-            token = entsoe.token_from_env()
-            if token:
-                log.info("prices: ENTSO-E (token found)")
-                summary = backfill.backfill_prices_entsoe(
-                    client, token, args.start, args.end, today
-                )
-            else:
-                log.info("prices: elprisetjustnu.se (ENTSOE_API_TOKEN not set)")
-                summary = backfill.backfill_prices_elpris(client, args.start, args.end)
-            log.info("prices: %s", summary)
+            summary = backfill.backfill_prices_elpris(client, args.start, args.end)
+            log.info("prices (elprisetjustnu.se): %s", summary)
             for key in summary.failed:
                 log.warning("prices failed: %s", key)
         if args.only in (None, "weather"):

@@ -32,7 +32,7 @@ If a request conflicts with these rules, stop and say so.
 - Live runs (scheduled, manual or from the prepared backup trigger `ops/dispatch-worker/`) only happen when the repository variable `SPF_LIVE` is `true` (set at launch); dry runs always may. The backup trigger, a Cloudflare Worker calling `workflow_dispatch`, is prepared but not deployed; deploying it is decided at STOP 2.
 - `main` is protected by repository ruleset 28566672: no force pushes and no branch deletion, with no bypass, owner included (2026-12-02). Fast-forward pushes, including the bot's, work. Never plan around rewriting history.
 - `CLAUDE_MAX_MONTHLY_USD` is a repository variable (15); the code default is 10 for forks. It counts every real Claude API call, live or dry run, from the spend ledger `logs/claude_spend.jsonl` (each line flagged `dry_run`); dry runs on GitHub commit only that file (decided 2026-12-02).
-- Price history is backfilled from ENTSO-E (one A44 request per zone and month); elprisetjustnu.se stays the primary live truth source, with ENTSO-E as cross-check and fallback (decided 2026-12-02).
+- elprisetjustnu.se is the only source of truth and of model inputs, and the committed price history (backfilled from 2024-01-01). ENTSO-E day-ahead prices are not on ENTSO-E's open-data list (checked 2026-12-02, list of 18 Oct 2023), so ENTSO-E is a cross-check only: `data/raw/entsoe/` is gitignored and never committed, and no ENTSO-E price is ever written to a committed file (decided 2026-12-02, replacing the earlier ENTSO-E backfill).
 - ENTSO-E URLs carry the security token: the `httpx`/`httpcore` loggers stay at WARNING, stored URLs are rebuilt without the token, and `EntsoeError` messages never include it.
 - ENTSO-E A44 uses curve type A03: omitted points repeat the previous price and must be filled forward (`spf.sources.entsoe.parse_day_ahead`).
 
@@ -98,5 +98,5 @@ Point-in-time rules (available_at_utc):
 - Simple, readable, typed Python; docstrings on public functions; small modules; no dead code. Recruiters read this code.
 - UTC everywhere in storage; convert with `zoneinfo` via `spf.timeutil`. Never hard-code UTC offsets.
 - Unit is EUR/MWh internally and on the dashboard. Never clip true prices (they can be negative or spike).
-- Tests never touch the network: parsers are tested against real responses saved in `tests/fixtures/`.
+- Tests never touch the network: parsers are tested against real responses saved in `tests/fixtures/`. Exceptions with synthetic values, labelled as such: ENTSO-E (real A44 structure, made-up prices; its prices are not open for re-use) and the external feed.
 - Before writing a parser for an external API, call the live endpoint and inspect the real response. Never invent fields or data.

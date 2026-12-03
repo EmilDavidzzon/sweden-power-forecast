@@ -7,6 +7,10 @@
 # Rebuilt from data/raw by the pipeline (see CLAUDE.md)
 data/processed/
 
+# ENTSO-E day-ahead prices are not on ENTSO-E's list of data open for re-use:
+# fetched for the cross-check only, never committed (DATA_SOURCES.md)
+data/raw/entsoe/
+
 # Local runtime state, e.g. the Open-Meteo call budget (never committed)
 .state/
 
