@@ -17,33 +17,65 @@ Every forecast dispatch is before the earliest gate closure (10:00 UTC in summer
 
 One thing to decide before deploying: a forecast started by this Worker is a `workflow_dispatch` run, not a `schedule` run. If it ever produces the first forecasts, say whether that day counts as the first official delivery day (LAUNCH.md step 3 assumes the scheduled run).
 
-## The token
+## Free-plan check
 
-Create one **fine-grained personal access token** at GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token:
+- **Cron triggers:** 2 (`50 6,7,8 * * *` and `35 12,14,17,21 * * *`; a list of hours counts as one trigger). The free plan allows 5 per account, so check that other Workers on the account use at most 3.
+- **CPU:** the free plan allows 10 ms per invocation; waiting for GitHub's reply does not count. The handler only builds one request.
+- **Subrequests:** 1 per invocation; the free plan allows 50.
 
-- **Token name:** `spf-dispatch` (any name).
-- **Resource owner:** EmilDavidzzon.
-- **Expiration:** your choice. When it expires the backup stops silently, so put a reminder in your calendar.
-- **Repository access:** Only select repositories, `EmilDavidzzon/sweden-power-forecast`.
-- **Repository permissions:** **Actions: Read and write.** Nothing else. GitHub adds Metadata: Read-only, which every token needs.
-- **Account permissions:** none.
+## Step by step: what Emil does
 
-GitHub's permission table lists exactly this for the dispatch endpoint: Actions, write. The token cannot push code, read secrets or change settings.
+### A. Create the GitHub token (about 3 minutes)
 
-## Deploying it (only after the STOP 2 decision)
+1. Open <https://github.com/settings/personal-access-tokens/new> (Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token).
+2. **Token name:** `spf-dispatch`. **Description:** `Cloudflare backup trigger: workflow_dispatch for forecast.yml and score.yml`.
+3. **Resource owner:** `EmilDavidzzon`.
+4. **Expiration:** Custom, `2027-12-02` (one year; the experiment runs at least until then). Add a calendar reminder for 2027-11-15 to replace it: when it expires, the backup stops without telling anyone.
+5. **Repository access:** Only select repositories, then pick `EmilDavidzzon/sweden-power-forecast`.
+6. **Permissions, Repository permissions:** set **Actions** to **Read and write**. Leave every other permission at No access. GitHub adds **Metadata: Read-only** by itself; it is required. **Account permissions:** none.
+7. **Generate token.** GitHub shows it once: keep the page open until step B6, and paste it nowhere else.
 
-From this folder, with a Cloudflare account:
+### B. Set up the Worker on Cloudflare (about 10 minutes)
 
-```bash
-npx wrangler login
-npx wrangler secret put DISPATCH_TOKEN
-npx wrangler deploy
-```
+1. Sign up for a free Cloudflare account at <https://dash.cloudflare.com/sign-up> if you do not have one, and verify the e-mail address.
+2. If the account already has Workers: Workers & Pages, open each one, Settings, Triggers, and count the cron triggers. This Worker needs 2 of the 5 free ones.
+3. In a terminal, from the repository:
 
-`secret put` asks for the token's value and stores it encrypted in Cloudflare; it is never in this repository. Cron changes can take up to 15 minutes to propagate.
+   ```bash
+   cd ops/dispatch-worker
+   ```
 
-**Check it:** the next dispatch shows in `gh run list --workflow forecast.yml` (or `score.yml`) as event `workflow_dispatch`, and in the Worker's logs as `{"message": "dispatch", ..., "status": 204}` or `200`.
+4. Log in; a browser window asks you to allow Wrangler:
 
-**Try it without waiting:** run `npx wrangler dev` here, then `curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=50+6,7,8+*+*+*"`. This sends a real dispatch with the secret from a local `.dev.vars` file (gitignored). Before launch it only produces a skipped run.
+   ```bash
+   npx wrangler login
+   ```
 
-**Switch it off:** `npx wrangler delete`, or set `"crons": []` in `wrangler.jsonc` and deploy again. Commenting the crons out does not remove them. Revoking the token also stops it.
+5. Deploy. The output should list both schedules. Until step 6, a trigger that fires only logs a 401 and does nothing:
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+6. Store the token. Paste it at the prompt; it is stored encrypted on Cloudflare and never in the repository:
+
+   ```bash
+   npx wrangler secret put DISPATCH_TOKEN
+   ```
+
+7. Close the GitHub page with the token.
+
+### C. Check it worked
+
+- Cloudflare dashboard, Workers & Pages, `spf-dispatch`, Settings, Triggers: two cron triggers.
+- After the next trigger time (forecast 06:50, 07:50, 08:50 UTC; score 12:35, 14:35, 17:35, 21:35 UTC), on GitHub:
+
+  ```bash
+  gh run list --workflow score.yml --event workflow_dispatch --limit 3
+  ```
+
+  Before launch the run shows as skipped: the dispatch worked, and the `SPF_LIVE` gate stopped the live job, as intended. The Worker's Logs tab shows `{"message":"dispatch", ..., "status":204}` (or `200`). A `401` means the token is wrong or missing, `403` that it lacks Actions write, `404` that it is not scoped to this repository.
+
+## Switching it off
+
+`npx wrangler delete` from this folder, or set `"crons": []` in `wrangler.jsonc` and deploy again (commenting the crons out does not remove them). Revoking the token at GitHub also stops it.
