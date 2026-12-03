@@ -44,6 +44,8 @@ ignore = ["E501"]  # `ruff format` wraps code at 100; long strings and messages 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# a test that hangs prints every thread's stack after 2 minutes, instead of waiting silently
+faulthandler_timeout = 120
 
 [dependency-groups]
 dev = [

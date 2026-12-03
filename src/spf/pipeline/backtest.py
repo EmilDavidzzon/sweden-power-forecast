@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
+import multiprocessing
 import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -178,7 +179,12 @@ def run(
             table_path = Path(tmp) / "table.parquet"
             table.to_parquet(table_path, index=False)
             initargs = (root, table_path, weather_lag_days)
-            with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=initargs) as pool:
+            # spawn, never fork: a fork taken after LightGBM's OpenMP threads have
+            # started can deadlock (Linux forks by default; macOS spawns)
+            spawn = multiprocessing.get_context("spawn")
+            with ProcessPoolExecutor(
+                workers, mp_context=spawn, initializer=_init_worker, initargs=initargs
+            ) as pool:
                 for day in pool.map(_worker_day, targets):
                     days.append(day)
                     log.info("backtest %s: %s", day.target_day, day.statuses)
