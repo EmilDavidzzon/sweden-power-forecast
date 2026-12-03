@@ -5,7 +5,7 @@ Launch day, step by step: SPEC.md build step 14. Run the commands from the repos
 ## Names used below
 
 - **T0**: the planned first official delivery day.
-- **D0 = T0 - 1**: launch morning. The scheduled run at 06:41 UTC on D0 makes the first forecasts, for T0.
+- **D0 = T0 - 1**: launch morning. The first morning run on D0 (GitHub's schedule at 06:42 UTC or the backup trigger at 06:50) makes the first forecasts, for T0.
 - **E = D0 - 1**: the evening before, when the switch is flipped.
 
 Example: T0 = 2026-12-10, D0 = 2026-12-09, E = 2026-12-08. Replace `T0` in the commands with the real date.
@@ -15,19 +15,20 @@ Example: T0 = 2026-12-10, D0 = 2026-12-09, E = 2026-12-08. Replace `T0` in the c
 | When (UTC) | What | Who |
 |---|---|---|
 | E, afternoon or evening | Launch commit (models effective from T0), tag `v1.0.0`, `SPF_LIVE=true` | you |
-| E, 17:43 and 21:13 | First live scoring runs. Nothing to score; they write an empty `scores/summary.json`, the README leaderboard turns to "No scored days yet." and the dashboard leaves the placeholder. | bot |
-| D0, 06:41 (07:53, 08:47) | First live forecasts, for T0 | bot |
-| D0, before 12:29 | Record the first official delivery day | you |
-| D0, 12:29 (14:17, 17:43, 21:13) | T0 scored: its prices are published around 12:00 UTC on D0 | bot |
-| T0, 06:41 | Second day: forecasts for T0 + 1 | bot |
+| E, 17:35 / 17:44 and 21:35 / 21:14 | First live scoring runs. Nothing to score; they write an empty `scores/summary.json`, the README leaderboard turns to "No scored days yet." and the dashboard leaves the placeholder. | bot |
+| D0, 06:42 / 06:50 (then 07:54 / 07:50, 08:48 / 08:50) | First live forecasts, for T0 | bot |
+| D0, before 12:30 | Record the first official delivery day | you |
+| D0, 12:30 / 12:35 (then 14:18 / 14:35, 17:44 / 17:35, 21:14 / 21:35) | T0 scored: its prices are published around 12:00 UTC on D0 | bot |
+| T0, 06:42 / 06:50 | Second day: forecasts for T0 + 1 | bot |
 
-GitHub often starts scheduled runs 5 to 20 minutes late.
+Times are GitHub's own schedule / the backup trigger (`ops/dispatch-worker/`). Both start the same idempotent jobs; whichever runs first writes the forecasts, and the other finds nothing left to do. GitHub often starts scheduled runs 5 to 20 minutes late, and in the repository's first day it started none at all.
 
 ## 0. Before launch day
 
 All of these must be true. Each was a checkpoint; this is the final check.
 
 - STOP 2 approved: `data/raw/` and `data/COVERAGE.md` committed, `.github/workflows/probe.yml` removed.
+- Backup trigger deployed (`ops/dispatch-worker/README.md`, steps A to C): its dispatches show as skipped `workflow_dispatch` runs while `SPF_LIVE` is off.
 - STOP 3 approved: backtest report committed; the conformal calibration decision made and, if adopted, in the frozen GBM configs and registry hashes.
 - STOP 4 done: `PREREGISTRATION.md` written by Emil and committed to `main`, with no TODO left except the two launch fill-ins (registered commit, first official delivery day). README TODOs for STOP 2 to STOP 4 filled in.
 
@@ -78,7 +79,7 @@ Expect a green run. Neither commits anything (only a Claude call would add a lin
 
 ## 1. Evening E: flip the switch
 
-Do this after the day's prices are out (after about 12:00 UTC) and before 06:41 UTC on D0.
+Do this after the day's prices are out (after about 12:00 UTC) and before 06:42 UTC on D0.
 
 **1a. Only if STOP 3 chose the conformal seed (option B):** fetch the latest data and regenerate the 56 calibration days before T0.
 
@@ -124,7 +125,7 @@ git tag -a v1.0.0 -m "Sweden Power Forecast v1.0.0: launch, first delivery day T
 git push origin v1.0.0
 ```
 
-**1f. Turn on the schedules.** From now on the scheduled jobs run.
+**1f. Turn on the schedules.** From now on GitHub's schedule and the backup trigger both start live runs.
 
 ```bash
 gh variable set SPF_LIVE --body true && gh variable list
@@ -140,25 +141,25 @@ gh workflow run site.yml
 
 Expect the dashboard to leave the "Launching soon" placeholder, show "On track" and "Day 1 is delivery day T0", and "No forecasts yet".
 
-Do **not** start a live forecast run by hand on evening E. Its target would be D0, whose gate closure has passed: it would write late forecasts that can never be deleted.
+Do **not** start a live forecast run by hand on evening E, or on any afternoon or evening. Its target would be tomorrow, whose gate closure has already passed: it would write late forecasts that can never be deleted, and they would stay in the record for good.
 
 ## 2. Morning D0: the first forecasts
 
-The first attempt starts at 06:41 UTC; the 07:53 and 08:47 attempts only fill gaps.
+The first attempts start at 06:42 UTC (GitHub) and 06:50 (backup trigger). Later attempts only run models that have no file for T0 yet: a model that failed or lacked an input on an earlier attempt is retried, and only the last attempt (from 08:45 UTC) writes a file with a failure status.
 
 ```bash
-gh run list --workflow forecast.yml --limit 3
+gh run list --workflow forecast.yml --limit 6
 ```
 
-Expect a run with event `schedule` and status `completed success`. Then pull and check what it committed:
+Expect a run with event `schedule` or `workflow_dispatch` (the backup trigger) and status `completed success`; a second run that found nothing to do is fine. Then pull and check what was committed:
 
 ```bash
 git pull --ff-only
 ls forecasts/T0/
-for f in forecasts/T0/*.json; do jq -r '[.model_id, .status, .on_time, .issued_at_utc, .inputs.weather_source] | @tsv' "$f"; done
+for f in forecasts/T0/*.json; do jq -r '[.model_id, .status, .on_time, .issued_at_utc, .inputs.weather_source, .trigger.event, .trigger.source // "-"] | @tsv' "$f"; done
 ```
 
-Expect seven model files plus `inputs.parquet`. Every file `on_time` `true` with an issue time before gate closure (11:00 UTC in winter). Every status `ok`; any other status is a finding (see below). The weather source should be `single_run`.
+Expect seven model files plus `inputs.parquet`. Every file `on_time` `true` with an issue time before gate closure (11:00 UTC in winter). Every status `ok`; any other status is a finding (see below). The weather source should be `single_run`. The trigger columns show which run wrote each file (`schedule`, or `workflow_dispatch` with `cf-cron` for the backup trigger); either counts. A model that a later attempt filled has a later issue time; `logs/runs/` lists what the earlier attempt left to retry.
 
 ```bash
 uv run spf verify && tail -n 7 ledger/forecasts.csv && jq '{model, cost_usd}' logs/claude/T0.json
@@ -176,7 +177,7 @@ Expect `health: ok` and no open issue.
 
 ## 3. Morning D0: record the first official delivery day
 
-The first official delivery day is the first T whose forecasts the **scheduled** run produced on time. If step 2 passed, it is T0. This is the one fill-in allowed after the pre-registration is committed, and it must land before the first scored day (before 12:29 UTC on D0).
+The first official delivery day is the first T with official forecasts: the first on-time forecast per model and T, whatever triggered the run. If step 2 passed, it is T0. This is the one fill-in allowed after the pre-registration is committed, and it must land before the first scored day (before 12:30 UTC on D0).
 
 1. In `PREREGISTRATION.md`: replace the "Registered" TODO with the date and short SHA of the commit that added its final version (`git log --format='%h %ad' --date=short -1 -- PREREGISTRATION.md` shows the latest one), and the "First official delivery day" TODO with T0. Remove the comments that are TODOs; keep everything else unchanged.
 2. In `CHANGELOG.md`: fill in the first official delivery day and the launch commit SHA.
@@ -195,11 +196,11 @@ gh run list --workflow score.yml --limit 3
 git pull --ff-only && ls scores/daily/ && jq '.models | map_values(.scored)' scores/daily/T0.json
 ```
 
-Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not yet out at 12:29 UTC, the 14:17 run scores it. Then check the README leaderboard (n = 1 day per model, "Interim" in the heading) and the dashboard.
+Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not yet out at the first scoring run, a later one scores it. Then check the README leaderboard (n = 1 day per model, "Interim" in the heading) and the dashboard.
 
 ## 5. The next mornings
 
-- T0, from 06:41 UTC: forecasts for T0 + 1, same checks as step 2. Repeat for a few days.
+- T0, from 06:42 UTC: forecasts for T0 + 1, same checks as step 2. Repeat for a few days.
 - After a week: the dashboard's missed-day count is 0, no health issue was opened.
 - The first monthly report appears in `reports/monthly/` after the first full month.
 
@@ -209,12 +210,13 @@ Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not y
 
 | Symptom | What to do |
 |---|---|
-| No scheduled run by 07:30 UTC | Wait: the 07:53 and 08:47 attempts follow, and GitHub cron is often late. If the backup trigger (`ops/dispatch-worker/`) is deployed, its 06:50 dispatch shows as a `workflow_dispatch` run. Check `gh variable list` (`SPF_LIVE true`) and `gh workflow list --all` (Forecast `active`). If nothing has run by 10:00 UTC, T0 has no official forecast: do not start a live run by hand, because the first official day is defined by the scheduled run. Fix the cause and let D0 + 1's scheduled run make the first forecasts; record T0 + 1 as the first official delivery day in step 3. |
+| No forecast run by 07:30 UTC | Wait: the 07:50 / 07:54 and 08:48 / 08:50 attempts follow, and GitHub cron is often late. Check `gh variable list` (`SPF_LIVE true`), `gh workflow list --all` (Forecast `active`) and the Worker's Logs tab on Cloudflare (status 204). If nothing has run by 09:00 UTC, start it by hand: `gh workflow run forecast.yml -f dry_run=false`. A run started by hand counts like any other if its forecasts are issued before gate closure (11:00 UTC in winter, 10:00 in summer). Never start one after gate closure: its forecasts would be late for good. If T0 got no forecasts on time, record T0 + 1 as the first official delivery day in step 3. |
 | A run failed before the Forecast step (checkout, install) | Usually transient. The next attempt retries automatically. `gh run view <run id> --log-failed` shows why. |
 | The Forecast step failed for the whole job | A pipeline bug, since each model runs in isolation. Read `gh run view <run id> --log-failed`. A fix that does not touch any model's recipe (config, model code, features, prompt) can be pushed before the next attempt. A fix that does touch a recipe means a new version under the change rules, so the affected model stays missing for now. |
 | "Commit, verify and push" failed | `spf verify` printed the problem in the log. Do not work around it. That run's forecasts are lost (the runner is gone), and the next attempt makes them again if gate closure has not passed. If verify keeps failing, stop and investigate before the next morning. |
-| Green run, but a model has status `missing_source` | An input was missing (for example the weather run was late, or a price day failed validation). The reason is in the file's `error` field and in `logs/runs/`. Later attempts do not retry a model that already has a file: that model's T0 stays missing. Check the inputs before the next morning. |
-| Green run, but a model has status `failed` | A bug in that model. Its T0 stays failed. Fixing model code changes its recipe: that is a new version (for example `lear_v2`) under the change budget, announced in `CHANGELOG.md`. |
+| A model is missing after an early attempt | Expected if it failed or lacked an input: the early attempt only logs it (`logs/runs/`, field `deferred`) and the next attempt retries it. Nothing to do. |
+| A model has status `missing_source` | An input was still missing at the last attempt (for example the weather run was late, or a price day failed validation). The reason is in the file's `error` field and in `logs/runs/`. That model's T0 stays missing. Check the inputs before the next morning. |
+| A model has status `failed` | It failed on every attempt up to the last one, so it is probably a bug, not a blip. Its T0 stays failed. Fixing model code changes its recipe: that is a new version (for example `lear_v2`) under the change budget, announced in `CHANGELOG.md`. |
 | `claude_v1` is `skipped_no_key` or `skipped_budget` | Check `gh secret list` (`ANTHROPIC_API_KEY`) and `gh variable list` (`CLAUDE_MAX_MONTHLY_USD 15`), and `logs/claude_spend.jsonl` for this month's spend. |
 | A forecast file has `on_time: false` | It was issued after gate closure: stored, never scored. Find out why the run was late. |
 | The dashboard did not update | `gh workflow run site.yml`. Deployment does not affect the record. |

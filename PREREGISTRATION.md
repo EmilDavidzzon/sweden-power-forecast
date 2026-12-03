@@ -13,13 +13,22 @@ fill-in allowed later is the first official delivery day, recorded at launch.
 -->
 
 Registered: <!-- TODO STOP4: date and commit SHA of the commit that adds the final version of this file -->
-First official delivery day (launch): <!-- TODO launch (build step 14): the first T whose forecast the scheduled run produced on time -->
+First official delivery day (launch): <!-- TODO launch (build step 14): the first T with official forecasts (see Official forecasts) -->
 
 ## Primary endpoint
 
 SE3 hourly MAE of `gbm_v1` compared with `naive_sd` over the first 180 delivery days on which both have on-time forecasts.
 
 <!-- SPEC wording, unchanged. Emil: keep or edit. -->
+
+## Official forecasts
+
+An official forecast is the first on-time forecast per model and delivery day T, whatever triggered the run: GitHub's schedule, the backup trigger (a Cloudflare cron calling GitHub's `workflow_dispatch`) or a person.
+
+- **On time:** issued strictly before gate closure for T (12:00 Europe/Stockholm on T - 1). The issue time is taken on GitHub's runner when the forecast is made; every forecast file links its GitHub Actions run, whose timestamps GitHub keeps.
+- **First write wins:** once a model has a forecast file for T, no later run can replace it. The pipeline never runs that model again for T, and every push is checked to only add files under `forecasts/`. Nobody can rerun to pick a better forecast.
+- **Retries:** a model that fails or lacks an input on an early attempt is retried by the next attempt that morning. Its failure is recorded only if the last attempt before gate closure also fails. A model with an `ok` forecast is never rerun, so retrying cannot pick a better forecast.
+- **Trigger recorded, never decisive:** each forecast file records what started its run (GitHub event and actor; `source: cf-cron` and the scheduled slot for the backup trigger).
 
 ## Hypotheses
 

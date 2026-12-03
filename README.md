@@ -24,20 +24,20 @@ All times come from cron schedules in UTC. The code converts them to Swedish tim
 
 ```mermaid
 flowchart LR
-    A["Morning forecast<br/>forecast.yml<br/>06:41, 07:53, 08:47 UTC"] --> B["Gate closure<br/>12:00 Stockholm<br/>11:00 UTC winter, 10:00 UTC summer"]
+    A["Morning forecast<br/>forecast.yml<br/>06:42, 07:54, 08:48 UTC"] --> B["Gate closure<br/>12:00 Stockholm<br/>11:00 UTC winter, 10:00 UTC summer"]
     B --> C["Prices published<br/>about 13:00 Stockholm"]
-    C --> D["Afternoon scoring<br/>score.yml<br/>12:29, 14:17, 17:43, 21:13 UTC"]
+    C --> D["Afternoon scoring<br/>score.yml<br/>12:30, 14:18, 17:44, 21:14 UTC"]
     D --> E["Dashboard deployed<br/>site.yml, GitHub Pages"]
     A --> E
 ```
 
 | Step | UTC | Stockholm, winter | Stockholm, summer |
 |---|---|---|---|
-| Forecast attempts (the job is idempotent: later attempts only fill gaps) | 06:41, 07:53, 08:47 | 07:41, 08:53, 09:47 | 08:41, 09:53, 10:47 |
+| Forecast attempts (later attempts only fill gaps: first write wins) | 06:42, 07:54, 08:48 | 07:42, 08:54, 09:48 | 08:42, 09:54, 10:48 |
 | Gate closure (the auction stops taking bids) | 11:00 or 10:00 | 12:00 | 12:00 |
-| Scoring attempts (truth is usually public around 13:00 Stockholm) | 12:29, 14:17, 17:43, 21:13 | 13:29, 15:17, 18:43, 22:13 | 14:29, 16:17, 19:43, 23:13 |
+| Scoring attempts (truth is usually public around 13:00 Stockholm) | 12:30, 14:18, 17:44, 21:14 | 13:30, 15:18, 18:44, 22:14 | 14:30, 16:18, 19:44, 23:14 |
 
-All three forecast attempts run before the earliest gate closure (10:00 UTC in summer). A forecast issued after gate closure is still stored, flagged `on_time: false`, and never counted.
+All three forecast attempts run before the earliest gate closure (10:00 UTC in summer). A backup trigger ([`ops/dispatch-worker/`](ops/dispatch-worker/)) starts the same jobs at 06:50, 07:50 and 08:50 and at 12:35, 14:35, 17:35 and 21:35 UTC, in case GitHub's scheduler does not fire. The official forecast is the first on-time one per model and day, whatever started the run: a model that already has a forecast is never run again, so a rerun cannot replace it. A forecast issued after gate closure is still stored, flagged `on_time: false`, and never counted.
 
 ## The competitors
 
@@ -147,11 +147,11 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 
 | File | Schedule (UTC) | What it does | Permissions |
 |---|---|---|---|
-| [`forecast.yml`](.github/workflows/forecast.yml) | 06:41, 07:53, 08:47 daily, when `SPF_LIVE` is `true` | Morning job; verify; commit and push; deploy | `contents: write` |
-| [`score.yml`](.github/workflows/score.yml) | 12:29, 14:17, 17:43, 21:13 daily, when `SPF_LIVE` is `true` | Afternoon job; verify; push; health issue; deploy | `contents: write`, `issues: write` |
+| [`forecast.yml`](.github/workflows/forecast.yml) | 06:42, 07:54, 08:48 daily, when `SPF_LIVE` is `true` | Morning job; verify; commit and push; deploy | `contents: write` |
+| [`score.yml`](.github/workflows/score.yml) | 12:30, 14:18, 17:44, 21:14 daily, when `SPF_LIVE` is `true` | Afternoon job; verify; push; health issue; deploy | `contents: write`, `issues: write` |
 | [`site.yml`](.github/workflows/site.yml) | After a forecast or score push, or manually | Builds the data files and deploys to GitHub Pages | `pages: write`, `id-token: write` |
 | [`keepalive.yml`](.github/workflows/keepalive.yml) | 06:23 on the 1st and 15th | Re-enables the scheduled workflows (GitHub pauses them after 60 inactive days) | `actions: write` |
-| [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request, and 05:37 daily | Lint, tests, `spf verify` with the add-only check | `contents: read` |
+| [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request, and 05:38 daily | Lint, tests, `spf verify` with the add-only check | `contents: read` |
 
 Forecast and score jobs share one concurrency group, so two jobs never push at once. Python 3.12 and uv 0.13.7 are pinned locally and in CI.
 

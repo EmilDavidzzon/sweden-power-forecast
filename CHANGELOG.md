@@ -36,6 +36,7 @@ All take `effective_from` = the first official delivery day. Configurations are 
 
 ### Operations
 
-- `forecast.yml` at 06:41, 07:53 and 08:47 UTC; `score.yml` at 12:29, 14:17, 17:43 and 21:13 UTC; `site.yml` deploys the dashboard; `keepalive.yml` keeps the schedules enabled; `ci.yml` runs lint, tests and `spf verify`.
+- `forecast.yml` at 06:42, 07:54 and 08:48 UTC; `score.yml` at 12:30, 14:18, 17:44 and 21:14 UTC; a backup trigger (`ops/dispatch-worker/`, Cloudflare cron calling `workflow_dispatch`) at 06:50, 07:50, 08:50 and 12:35, 14:35, 17:35, 21:35 UTC; `site.yml` deploys the dashboard; `keepalive.yml` keeps the schedules enabled; `ci.yml` runs lint, tests and `spf verify`.
 - Scheduled runs switched on by the repository variable `SPF_LIVE=true` at launch.
+- Official forecast: the first on-time forecast per model and delivery day, whatever triggered the run. First write wins; a model that is not `ok` is written only by the last attempt (from 08:45 UTC), earlier attempts retry it. Every forecast file records its trigger.
 - Claude spend cap: `CLAUDE_MAX_MONTHLY_USD` = 15.

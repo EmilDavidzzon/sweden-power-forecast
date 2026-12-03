@@ -5,7 +5,7 @@ import re
 
 import yaml
 
-from spf.config import REPO_ROOT
+from spf.config import REPO_ROOT, settings
 
 WORKER = REPO_ROOT / "ops" / "dispatch-worker"
 
@@ -49,3 +49,35 @@ def test_live_runs_need_spf_live_whatever_starts_them() -> None:
         assert job["if"] == (
             "vars.SPF_LIVE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)"
         )
+
+
+def workflow(name: str) -> dict:
+    loaded = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / name).read_text())
+    return loaded.get("on") or loaded[True]  # YAML 1.1 reads the key `on` as True
+
+
+def test_workflows_declare_every_input_the_worker_sends() -> None:
+    """GitHub rejects a dispatch with undeclared inputs (HTTP 422)."""
+    source = (WORKER / "src" / "index.js").read_text(encoding="utf-8")
+    body = re.search(r"inputs: \{([^}]*)\}", source).group(1)
+    sent = {item.split(":")[0].strip() for item in body.split(",")}
+    assert sent == {"dry_run", "source", "slot"}
+    for name in ("forecast.yml", "score.yml"):
+        assert sent <= set(workflow(name)["workflow_dispatch"]["inputs"]), name
+
+
+def test_workflow_crons_match_the_settings() -> None:
+    for job in ("forecast", "score"):
+        crons = [item["cron"] for item in workflow(f"{job}.yml")["schedule"]]
+        assert crons == settings()["schedule"][job]
+
+
+def test_each_triggers_last_morning_attempt_is_the_final_one() -> None:
+    hour, minute = map(int, settings()["schedule"]["final_attempt_from_utc"].split(":"))
+    final = (hour, minute)
+    github = sorted(t for cron in settings()["schedule"]["forecast"] for t in times(cron))
+    worker = sorted(
+        t for cron, name in schedule().items() if name == "forecast.yml" for t in times(cron)
+    )
+    for attempts in (github, worker):
+        assert attempts[-1] >= final and all(t < final for t in attempts[:-1])

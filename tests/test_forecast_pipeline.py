@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from spf import ledger, timeutil
+from spf import ledger, timeutil, verify
+from spf.config import zones
+from spf.models import registry
+from spf.models.base import ZoneForecast
 from spf.pipeline import forecast
 
 from .conftest import Offline
@@ -142,3 +145,125 @@ def test_prices_come_only_from_elprisetjustnu(data_root, tmp_path, monkeypatch) 
     assert any("elprisetjustnu" in url for url in client.urls)  # the missing day was asked for
     assert not any("entsoe" in url for url in client.urls)
     assert f"prices missing: {missing} SE3" in run.notes
+
+
+# --- Retries: first write wins, failures are written only on the last attempt ---
+
+TARGET = date(2026, 12, 2)  # D = 2026-12-01, gate closure 11:00 UTC
+
+
+class Flat:
+    """A stand-in model with a fixed forecast."""
+
+    def predict(self, data: object) -> dict[str, ZoneForecast]:
+        return {zone: ZoneForecast(p50=(50.0,) * 24) for zone in zones()}
+
+
+def flaky(monkeypatch, failures: dict[str, int], flat: tuple[str, ...] = ()) -> None:
+    """Models in ``failures`` fail that many times (an API blip), then work."""
+    original = registry.build_model
+
+    def build(entry, **kwargs):
+        if failures.get(entry.model_id, 0) > 0:
+            failures[entry.model_id] -= 1
+            raise RuntimeError("API blip")
+        return Flat() if entry.model_id in flat else original(entry, **kwargs)
+
+    monkeypatch.setattr(registry, "build_model", build)
+
+
+def attempt(data_root: Path, out: Path, at: str, models: set[str], monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    hour, minute = map(int, at.split(":"))
+    return forecast.run_forecast(
+        Offline(),
+        datetime(2026, 12, 1, hour, minute, tzinfo=UTC),
+        target_day=TARGET,
+        dry_run=True,
+        only=models,
+        root=data_root,
+        out_root=out,
+        history_start=date(2026, 10, 23),
+    )
+
+
+def test_a_failed_model_is_retried_and_an_ok_one_is_never_rerun(
+    data_root, tmp_path, monkeypatch
+) -> None:
+    out, models = tmp_path / "out", {"naive_d7", "naive_sd"}
+    folder = out / "forecasts" / TARGET.isoformat()
+    flaky(monkeypatch, {"naive_sd": 1})
+    first = attempt(data_root, out, "06:42", models, monkeypatch)
+    assert first.statuses == {"naive_d7": "ok", "naive_sd": "failed"}
+    assert first.deferred == ["naive_sd"] and not first.final_attempt
+    assert not (folder / "naive_sd.json").exists()  # nothing blocks the next attempt
+    assert any("naive_sd: failed, not written" in note for note in first.notes)
+    run_log = (out / "logs" / "runs").glob("*.jsonl")
+    logged = json.loads(next(run_log).read_text().splitlines()[-1])
+    assert logged["deferred"] == ["naive_sd"] and "RuntimeError: API blip" in logged["notes"][-1]
+    written = (folder / "naive_d7.json").read_bytes()
+
+    second = attempt(data_root, out, "07:54", models, monkeypatch)
+    assert second.statuses == {"naive_sd": "ok"}  # naive_d7 is not run again
+    assert (folder / "naive_d7.json").read_bytes() == written
+    assert json.loads((folder / "naive_sd.json").read_text())["issued_at_utc"].startswith(
+        "2026-12-01T07:54"
+    )
+    assert ledger.verify(out / "ledger" / "forecasts.csv", out, out / "forecasts") == []
+
+
+def test_only_the_last_attempt_writes_a_failure(data_root, tmp_path, monkeypatch) -> None:
+    out, models = tmp_path / "out", {"naive_sd"}
+    path = out / "forecasts" / TARGET.isoformat() / "naive_sd.json"
+    flaky(monkeypatch, {"naive_sd": 9})
+    assert attempt(data_root, out, "07:54", models, monkeypatch).deferred == ["naive_sd"]
+    assert not path.exists()
+    last = attempt(data_root, out, "08:48", models, monkeypatch)
+    assert last.final_attempt and last.deferred == []
+    document = json.loads(path.read_text())
+    assert document["status"] == "failed" and document["error"] == "RuntimeError: API blip"
+    assert document["on_time"] is True
+    after = attempt(data_root, out, "09:30", models, monkeypatch)
+    assert after.statuses == {}  # first write wins, failures included
+
+
+def test_the_ensemble_uses_members_written_by_an_earlier_attempt(
+    data_root, tmp_path, monkeypatch
+) -> None:
+    out, models = tmp_path / "out", {"lear_v1", "gbm_v1", "ensemble_v1"}
+    folder = out / "forecasts" / TARGET.isoformat()
+    flaky(monkeypatch, {"gbm_v1": 1}, flat=("lear_v1",))
+    first = attempt(data_root, out, "06:42", models, monkeypatch)
+    assert first.statuses == {"lear_v1": "ok", "gbm_v1": "failed", "ensemble_v1": "missing_source"}
+    assert first.deferred == ["gbm_v1", "ensemble_v1"]
+    second = attempt(data_root, out, "07:54", models, monkeypatch)
+    assert second.statuses == {"gbm_v1": "ok", "ensemble_v1": "ok"}
+    lear, gbm, mean = (
+        json.loads((folder / f"{m}.json").read_text())["zones"]["SE3"]
+        for m in ("lear_v1", "gbm_v1", "ensemble_v1")
+    )
+    for a, b, combined in zip(lear, gbm, mean, strict=True):
+        assert combined["p50"] == pytest.approx((a["p50"] + b["p50"]) / 2, abs=1e-3)
+
+
+def test_forecast_files_record_the_trigger(data_root, tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("GITHUB_ACTOR", "EmilDavidzzon")
+    monkeypatch.setenv("SPF_TRIGGER_SOURCE", "cf-cron")
+    monkeypatch.setenv("SPF_TRIGGER_SLOT", "2026-12-01T06:50:00Z")
+    out = tmp_path / "out"
+    attempt(data_root, out, "06:51", {"naive_d7"}, monkeypatch)
+    document = json.loads((out / "forecasts" / TARGET.isoformat() / "naive_d7.json").read_text())
+    assert document["trigger"] == {
+        "event": "workflow_dispatch",
+        "actor": "EmilDavidzzon",
+        "source": "cf-cron",
+        "slot": "2026-12-01T06:50:00Z",
+    }
+    assert verify.schema_problems(out) == []
+
+
+def test_local_runs_record_an_empty_trigger(monkeypatch) -> None:
+    for name in ("GITHUB_EVENT_NAME", "GITHUB_ACTOR", "SPF_TRIGGER_SOURCE", "SPF_TRIGGER_SLOT"):
+        monkeypatch.delenv(name, raising=False)
+    assert forecast.trigger() == {"event": None, "actor": None, "source": None, "slot": None}

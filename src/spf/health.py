@@ -2,9 +2,9 @@
 
 Checks, for tomorrow's delivery day T:
 
-- after the last forecast attempt (08:47 UTC, checked from 09:15 UTC): every
+- after the last forecast attempts (08:48 and 08:50 UTC, checked from 09:15 UTC): every
   live model has a forecast file, and at least one is on time;
-- at the last scoring run (21:13 UTC): T's prices have been published.
+- at the last scoring run (21:14 UTC): T's prices have been published.
 
 GitHub e-mails the watchers of the repository when the issue opens.
 """

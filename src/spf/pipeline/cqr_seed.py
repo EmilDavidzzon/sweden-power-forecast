@@ -30,14 +30,18 @@ from spf.pipeline import backtest
 log = logging.getLogger(__name__)
 
 SEED_DIR = Path("backtest") / "cqr_seed"
-LIVE_FIRST_ATTEMPT_UTC = time(6, 41)  # forecast.yml's first scheduled run
 WINDOW_DAYS = 56
 PURPOSE = "cqr_seed: pre-launch calibration input for conformal intervals; never scored"
 
 
 def seed_issue_time(target_day: date) -> datetime:
-    """The live issue time: the first scheduled forecast attempt on the day before delivery."""
-    return datetime.combine(target_day - timedelta(days=1), LIVE_FIRST_ATTEMPT_UTC, UTC)
+    """The live issue time: the first scheduled forecast attempt on the day before delivery.
+
+    Read from the first cron line of ``schedule.forecast`` in settings.yaml,
+    which a test keeps equal to forecast.yml's schedule.
+    """
+    minute, hour, *_ = settings()["schedule"]["forecast"][0].split()
+    return datetime.combine(target_day - timedelta(days=1), time(int(hour), int(minute)), UTC)
 
 
 def seed_document(entry: registry.RegistryEntry, target_day: date, forecast) -> dict[str, Any]:

@@ -16,7 +16,7 @@ Evidence for the STOP 3 decision on ``spf.models.conformal``:
    Launches are simulated every 28 days. For each, B's seed is the backtest's
    own forecasts of the 56 days before it: the same recipe and, whenever the
    00 UTC weather run is out, the same inputs as ``spf cqr-seed`` (which issues
-   at 06:41 UTC rather than 08:00). B's window after launch is therefore the
+   at 06:42 UTC rather than 08:00). B's window after launch is therefore the
    steady-state window, and only A needs its own calibration. A and B differ
    only in the first 56 days, reported as days 1-28 (A not yet adjusting) and
    days 29-56 (A on a partial window).

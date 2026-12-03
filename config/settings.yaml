@@ -16,10 +16,17 @@ crosscheck_days: ["2024-06-15", "2025-01-15", "2025-09-30", "2025-10-01", "2026-
 sanity_range_eur_mwh: [-500, 5000]
 
 # Intended run times in UTC. The workflow files are the source of truth; the jobs
-# are idempotent, so delayed or repeated runs are harmless.
+# are idempotent, so delayed or repeated runs are harmless. The backup trigger
+# (ops/dispatch-worker/) dispatches the same jobs at 06:50, 07:50, 08:50 and
+# 12:35, 14:35, 17:35, 21:35.
 schedule:
-  forecast: ["41 6 * * *", "53 7 * * *", "47 8 * * *"]
-  score: ["29 12 * * *", "17 14 * * *", "43 17 * * *", "13 21 * * *"]
+  forecast: ["42 6 * * *", "54 7 * * *", "48 8 * * *"]
+  score: ["30 12 * * *", "18 14 * * *", "44 17 * * *", "14 21 * * *"]
+  # A forecast run that starts at or after this time on D is the last attempt
+  # before gate closure (GitHub's 08:48 and the backup trigger's 08:50): only it
+  # writes files for models that are not ok. Earlier attempts log them and
+  # leave them to be retried.
+  final_attempt_from_utc: "08:45"
 
 claude:
   default_max_monthly_usd: 10  # overridden by env CLAUDE_MAX_MONTHLY_USD (repo variable: 15)

@@ -7,10 +7,10 @@ name: Score
 
 on:
   schedule:
-    - cron: "29 12 * * *"
-    - cron: "17 14 * * *"
-    - cron: "43 17 * * *"
-    - cron: "13 21 * * *"
+    - cron: "30 12 * * *"
+    - cron: "18 14 * * *"
+    - cron: "44 17 * * *"
+    - cron: "14 21 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -20,6 +20,13 @@ on:
         description: "Dry run: write to a temporary directory and commit nothing"
         type: boolean
         default: true
+      # declared so the backup trigger's dispatch is accepted; shown in the run's inputs
+      source:
+        description: "Who dispatched it: cf-cron for the backup trigger (ops/dispatch-worker/); empty by hand"
+        required: false
+      slot:
+        description: "Backup trigger only: its scheduled time, UTC"
+        required: false
 
 concurrency:
   group: pipeline  # shared with forecast.yml
@@ -46,6 +53,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # the tip of main, not the commit that triggered the run: a run that
+          # waited in the pipeline queue must see what the run before it pushed
+          ref: main
           fetch-depth: 0
 
       - uses: astral-sh/setup-uv@v10.4.1

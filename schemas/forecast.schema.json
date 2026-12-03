@@ -3,8 +3,8 @@
   "title": "Forecast file (SPEC.md 10.1)",
   "type": "object",
   "required": ["schema_version", "model_id", "target_date", "issued_at_utc", "gate_closure_utc",
-               "on_time", "status", "code_commit", "github_run_url", "config_sha256", "inputs",
-               "unit", "zones", "notes"],
+               "on_time", "status", "code_commit", "github_run_url", "trigger", "config_sha256",
+               "inputs", "unit", "zones", "notes"],
   "properties": {
     "schema_version": {"const": 1},
     "model_id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
@@ -15,6 +15,18 @@
     "status": {"enum": ["ok", "failed", "skipped_no_key", "skipped_budget", "missing_source"]},
     "code_commit": {"type": ["string", "null"]},
     "github_run_url": {"type": ["string", "null"]},
+    "trigger": {
+      "description": "What started the run: GitHub event and actor; source cf-cron and the scheduled slot for the backup trigger, or the cron line for GitHub's schedule. All null for local runs.",
+      "type": "object",
+      "required": ["event", "actor", "source", "slot"],
+      "additionalProperties": false,
+      "properties": {
+        "event": {"type": ["string", "null"]},
+        "actor": {"type": ["string", "null"]},
+        "source": {"type": ["string", "null"]},
+        "slot": {"type": ["string", "null"]}
+      }
+    },
     "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "inputs": {"type": "object"},
     "unit": {"const": "EUR/MWh"},

@@ -28,7 +28,7 @@ class FixedModel:
 
 
 def test_seed_issue_time_is_the_first_live_attempt() -> None:
-    assert cqr_seed.seed_issue_time(date(2027, 1, 10)) == datetime(2027, 1, 9, 6, 41, tzinfo=UTC)
+    assert cqr_seed.seed_issue_time(date(2027, 1, 10)) == datetime(2027, 1, 9, 6, 42, tzinfo=UTC)
 
 
 def test_generate_writes_labelled_seeds_for_56_days(data_root, monkeypatch) -> None:
@@ -39,7 +39,7 @@ def test_generate_writes_labelled_seeds_for_56_days(data_root, monkeypatch) -> N
     assert len(paths) == 56 * 2
     first = json.loads((data_root / cqr_seed.SEED_DIR / "2026-10-08" / "gbm_v1.json").read_text())
     assert first["never_scored"] is True and first["purpose"].startswith("cqr_seed")
-    assert first["issued_at_utc"] == "2026-10-07T06:41:00Z"
+    assert first["issued_at_utc"] == "2026-10-07T06:42:00Z"
     autumn = json.loads((data_root / cqr_seed.SEED_DIR / "2026-10-25" / "gbm_v1.json").read_text())
     assert len(autumn["zones"]["SE3"]) == 25  # local hours, DST included
     assert not (data_root / cqr_seed.SEED_DIR / str(LAUNCH)).exists()  # nothing from launch on

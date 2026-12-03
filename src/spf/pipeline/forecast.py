@@ -8,6 +8,13 @@
 5. Run every model that has no file for T yet, each in isolation (hard rule 10).
 6. Write the forecast files, the input snapshot and the ledger rows.
 
+First write wins: a model that has a file for T is never run again for T, so
+no later run can replace a forecast. A model that is not ``ok`` (failed,
+missing input, skipped) gets its file only on the last attempt, from
+``schedule.final_attempt_from_utc`` on D (settings.yaml); an earlier attempt
+logs it in the run log and leaves it for the next attempt to retry. Retrying
+cannot pick a better forecast, because an ``ok`` forecast is never rerun.
+
 Late forecasts (after gate closure) are still written, flagged ``on_time:
 false``. Committing and pushing is the workflow's job, not this module's.
 With ``dry_run`` all outputs go to a temporary directory.
@@ -20,7 +27,7 @@ import logging
 import os
 import subprocess
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -50,7 +57,9 @@ class ForecastRun:
     on_time: bool
     dry_run: bool
     out_root: Path
+    final_attempt: bool = True
     statuses: dict[str, str] = field(default_factory=dict)
+    deferred: list[str] = field(default_factory=list)  # not ok, left for a later attempt
     notes: list[str] = field(default_factory=list)
 
     @property
@@ -59,19 +68,21 @@ class ForecastRun:
 
 
 def provenance() -> dict[str, str | None]:
-    """The code commit and Actions run that produced a file."""
-    commit = os.environ.get("GITHUB_SHA")
-    if commit is None:
-        try:
-            commit = subprocess.run(
-                ["git", "rev-parse", "HEAD"],
-                capture_output=True,
-                text=True,
-                check=True,
-                cwd=REPO_ROOT,
-            ).stdout.strip()
-        except (OSError, subprocess.CalledProcessError):
-            commit = None
+    """The code commit and Actions run that produced a file.
+
+    The commit is the one checked out (the workflows check out the tip of
+    ``main``, which can be newer than the commit that triggered the run).
+    """
+    try:
+        commit: str | None = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=REPO_ROOT,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = os.environ.get("GITHUB_SHA")
     run_url = None
     if os.environ.get("GITHUB_RUN_ID"):
         run_url = (
@@ -79,6 +90,32 @@ def provenance() -> dict[str, str | None]:
             f"{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
         )
     return {"code_commit": commit, "github_run_url": run_url}
+
+
+def trigger() -> dict[str, str | None]:
+    """What started this run, from the GitHub Actions environment (all None locally).
+
+    ``source`` and ``slot`` come from the workflow: ``cf-cron`` and the
+    scheduled time for the backup trigger's dispatches (ops/dispatch-worker/),
+    or the cron line for GitHub's own schedule. Validity never depends on
+    them: an official forecast is the first on-time one per model and day.
+    """
+
+    def env(name: str) -> str | None:
+        return os.environ.get(name) or None
+
+    return {
+        "event": env("GITHUB_EVENT_NAME"),
+        "actor": env("GITHUB_ACTOR"),
+        "source": env("SPF_TRIGGER_SOURCE"),
+        "slot": env("SPF_TRIGGER_SLOT"),
+    }
+
+
+def final_attempt_utc(target_day: date) -> datetime:
+    """From this time on D = T - 1, a run is the last attempt before gate closure."""
+    hour, minute = map(int, settings()["schedule"]["final_attempt_from_utc"].split(":"))
+    return datetime.combine(target_day - timedelta(days=1), time(hour, minute), UTC)
 
 
 # --- Ingest -----------------------------------------------------------------
@@ -178,6 +215,7 @@ def forecast_document(
         "on_time": run.on_time,
         "status": status,
         **provenance(),
+        "trigger": trigger(),
         "config_sha256": entry.config_sha256,
         "inputs": inputs,
         "unit": "EUR/MWh",
@@ -187,6 +225,26 @@ def forecast_document(
     if error is not None:
         document["error"] = error
     return document
+
+
+def read_forecast(path: Path) -> dict[str, ZoneForecast] | None:
+    """A written forecast file back as canonical-hour forecasts; None unless ``ok``."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if document["status"] != "ok":
+        return None
+    day = date.fromisoformat(document["target_date"])
+
+    def canonical(hours: list[dict[str, Any]], name: str) -> tuple[float, ...]:
+        return tuple(timeutil.to_canonical(day, [hour[name] for hour in hours]))
+
+    return {
+        zone: ZoneForecast(
+            p50=canonical(hours, "p50"),
+            p10=canonical(hours, "p10") if hours[0]["p10"] is not None else None,
+            p90=canonical(hours, "p90") if hours[0]["p90"] is not None else None,
+        )
+        for zone, hours in document["zones"].items()
+    }
 
 
 def _write_json(path: Path, document: dict[str, Any]) -> None:
@@ -270,13 +328,11 @@ def run_forecast(
         on_time=timeutil.is_on_time(issue_time, target),
         dry_run=dry_run,
         out_root=out_root or root,
+        final_attempt=now >= final_attempt_utc(target),
     )
     forecast_dir = run.out_root / settings()["paths"]["forecasts"] / target.isoformat()
-    entries = [
-        e
-        for e in _entries_to_run(target, dry_run, only)
-        if not (forecast_dir / f"{e.model_id}.json").exists()
-    ]
+    written = {path.stem for path in forecast_dir.glob("*.json")}
+    entries = [e for e in _entries_to_run(target, dry_run, only) if e.model_id not in written]
     if not entries:
         run.notes.append("every model already has a forecast file")
         return run
@@ -313,7 +369,8 @@ def run_forecast(
         "input_snapshot_sha256": ledger.file_sha256(snapshot),
     }
 
-    results: dict[str, dict[str, ZoneForecast] | None] = {}
+    # forecasts an earlier attempt wrote for T (the ensemble's members, if any)
+    results = {model_id: read_forecast(forecast_dir / f"{model_id}.json") for model_id in written}
     for entry in entries:
         outcome = run_model(entry, data, results, root, run.dry_run)
         status, forecast, notes = outcome.status, outcome.forecast, None
@@ -323,6 +380,14 @@ def run_forecast(
                 notes = outcome.model.call_log["rationale"]
         results[entry.model_id] = forecast
         run.statuses[entry.model_id] = status
+        if status != "ok" and not run.final_attempt:
+            run.deferred.append(entry.model_id)
+            run.notes.append(
+                f"{entry.model_id}: {status}, not written; a later attempt retries it"
+                + (f" ({outcome.error})" if outcome.error else "")
+            )
+            log.warning("%s: %s, left for a later attempt", entry.model_id, status)
+            continue
         path = forecast_dir / f"{entry.model_id}.json"
         _write_json(
             path, forecast_document(entry, run, status, forecast, inputs, outcome.error, notes)
@@ -360,9 +425,12 @@ def _append_run_log(run: ForecastRun) -> None:
         "issued_at_utc": f"{run.issue_time:%Y-%m-%dT%H:%M:%SZ}",
         "on_time": run.on_time,
         "dry_run": run.dry_run,
+        "final_attempt": run.final_attempt,
         "statuses": run.statuses,
+        "deferred": run.deferred,
         "notes": run.notes,
         **provenance(),
+        "trigger": trigger(),
     }
     with (directory / f"{datetime.now(UTC):%Y-%m}.jsonl").open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(line, ensure_ascii=False) + "\n")

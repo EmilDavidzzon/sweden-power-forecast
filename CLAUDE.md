@@ -34,6 +34,8 @@ If a request conflicts with these rules, stop and say so.
 - `CLAUDE_MAX_MONTHLY_USD` is a repository variable (15); the code default is 10 for forks. It counts every real Claude API call, live or dry run, from the spend ledger `logs/claude_spend.jsonl` (each line flagged `dry_run`); dry runs on GitHub commit only that file (decided 2026-12-02).
 - elprisetjustnu.se is the only source of truth and of model inputs, and the committed price history (backfilled from 2024-01-01). ENTSO-E day-ahead prices are not on ENTSO-E's open-data list (checked 2026-12-02, list of 18 Oct 2023), so ENTSO-E is a cross-check only: `data/raw/entsoe/` is gitignored and never committed, and no ENTSO-E price is ever written to a committed file (decided 2026-12-02, replacing the earlier ENTSO-E backfill).
 - ENTSO-E URLs carry the security token: the `httpx`/`httpcore` loggers stay at WARNING, stored URLs are rebuilt without the token, and `EntsoeError` messages never include it.
+- An official forecast is the first on-time forecast per model and T, whatever triggered the run (GitHub cron, the backup Worker, by hand); validity never depends on the trigger. First write wins: a model with a file for T is never rerun. Non-`ok` files are written only by the last attempt (`schedule.final_attempt_from_utc`, 08:45 UTC); earlier attempts log them in `logs/runs/` and leave them to be retried. Every forecast file records `trigger` (event, actor, source, slot) (decided 2026-12-03).
+- GitHub's scheduler fired no run in the repository's first day (STOP 2), so the Cloudflare Worker is the primary scheduler and GitHub cron the second; forecast and score check out the tip of `main` so a queued run sees the previous run's push (decided 2026-12-03).
 - ENTSO-E A44 uses curve type A03: omitted points repeat the previous price and must be filled forward (`spf.sources.entsoe.parse_day_ahead`).
 
 ## Layout
@@ -84,7 +86,8 @@ owner's go-ahead: every call costs money.
 Workflows: `forecast.yml` and `score.yml` run on schedule only when the repository
 variable `SPF_LIVE` is `true`; manual runs default to dry runs. `site.yml` deploys
 the dashboard; `keepalive.yml` re-enables schedules; `ci.yml` runs lint, tests and
-`spf verify`. `probe.yml` is a temporary measurement (remove after STOP 2).
+`spf verify`. The backup trigger `ops/dispatch-worker/` dispatches forecast and score
+on its own cron, with inputs `source: cf-cron` and `slot`.
 
 ```text
 Point-in-time rules (available_at_utc):

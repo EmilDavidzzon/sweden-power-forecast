@@ -17,10 +17,13 @@ Notation: forecasts are issued on day D (Stockholm time) for delivery day T = D 
 
 ## 2. When forecasts are made
 
-The morning job runs three times on day D, at 06:41, 07:53 and 08:47 UTC, all before the earliest gate closure (10:00 UTC in summer). It is idempotent: a later attempt only fills in models that have no forecast yet.
+The morning job runs three times on day D, at 06:42, 07:54 and 08:48 UTC, all before the earliest gate closure (10:00 UTC in summer). A backup trigger outside GitHub (a Cloudflare cron calling GitHub's `workflow_dispatch`) starts the same job at 06:50, 07:50 and 08:50 UTC, because GitHub's scheduler did not fire once in the repository's first day (STOP 2).
 
-- **On time or it does not count.** A forecast issued before gate closure is official. A forecast issued later is still stored, flagged `on_time: false`, and never scored.
-- **Missed days stay missing.** Nothing is backfilled. A model that fails, lacks an input, or is skipped gets a forecast file with that status, so every gap is visible.
+- **The official forecast is the first on-time forecast per model and day, whatever triggered the run** (GitHub's schedule, the backup trigger or a run started by hand). Two rules protect the record. On time: issued strictly before gate closure for T; the issue time is taken on GitHub's runner when the forecast is made, and every forecast file links its Actions run, whose timestamps GitHub keeps. First write wins: once a model has a forecast file for T, no later run can replace it; the job never runs that model again for T, and every push is checked to only add files under `forecasts/`. So nobody can rerun to pick a better forecast.
+- **Retries.** A model that fails or lacks an input on an early attempt gets no file; the run log (`logs/runs/`) records it and the next attempt retries it. Only the last attempt before gate closure (a run starting at or after 08:45 UTC) writes a file with the failure status. Retrying cannot pick a better forecast, because a model with an `ok` forecast is never rerun.
+- **Every file says what started its run:** the GitHub event and actor, plus `source: cf-cron` and the scheduled slot for the backup trigger, or the cron line for GitHub's own schedule.
+- **On time or it does not count.** A forecast issued after gate closure is still stored, flagged `on_time: false`, and never scored.
+- **Missed days stay missing.** Nothing is backfilled. A model that is still failing, lacking an input or skipped at the last attempt gets a forecast file with that status, so every gap is visible.
 - **Failure isolation.** Each model runs on its own. One model or one source failing never stops the others.
 
 ## 3. Information set: only what was public at issue time

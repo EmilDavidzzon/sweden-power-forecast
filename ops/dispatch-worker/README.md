@@ -1,21 +1,20 @@
-# Backup trigger (prepared, not deployed)
+# Backup trigger (prepared; Emil deploys it before launch)
 
-A Cloudflare Worker that starts `forecast.yml` and `score.yml` through GitHub's `workflow_dispatch` API on its own cron schedule, in case GitHub's scheduler does not fire. Whether to deploy it is decided at STOP 2, from the probe data.
+A Cloudflare Worker that starts `forecast.yml` and `score.yml` through GitHub's `workflow_dispatch` API on its own cron schedule. GitHub's scheduler fired no run at all in the repository's first day (0 of 36 probe slots on 2026-12-03), so at STOP 2 this became the primary scheduler, with GitHub's own cron kept as a second, independent trigger.
 
 ## What it does
 
-| Cron (UTC) | Workflow | Runs after GitHub's own attempts at |
+| Cron (UTC) | Workflow | GitHub's own attempts |
 |---|---|---|
-| `50 6,7,8 * * *` (06:50, 07:50, 08:50) | `forecast.yml` | 06:41, 07:53, 08:47 |
-| `35 12,14,17,21 * * *` (12:35, 14:35, 17:35, 21:35) | `score.yml` | 12:29, 14:17, 17:43, 21:13 |
+| `50 6,7,8 * * *` (06:50, 07:50, 08:50) | `forecast.yml` | 06:42, 07:54, 08:48 |
+| `35 12,14,17,21 * * *` (12:35, 14:35, 17:35, 21:35) | `score.yml` | 12:30, 14:18, 17:44, 21:14 |
 
-Every forecast dispatch is before the earliest gate closure (10:00 UTC in summer). Each call is `POST /repos/EmilDavidzzon/sweden-power-forecast/actions/workflows/<file>/dispatches` with `{"ref": "main", "inputs": {"dry_run": "false"}}`.
+Every forecast dispatch is before the earliest gate closure (10:00 UTC in summer). Each call is `POST /repos/EmilDavidzzon/sweden-power-forecast/actions/workflows/<file>/dispatches` with `{"ref": "main", "inputs": {"dry_run": "false", "source": "cf-cron", "slot": "<scheduled time, UTC>"}}`. Every forecast file records what started its run (`trigger`: event, actor, source, slot).
 
-- **Harmless twice.** Both jobs are idempotent: if GitHub's scheduler already ran, the dispatched run finds nothing to do and commits nothing. The `pipeline` concurrency group keeps the two from pushing at once.
+- **Harmless twice.** First write wins: a model that already has a forecast for the day is never run again, so if GitHub's scheduler already ran, the dispatched run finds nothing to do and commits nothing. The `pipeline` concurrency group runs the two one after the other, and each checks out the tip of `main`, so the second sees what the first pushed.
+- **Validity does not depend on the trigger.** The official forecast is the first on-time one per model and day, whether GitHub's schedule, this Worker or a person started the run.
 - **Off until launch.** The workflows run a live job only while the repository variable `SPF_LIVE` is `true`, whatever started them. Before launch, or after `SPF_LIVE` is set to `false`, a dispatched run is skipped.
 - **Small.** Two cron triggers (the free plan allows five per account), seven calls a day, a few milliseconds of CPU each. Logs and traces are on; each dispatch logs one JSON line with the workflow and the HTTP status, never the token. A failed dispatch fails the invocation, which shows in the Worker's Cron Events.
-
-One thing to decide before deploying: a forecast started by this Worker is a `workflow_dispatch` run, not a `schedule` run. If it ever produces the first forecasts, say whether that day counts as the first official delivery day (LAUNCH.md step 3 assumes the scheduled run).
 
 ## Free-plan check
 
@@ -74,7 +73,7 @@ One thing to decide before deploying: a forecast started by this Worker is a `wo
   gh run list --workflow score.yml --event workflow_dispatch --limit 3
   ```
 
-  Before launch the run shows as skipped: the dispatch worked, and the `SPF_LIVE` gate stopped the live job, as intended. The Worker's Logs tab shows `{"message":"dispatch", ..., "status":204}` (or `200`). A `401` means the token is wrong or missing, `403` that it lacks Actions write, `404` that it is not scoped to this repository.
+  Before launch the run shows as skipped: the dispatch worked, and the `SPF_LIVE` gate stopped the live job, as intended. The Worker's Logs tab shows `{"message":"dispatch","workflow":"score.yml","slot":"...","status":204}` (or `200`). A `401` means the token is wrong or missing, `403` that it lacks Actions write, `404` that it is not scoped to this repository.
 
 ## Switching it off
 

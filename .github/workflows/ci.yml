@@ -6,7 +6,7 @@ on:
   # Pushes made by the pipeline (GITHUB_TOKEN) do not trigger CI, so also run daily.
   # The pipeline jobs run `spf verify` themselves before every push.
   schedule:
-    - cron: "37 5 * * *"
+    - cron: "38 5 * * *"
   workflow_dispatch:
 
 permissions:
