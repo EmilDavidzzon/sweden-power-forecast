@@ -91,6 +91,7 @@ def latest_data(root: Path) -> dict[str, Any] | None:
             "status": document["status"],
             "on_time": document["on_time"],
             "issued_at_utc": document["issued_at_utc"],
+            "calibration": document.get("calibration"),  # conformal GBM intervals
             "zones": {
                 zone: {key: [h[key] for h in hours] for key in ("p10", "p50", "p90")}
                 for zone, hours in document["zones"].items()

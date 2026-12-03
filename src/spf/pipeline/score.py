@@ -6,12 +6,19 @@ validate it, score every forecast file and write ``scores/daily/{T}.json``.
 Then rebuild ``scores/summary.json`` (since launch, last 30 days, per month,
 Diebold-Mariano tests from 30 common days) and, when a month has ended, its
 report. Only on-time forecasts of models effective for that day count.
+
+On time is checked twice: the forecast file's issue time (the runner's clock)
+and GitHub's own record. The job that wrote the forecast must have completed
+before gate closure by the Actions API's ``completed_at``
+(``spf.sources.github_actions``), a server timestamp later than the push. If
+GitHub cannot be asked, the day waits for the next score run.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import subprocess
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -28,7 +35,7 @@ from spf.data.validate import CROSS_CHECK_TOLERANCE
 from spf.eval import dm_test, metrics, reports
 from spf.models import registry
 from spf.pipeline.forecast import provenance
-from spf.sources import elpris, entsoe
+from spf.sources import elpris, entsoe, github_actions
 from spf.sources.http import HttpGetter
 
 log = logging.getLogger(__name__)
@@ -118,14 +125,29 @@ def score_forecast(
     truth: dict[str, dict[str, Any]],
     previous: dict[str, dict[str, Any]] | None,
     effective: bool,
+    job_completed_at: datetime | None = None,
+    require_job_time: bool = True,
 ) -> dict[str, Any]:
-    """Score one forecast file against the truth; official only if on time, ok and effective."""
+    """Score one forecast file against the truth.
+
+    Official only if ``ok``, on time by its issue time and by GitHub's record
+    (its forecast job completed before gate closure), and effective. Dry runs
+    pass ``require_job_time=False``: local runs have no Actions run.
+    """
     status, on_time = document["status"], document["on_time"]
+    gate_closure = timeutil.gate_closure_utc(date.fromisoformat(document["target_date"]))
     reason = None
     if status != "ok":
         reason = f"status {status}"
     elif not on_time:
         reason = "late (issued after gate closure)"
+    elif job_completed_at is None and require_job_time:
+        reason = "no GitHub Actions run to confirm the time"
+    elif job_completed_at is not None and job_completed_at >= gate_closure:
+        reason = (
+            f"late by GitHub's record (forecast job completed "
+            f"{job_completed_at:%Y-%m-%dT%H:%M:%SZ}, after gate closure)"
+        )
     elif not effective:
         reason = "model not effective for this day"
     zones_out = {}
@@ -145,10 +167,35 @@ def score_forecast(
     return {
         "status": status,
         "on_time": on_time,
+        "job_completed_at_utc": (
+            None if job_completed_at is None else f"{job_completed_at:%Y-%m-%dT%H:%M:%SZ}"
+        ),
         "scored": reason is None,
         "reason": reason,
         "zones": zones_out,
     }
+
+
+def job_times(
+    documents: list[dict[str, Any]], runner: github_actions.Runner
+) -> dict[str, datetime]:
+    """GitHub's completion time of the forecast job behind each on-time ``ok`` forecast.
+
+    Raises if GitHub cannot be asked or a job has not completed; the day then waits.
+    """
+    by_run: dict[str, datetime] = {}
+    times = {}
+    for document in documents:
+        url = document["github_run_url"]
+        if document["status"] != "ok" or not document["on_time"] or url is None:
+            continue
+        if url not in by_run:
+            completed = github_actions.forecast_job_completed_at(url, runner)
+            if completed is None:
+                raise ValueError(f"the forecast job of {url} has not completed")
+            by_run[url] = completed
+        times[document["model_id"]] = by_run[url]
+    return times
 
 
 def _forecast_days(forecasts_dir: Path, scores_dir: Path, first: date, last: date) -> list[date]:
@@ -170,8 +217,12 @@ def run_score(
     dry_run: bool = False,
     root: Path = REPO_ROOT,
     out_root: Path | None = None,
+    gh: github_actions.Runner = github_actions.gh,
 ) -> ScoreRun:
-    """Score every delivery day of the last week that has forecasts but no score."""
+    """Score every delivery day of the last week that has forecasts but no score.
+
+    ``gh`` runs the GitHub command line tool (a fake in tests).
+    """
     run = ScoreRun(out_root=out_root or root)
     forecasts_dir, scores_dir = _dirs(run.out_root)
     today = timeutil.local_date(now)
@@ -194,15 +245,31 @@ def run_score(
             if truth is None:
                 run.waiting.append(day)
                 continue
+            documents = [
+                json.loads(path.read_text(encoding="utf-8"))
+                for path in sorted((forecasts_dir / day.isoformat()).glob("*.json"))
+            ]
+            try:
+                completed = job_times(documents, gh)
+            except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as exc:
+                run.waiting.append(day)
+                run.notes.append(f"{day}: GitHub job times unavailable, retried later ({exc})")
+                continue
             previous = _truth(tables, day - timedelta(days=1))
             models = {}
-            for path in sorted((forecasts_dir / day.isoformat()).glob("*.json")):
-                document = json.loads(path.read_text(encoding="utf-8"))
+            for document in documents:
                 entry = entries.get(document["model_id"])
                 effective = entry is not None and (
                     entry.is_live(day) or (dry_run and entry.status == "active")
                 )
-                models[document["model_id"]] = score_forecast(document, truth, previous, effective)
+                models[document["model_id"]] = score_forecast(
+                    document,
+                    truth,
+                    previous,
+                    effective,
+                    completed.get(document["model_id"]),
+                    require_job_time=not dry_run,
+                )
             score = {
                 "schema_version": 1,
                 "target_date": day.isoformat(),

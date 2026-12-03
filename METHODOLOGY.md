@@ -2,7 +2,7 @@
 
 How the experiment works, in plain language. The full design is in [SPEC.md](SPEC.md); the hypotheses and the analysis plan are in [PREREGISTRATION.md](PREREGISTRATION.md). Where this document and the code differ, the code is what ran, and the difference is a bug to report.
 
-<!-- DRAFT (build step 13). TODO STOP3: fill in the conformal calibration decision and link the backtest report. TODO STOP4: check against the final PREREGISTRATION.md. -->
+<!-- DRAFT (build step 13). TODO STOP4: check against the final PREREGISTRATION.md. -->
 
 ## 1. What is forecast
 
@@ -19,7 +19,7 @@ Notation: forecasts are issued on day D (Stockholm time) for delivery day T = D 
 
 The morning job runs three times on day D, at 06:42, 07:54 and 08:48 UTC, all before the earliest gate closure (10:00 UTC in summer). A backup trigger outside GitHub (a Cloudflare cron calling GitHub's `workflow_dispatch`) starts the same job at 06:50, 07:50 and 08:50 UTC, because GitHub's scheduler did not fire once in the repository's first day (STOP 2).
 
-- **The official forecast is the first on-time forecast per model and day, whatever triggered the run** (GitHub's schedule, the backup trigger or a run started by hand). Two rules protect the record. On time: issued strictly before gate closure for T; the issue time is taken on GitHub's runner when the forecast is made, and every forecast file links its Actions run, whose timestamps GitHub keeps. First write wins: once a model has a forecast file for T, no later run can replace it; the job never runs that model again for T, and every push is checked to only add files under `forecasts/`. So nobody can rerun to pick a better forecast.
+- **The official forecast is the first on-time forecast per model and day, whatever triggered the run** (GitHub's schedule, the backup trigger or a run started by hand). Two rules protect the record. On time: issued strictly before gate closure for T, checked twice. The issue time is taken on GitHub's runner when the forecast is made, and the score job asks the GitHub Actions API when the job that wrote the forecast completed (`completed_at`, a server timestamp); the forecast counts only if that is also before gate closure. Because the job completes after its push, this check is conservative. Every forecast file links its Actions run attempt. First write wins: once a model has a forecast file for T, no later run can replace it; the job never runs that model again for T, and every push is checked to only add files under `forecasts/`. So nobody can rerun to pick a better forecast.
 - **Retries.** A model that fails or lacks an input on an early attempt gets no file; the run log (`logs/runs/`) records it and the next attempt retries it. Only the last attempt before gate closure (a run starting at or after 08:45 UTC) writes a file with the failure status. Retrying cannot pick a better forecast, because a model with an `ok` forecast is never rerun.
 - **Every file says what started its run:** the GitHub event and actor, plus `source: cf-cron` and the scheduled slot for the backup trigger, or the cron line for GitHub's own schedule.
 - **On time or it does not count.** A forecast issued after gate closure is still stored, flagged `on_time: false`, and never scored.
@@ -66,7 +66,7 @@ Each model has a model card in `models/<id>/README.md`, and its recipe (code pat
 
 ## 6. Scoring
 
-Every afternoon the truth for each forecast day is fetched, validated and compared with every forecast file. A forecast is scored officially only if it was issued on time, has status `ok`, and its model was effective for that day (a new version counts from its `effective_from` date).
+Every afternoon the truth for each forecast day is fetched, validated and compared with every forecast file. A forecast is scored officially only if it was issued on time, its forecast job completed before gate closure by GitHub's record (section 2), it has status `ok`, and its model was effective for that day (a new version counts from its `effective_from` date). If GitHub cannot be asked, the day waits for the next score run. The dashboard shows direction as n/a for the two naive models: they copy earlier prices, so the sign of their predicted change follows from the rule.
 
 Per model, zone and delivery day, over the day's local hours:
 
@@ -106,7 +106,9 @@ Before launch, the pipeline is replayed on history to find bugs, not to claim pe
 - **Method.** Walk-forward from 2025-07-01 to the day before launch. For each target day, features are built at a simulated issue time of 08:00 UTC on the day before, with the point-in-time assertions on, and every model is rebuilt from its registry entry and refit through the same function the live job uses. Refit is daily, as live; days are spread over worker processes, which gives identical results.
 - **Shift test.** The last 13 weeks are run again with every weather input, training rows included, taken from the forecast that was public one day earlier. Accuracy should drop a little. A large drop would mean the backtest depends on weather timing that live runs might not get.
 - **Alarm.** If the backtest looks better than the Nord Pool results in Lago et al. (2021), that is treated as a possible leak to investigate before launch.
-- **Diagnostics before the recipes freeze.** Each LEAR calibration window on its own (inputs kept by the lasso, and its MAE next to the combined forecast); GBM interval coverage and width per zone and month; and conformalized quantile regression (Romano et al. 2019) for the GBM intervals as an option, with two ways to start it at launch. <!-- TODO STOP3: the decision on conformal calibration, and a link to backtest/report.md. -->
+- **Diagnostics before the recipes freeze.** Each LEAR calibration window on its own (inputs kept by the lasso, and its MAE next to the combined forecast); GBM interval coverage and width per zone and month; and conformalized quantile regression (Romano et al. 2019) for the GBM intervals, with two ways to start it at launch. The results are in [backtest/report.md](backtest/report.md); the decisions taken at STOP 3 (2026-12-03) are below.
+- **Conformal intervals (option A).** Both GBMs calibrate their P10-P90 interval with CQR from launch, using only their own on-time live forecasts over the trailing 56 days; P50 is unchanged. Nothing is adjusted until 28 such days exist, so roughly the first 28 delivery days are a warm-up with the models' own intervals, marked on the dashboard and reported separately. Option B, seeding the window with 56 regenerated pre-launch days, was not adopted because it would feed backtest output into live forecasts. Each calibrated file keeps the raw interval and records the days used and the adjustment, so every interval can be recomputed. `claude_v1`'s intervals are its own output and are never calibrated. LEAR is unchanged: its 56- and 84-day windows keep very few inputs (as in the reference implementation), but the combination still beats them.
+- **Deviation: daily refit.** SPEC.md asks for a weekly refit if the backtest takes longer than about 60 minutes. It took 112 minutes (94 for the main run, 18 for the shift test); the daily refit was kept because it is exactly the live code path. The main run started at commit `4805a18` and its output was written at `7d6be4a`; between the two only the live retry and trigger logic changed (`git diff 4805a18 7d6be4a -- src/spf/models src/spf/data src/spf/pipeline/backtest.py` is empty).
 
 ## 10. Known limitations
 

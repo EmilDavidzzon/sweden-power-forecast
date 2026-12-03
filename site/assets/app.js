@@ -235,6 +235,14 @@
       bands.push({ series: [1, 2], fill: color + "1f" });
       legend.push({ key: "band", label: "GBM 80% interval", color, band: true });
     }
+    const calibration = gbm && gbm.calibration;
+    const warming = calibration && calibration.zones[zone] && calibration.zones[zone].q == null;
+    const note = $("#calibration-note");
+    note.hidden = !warming;
+    if (warming) {
+      const day = Math.min(calibration.zones[zone].days + 1, calibration.min_days);
+      note.textContent = `Interval calibration warming up, day ${day} of ${calibration.min_days}: until it ends, the GBM band is the model's own uncalibrated interval.`;
+    }
     const forecasts = data.registry.filter((m) => latest.models[m.id] && latest.models[m.id].status === "ok" && latest.models[m.id].zones[zone]);
     for (const m of forecasts) {
       series.push(lineSeries(m, { show: !state.hidden.has(m.id) }));
@@ -295,6 +303,7 @@
     { key: "mae", label: "MAE", digits: 2 },
     { key: "rmae", label: "rMAE", digits: 2 },
     { key: "coverage", label: "80% coverage", percent: true },
+    { key: "direction_correct", label: "Direction", percent: true },
     { key: "cheapest_window_regret", label: "Cheapest-3h regret", digits: 2 },
     { key: "n", label: "n days", digits: 0 },
   ];
@@ -316,9 +325,15 @@
       table.querySelector("tbody").replaceChildren(el("tr", {}, el("td", { text: "No scored days yet. Scores appear the afternoon after the first forecasts." })));
       return;
     }
+    // the naive models copy earlier prices: their direction is set by the rule (footnote)
+    const value = (r, k) => (k === "direction_correct" && model(r.model_id).family === "naive" ? null : r[k]);
     const rows = board[state.period].filter((r) => r.zone === state.boardZone);
     const { key, dir } = state.sort;
-    rows.sort((a, b) => ((a[key] ?? Infinity) - (b[key] ?? Infinity)) * dir);
+    rows.sort((a, b) => {
+      const x = value(a, key), y = value(b, key);
+      if (x == null || y == null) return (x == null) - (y == null);  // n/a and blanks last
+      return (x - y) * dir;
+    });
     const head = el("tr", {}, el("th", { scope: "col", text: "Model" }), ...BOARD_COLUMNS.map((c) => {
       const th = el("th", { scope: "col", class: "num" }, el("button", {
         type: "button", text: c.label,
@@ -330,7 +345,12 @@
     table.querySelector("thead").replaceChildren(head);
     table.querySelector("tbody").replaceChildren(...rows.map((r) => el("tr", {},
       el("td", {}, el("span", { class: "model" }, swatch(model(r.model_id)), model(r.model_id).label)),
-      ...BOARD_COLUMNS.map((c) => el("td", { class: "num", text: c.percent ? (r[c.key] == null ? "-" : `${Math.round(r[c.key] * 100)}%`) : fmt(r[c.key], c.digits) })))));
+      ...BOARD_COLUMNS.map((c) => {
+        const v = value(r, c.key);
+        const text = c.key === "direction_correct" && model(r.model_id).family === "naive" ? "n/a"
+          : c.percent ? (v == null ? "-" : `${Math.round(v * 100)}%`) : fmt(v, c.digits);
+        return el("td", { class: "num", text });
+      }))));
   }
 
   // ---------- 4. error over time ----------

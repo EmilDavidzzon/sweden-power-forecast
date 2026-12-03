@@ -1,4 +1,4 @@
-"""Conformalized quantile regression (CQR) for the GBM intervals. Prepared, NOT enabled.
+"""Conformalized quantile regression (CQR) for the GBM intervals.
 
 Romano, Patterson and Candès (2019). For each zone and target day T:
 
@@ -12,9 +12,13 @@ Romano, Patterson and Candès (2019). For each zone and target day T:
    ``q`` narrows an interval that covered too often; a clamp keeps
    P10 <= P50 <= P90.
 
-With fewer than ``min_days`` days in the window, no adjustment is made. Whether
-this becomes part of ``gbm_v1`` is decided at STOP 3, before launch; a recipe
-cannot change afterwards (hard rule 4).
+With fewer than ``min_days`` days in the window, no adjustment is made.
+
+Adopted at STOP 3 (2026-12-03) for ``gbm_v1`` and ``gbm_adaptive_v1`` with
+option A: the window holds live forecasts only, so the first 28 delivery days
+are a warm-up with the models' own intervals (``spf.pipeline.calibration``).
+The settings are part of each model's frozen config. ``claude_v1``'s
+intervals are its own output and are never calibrated.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -32,6 +37,15 @@ class ConformalSettings:
     window_days: int = 56
     alpha: float = 0.2
     min_days: int = 28
+
+    @classmethod
+    def from_config(cls, config: dict[str, Any]) -> ConformalSettings:
+        """The ``conformal`` section of a model config."""
+        return cls(
+            window_days=int(config["window_days"]),
+            alpha=float(config["alpha"]),
+            min_days=int(config["min_days"]),
+        )
 
 
 def conformity_scores(p10: np.ndarray, p90: np.ndarray, truth: np.ndarray) -> np.ndarray:
@@ -46,6 +60,22 @@ def adjustment(scores: np.ndarray, alpha: float) -> float:
     return float(ordered[min(k, len(ordered)) - 1])  # k > n only for tiny windows: use the max
 
 
+def window_adjustment(
+    window: pd.DataFrame, settings: ConformalSettings
+) -> tuple[int, float | None]:
+    """Days in a calibration window and its ``q``; ``q`` is None below ``min_days`` days.
+
+    ``window`` has one row per hour with ``target_day``, ``p10``, ``p90`` and
+    the truth ``y``, already limited to the window and to truth public at the
+    issue time.
+    """
+    days = int(window["target_day"].nunique())
+    if days < settings.min_days:
+        return days, None
+    scores = conformity_scores(window["p10"], window["p90"], window["y"])
+    return days, adjustment(scores, settings.alpha)
+
+
 def widen(
     p10: np.ndarray, p50: np.ndarray, p90: np.ndarray, q: float
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -56,7 +86,7 @@ def widen(
 def calibrate(
     forecasts: pd.DataFrame, settings: ConformalSettings = ConformalSettings()
 ) -> pd.DataFrame:
-    """Calibrated intervals for a history of one model's forecasts.
+    """Calibrated intervals for a history of one model's forecasts (the backtest comparison).
 
     ``forecasts`` has one row per (zone, target_day, hour) with ``p10``,
     ``p50``, ``p90``, ``y`` (truth), ``issue_time_utc`` and
@@ -76,12 +106,9 @@ def calibrate(
                 & (rows["y_available_at_utc"] <= issue)  # point-in-time: truth public at issue
                 & rows["y"].notna()
             ]
-            n_days = window["target_day"].nunique()
+            n_days, q = window_adjustment(window, settings)
             group = group.copy()
-            if n_days >= settings.min_days:
-                q = adjustment(
-                    conformity_scores(window["p10"], window["p90"], window["y"]), settings.alpha
-                )
+            if q is not None:
                 group["p10_cal"], group["p90_cal"] = widen(
                     group["p10"], group["p50"], group["p90"], q
                 )
@@ -98,7 +125,7 @@ def calibrate(
 
 
 def first_calibrated_day(launch: date, settings: ConformalSettings = ConformalSettings()) -> date:
-    """Without a seed, the first day with ``min_days`` live forecasts in its window.
+    """Without missed days, the first day with ``min_days`` live forecasts in its window.
 
     The forecast for T is issued on T-1, when T-1's prices are already public,
     so T's window holds every live day from launch to T-1.

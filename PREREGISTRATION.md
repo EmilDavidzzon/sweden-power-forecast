@@ -14,6 +14,7 @@ fill-in allowed later is the first official delivery day, recorded at launch.
 
 Registered: <!-- TODO STOP4: date and commit SHA of the commit that adds the final version of this file -->
 First official delivery day (launch): <!-- TODO launch (build step 14): the first T with official forecasts (see Official forecasts) -->
+Predictions written: before / after seeing the [backtest report](backtest/report.md) <!-- TODO Emil: keep one -->
 
 ## Primary endpoint
 
@@ -25,7 +26,7 @@ SE3 hourly MAE of `gbm_v1` compared with `naive_sd` over the first 180 delivery 
 
 An official forecast is the first on-time forecast per model and delivery day T, whatever triggered the run: GitHub's schedule, the backup trigger (a Cloudflare cron calling GitHub's `workflow_dispatch`) or a person.
 
-- **On time:** issued strictly before gate closure for T (12:00 Europe/Stockholm on T - 1). The issue time is taken on GitHub's runner when the forecast is made; every forecast file links its GitHub Actions run, whose timestamps GitHub keeps.
+- **On time:** issued strictly before gate closure for T (12:00 Europe/Stockholm on T - 1), checked twice: the issue time taken on GitHub's runner when the forecast is made, and GitHub's own record. The score job reads from the GitHub Actions API when the job that wrote the forecast completed (`completed_at`, a server timestamp) and counts the forecast only if that is before gate closure too. The job completes after its push, so this is conservative. Every forecast file links its Actions run attempt.
 - **First write wins:** once a model has a forecast file for T, no later run can replace it. The pipeline never runs that model again for T, and every push is checked to only add files under `forecasts/`. Nobody can rerun to pick a better forecast.
 - **Retries:** a model that fails or lacks an input on an early attempt is retried by the next attempt that morning. Its failure is recorded only if the last attempt before gate closure also fails. A model with an `ok` forecast is never rerun, so retrying cannot pick a better forecast.
 - **Trigger recorded, never decisive:** each forecast file records what started its run (GitHub event and actor; `source: cf-cron` and the scheduled slot for the backup trigger).
@@ -51,6 +52,8 @@ H5. `claude_v1` vs `gbm_v1`, MAE in SE3: ______
 <!-- SPEC: H5  claude_v1 has higher MAE than gbm_v1 in SE3.   <- Emil: keep or flip, your call -->
 
 H6. `gbm_v1` 80% interval coverage in SE3 is between ____% and ____%.
+
+H6 is evaluated on delivery days 29 to 180 only. `gbm_v1`'s interval is conformally calibrated (CQR, decided at STOP 3) from its own live forecasts, with no adjustment until 28 live days exist, so days 1 to 28 are reported separately as "warm-up, uncalibrated" and never blended into the H6 number.
 <!-- SPEC: H6  gbm_v1 80% interval coverage in SE3 is between 75% and 85%. -->
 
 H7. `gbm_adaptive_v1` vs `gbm_v1`: ______

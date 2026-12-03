@@ -47,3 +47,10 @@ params:
   min_child_samples: 60
   colsample_bytree: 0.8
   num_threads: 4
+# Conformal calibration of the P10-P90 interval (CQR, Romano et al. 2019), adopted at STOP 3
+# (option A): q from this model's own on-time live forecasts over the trailing 56 days, with no
+# adjustment until 28 such days exist (the warm-up). P50 is unchanged. See spf.pipeline.calibration.
+conformal:
+  window_days: 56
+  min_days: 28
+  alpha: 0.2

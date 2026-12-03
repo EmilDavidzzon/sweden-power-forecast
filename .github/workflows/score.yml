@@ -44,6 +44,7 @@ jobs:
     permissions:
       contents: write
       issues: write  # the pipeline-health issue
+      actions: read  # GitHub's job times for the server-side on-time check
     outputs:
       pushed: ${{ steps.push.outputs.pushed }}
     env:
@@ -69,6 +70,8 @@ jobs:
 
       - name: Score
         id: score
+        env:
+          GH_TOKEN: ${{ github.token }}  # read by gh for the Actions API; never printed
         run: |
           args=()
           if [ -n "$TARGET_DATE" ]; then

@@ -30,6 +30,20 @@ class Offline:
         return httpx.Response(404, text="offline", request=httpx.Request("GET", url))
 
 
+@pytest.fixture(autouse=True)
+def no_github_actions_run(monkeypatch) -> None:
+    """Tests behave the same on GitHub Actions as locally: no run to link, no trigger."""
+    for name in (
+        "GITHUB_RUN_ID",
+        "GITHUB_RUN_ATTEMPT",
+        "GITHUB_EVENT_NAME",
+        "GITHUB_ACTOR",
+        "SPF_TRIGGER_SOURCE",
+        "SPF_TRIGGER_SLOT",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def data_root(tmp_path) -> Path:
     """A copy of the recorded raw data for end-to-end dry runs."""

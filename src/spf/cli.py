@@ -19,7 +19,7 @@ from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
 from spf.eval import backtest_report, crosscheck, reports
 from spf.models import registry, tuning
-from spf.pipeline import backfill, backtest, cqr_seed, forecast, score
+from spf.pipeline import backfill, backtest, forecast, score
 from spf.site import build as site_build
 from spf.sources import entsoe
 from spf.sources.http import PoliteClient
@@ -207,12 +207,6 @@ def _cmd_stop2(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_cqr_seed(args: argparse.Namespace) -> int:
-    paths = cqr_seed.generate(args.launch)
-    print(f"cqr seed: {len(paths)} files in {cqr_seed.SEED_DIR} (calibration input, never scored)")
-    return 0
-
-
 def _cmd_tune_gbm(args: argparse.Namespace) -> int:
     if args.round != tuning.FINAL_ROUND:
         raise SystemExit(f"only round {tuning.FINAL_ROUND} remains; earlier rounds are recorded")
@@ -324,15 +318,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--report-only", action="store_true", help="rebuild the report from stored output"
     )
     replay.set_defaults(handler=_cmd_backtest)
-
-    seed = commands.add_parser(
-        "cqr-seed",
-        help="prepared, not enabled: regenerate the 56 days before launch as conformal calibration input",
-    )
-    seed.add_argument(
-        "--launch", type=date.fromisoformat, required=True, help="first live delivery day"
-    )
-    seed.set_defaults(handler=_cmd_cqr_seed)
 
     tune = commands.add_parser(
         "tune-gbm", help="one-off GBM hyperparameter search on data up to 2025-06-30"

@@ -5,7 +5,9 @@
 3. Fetch what is missing: prices up to D from elprisetjustnu.se, the ECMWF
    00 UTC run of D (or, as a last resort, the live Forecast API).
 4. Rebuild the processed tables and build point-in-time features.
-5. Run every model that has no file for T yet, each in isolation (hard rule 10).
+5. Run every model that has no file for T yet, each in isolation (hard rule 10),
+   and calibrate the intervals of models with a ``conformal`` config
+   (``spf.pipeline.calibration``).
 6. Write the forecast files, the input snapshot and the ledger rows.
 
 First write wins: a model that has a file for T is never run again for T, so
@@ -38,7 +40,9 @@ from spf.data.store import raw_path, save_raw
 from spf.models import ensemble, registry
 from spf.models.base import MissingInput, Model, ModelInput, ModelSkipped, ZoneForecast
 from spf.models.claude import ClaudeForecaster
+from spf.pipeline import calibration
 from spf.pipeline.backfill import days_between
+from spf.pipeline.calibration import Calibrated
 from spf.sources import elpris, external, openmeteo
 from spf.sources.http import HttpGetter
 
@@ -68,7 +72,7 @@ class ForecastRun:
 
 
 def provenance() -> dict[str, str | None]:
-    """The code commit and Actions run that produced a file.
+    """The code commit and Actions run (and attempt) that produced a file.
 
     The commit is the one checked out (the workflows check out the tip of
     ``main``, which can be newer than the commit that triggered the run).
@@ -89,6 +93,8 @@ def provenance() -> dict[str, str | None]:
             f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
             f"{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
         )
+        if os.environ.get("GITHUB_RUN_ATTEMPT"):  # the score job checks this attempt's job times
+            run_url += f"/attempts/{os.environ['GITHUB_RUN_ATTEMPT']}"
     return {"code_commit": commit, "github_run_url": run_url}
 
 
@@ -183,26 +189,36 @@ def forecast_document(
     inputs: dict[str, Any],
     error: str | None = None,
     notes: str | None = None,
+    calibrated: Calibrated | None = None,
 ) -> dict[str, Any]:
-    """A forecast file in the format of SPEC.md 10.1 (local hours, EUR/MWh)."""
+    """A forecast file in the format of SPEC.md 10.1 (local hours, EUR/MWh).
+
+    For a calibrated model, ``forecast`` is the calibrated forecast and each
+    hour also keeps the model's raw interval (``p10_raw``, ``p90_raw``).
+    """
     hours = timeutil.delivery_hours(run.target_day)
+
+    def local(values: tuple[float, ...] | None) -> list[float] | None:
+        return timeutil.from_canonical(run.target_day, list(values)) if values else None
+
     zones_out: dict[str, list[dict[str, Any]]] = {}
     for zone, zone_forecast in (forecast or {}).items():
         quantiles = {
-            name: timeutil.from_canonical(run.target_day, list(values)) if values else None
-            for name, values in (
-                ("p10", zone_forecast.p10),
-                ("p50", zone_forecast.p50),
-                ("p90", zone_forecast.p90),
-            )
+            "p10": local(zone_forecast.p10),
+            "p50": local(zone_forecast.p50),
+            "p90": local(zone_forecast.p90),
         }
+        if calibrated is not None and calibrated.raw[zone].p10 is not None:
+            quantiles["p10_raw"] = local(calibrated.raw[zone].p10)
+            quantiles["p90_raw"] = local(calibrated.raw[zone].p90)
         zones_out[zone] = [
             {
                 "hour_start_utc": f"{hour.start_utc:%Y-%m-%dT%H:%M:%SZ}",
                 "hour_local": hour.hour_local,
-                "p10": round(quantiles["p10"][i], 3) if quantiles["p10"] else None,
-                "p50": round(quantiles["p50"][i], 3),
-                "p90": round(quantiles["p90"][i], 3) if quantiles["p90"] else None,
+                **{
+                    name: round(values[i], 3) if values else None
+                    for name, values in quantiles.items()
+                },
             }
             for i, hour in enumerate(hours)
         ]
@@ -222,6 +238,8 @@ def forecast_document(
         "zones": zones_out,
         "notes": notes,
     }
+    if calibrated is not None:
+        document["calibration"] = calibrated.record()
     if error is not None:
         document["error"] = error
     return document
@@ -345,7 +363,7 @@ def run_forecast(
     run.notes += ingest(client, root, target)
     if any(e.config()["kind"] == "external" for e in entries):
         run.notes += snapshot_external(client, root, target)
-    processed.rebuild_prices(root)
+    price_tables = processed.rebuild_prices(root)
     processed.rebuild_weather(root)
     prices, weather = features.load_inputs(root)
     target_rows = features.build_rows(target, issue_time, prices, weather)
@@ -373,7 +391,27 @@ def run_forecast(
     results = {model_id: read_forecast(forecast_dir / f"{model_id}.json") for model_id in written}
     for entry in entries:
         outcome = run_model(entry, data, results, root, run.dry_run)
-        status, forecast, notes = outcome.status, outcome.forecast, None
+        status, forecast, error, notes = outcome.status, outcome.forecast, outcome.error, None
+        calibrated = None
+        if status == "ok" and "conformal" in entry.config():
+            try:
+                calibrated = calibration.calibrate(
+                    entry.model_id,
+                    entry.config()["conformal"],
+                    forecast,
+                    target,
+                    issue_time,
+                    price_tables.hourly,
+                    root,
+                )
+                forecast = calibrated.forecast
+            except Exception as exc:  # the recipe includes calibration: no calibration, no forecast
+                log.exception("%s: calibration failed", entry.model_id)
+                status, forecast, error = (
+                    "failed",
+                    None,
+                    f"calibration: {type(exc).__name__}: {exc}",
+                )
         if isinstance(outcome.model, ClaudeForecaster) and outcome.model.call_log:
             _write_claude_log(run, outcome.model.call_log)
             if status == "ok":
@@ -384,13 +422,14 @@ def run_forecast(
             run.deferred.append(entry.model_id)
             run.notes.append(
                 f"{entry.model_id}: {status}, not written; a later attempt retries it"
-                + (f" ({outcome.error})" if outcome.error else "")
+                + (f" ({error})" if error else "")
             )
             log.warning("%s: %s, left for a later attempt", entry.model_id, status)
             continue
         path = forecast_dir / f"{entry.model_id}.json"
         _write_json(
-            path, forecast_document(entry, run, status, forecast, inputs, outcome.error, notes)
+            path,
+            forecast_document(entry, run, status, forecast, inputs, error, notes, calibrated),
         )
         ledger.append(
             run.out_root / settings()["paths"]["ledger"],

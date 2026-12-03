@@ -39,10 +39,11 @@
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["status", "on_time", "scored", "reason", "zones"],
+        "required": ["status", "on_time", "job_completed_at_utc", "scored", "reason", "zones"],
         "properties": {
           "status": {"type": "string"},
           "on_time": {"type": "boolean"},
+          "job_completed_at_utc": {"type": ["string", "null"], "description": "GitHub's completion time of the job that wrote the forecast (on-time ok forecasts with an Actions run only)"},
           "scored": {"type": "boolean"},
           "reason": {"type": ["string", "null"]},
           "zones": {"type": "object"}

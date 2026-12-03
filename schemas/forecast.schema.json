@@ -45,13 +45,40 @@
             "hour_local": {"type": "string", "pattern": "^\\d{2}:00$"},
             "p10": {"type": ["number", "null"]},
             "p50": {"type": "number"},
-            "p90": {"type": ["number", "null"]}
+            "p90": {"type": ["number", "null"]},
+            "p10_raw": {"type": "number", "description": "Calibrated models only: the model's own P10 before conformal calibration"},
+            "p90_raw": {"type": "number", "description": "Calibrated models only: the model's own P90 before conformal calibration"}
           },
           "additionalProperties": false
         }
       }
     },
     "notes": {"type": ["string", "null"]},
+    "calibration": {
+      "description": "Conformal calibration of the P10-P90 interval (spf.pipeline.calibration): per zone, the days in the trailing window and the adjustment q, null while warming up.",
+      "type": "object",
+      "required": ["method", "window_days", "min_days", "alpha", "zones"],
+      "additionalProperties": false,
+      "properties": {
+        "method": {"const": "cqr"},
+        "window_days": {"type": "integer"},
+        "min_days": {"type": "integer"},
+        "alpha": {"type": "number"},
+        "zones": {
+          "type": "object",
+          "propertyNames": {"enum": ["SE1", "SE2", "SE3", "SE4"]},
+          "additionalProperties": {
+            "type": "object",
+            "required": ["days", "q"],
+            "additionalProperties": false,
+            "properties": {
+              "days": {"type": "integer", "minimum": 0},
+              "q": {"type": ["number", "null"]}
+            }
+          }
+        }
+      }
+    },
     "error": {"type": "string"}
   },
   "additionalProperties": false

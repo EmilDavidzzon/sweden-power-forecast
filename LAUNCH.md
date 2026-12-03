@@ -81,17 +81,6 @@ Expect a green run. Neither commits anything (only a Claude call would add a lin
 
 Do this after the day's prices are out (after about 12:00 UTC) and before 06:42 UTC on D0.
 
-**1a. Only if STOP 3 chose the conformal seed (option B):** fetch the latest data and regenerate the 56 calibration days before T0.
-
-```bash
-uv run spf backfill --start <T0 - 60 days> --end <E>
-uv run spf rebuild
-uv run spf cqr-seed --launch T0
-ls backtest/cqr_seed | head -1 && ls backtest/cqr_seed | tail -1 && ls backtest/cqr_seed | wc -l
-```
-
-Expect T0 - 56 days, then D0, then 56 folders, each with `gbm_v1.json` and `gbm_adaptive_v1.json`. Then `git add backtest/cqr_seed` so it goes into the launch commit. Skip 1a otherwise.
-
 **1b. Make every active model effective from T0.** The disabled external feed has a different comment and is left alone.
 
 ```bash
