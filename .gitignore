@@ -11,6 +11,9 @@ data/processed/
 # fetched for the cross-check only, never committed (DATA_SOURCES.md)
 data/raw/entsoe/
 
+# Half-written raw files (save_raw writes a .tmp file, then renames it)
+data/raw/**/*.tmp
+
 # Local runtime state, e.g. the Open-Meteo call budget (never committed)
 .state/
 
