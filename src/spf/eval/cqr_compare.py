@@ -1,6 +1,7 @@
-"""Conformal calibration of the GBM intervals in the backtest. Prepared, NOT enabled.
+"""Conformal calibration of the GBM intervals in the backtest.
 
-Evidence for the STOP 3 decision on ``spf.models.conformal``:
+The evidence for the STOP 3 decision on ``spf.models.conformal`` (2026-12-03:
+adopted for both GBMs with option A):
 
 1. **Steady state.** On backtest days whose 56-day window is full: coverage,
    width and pinball loss of the uncalibrated and the calibrated intervals,
@@ -11,12 +12,12 @@ Evidence for the STOP 3 decision on ``spf.models.conformal``:
    - A: the window holds live forecasts only, so nothing is adjusted until
      ``min_days`` (28) of them exist;
    - B: the window starts with the 56 pre-launch days regenerated with the
-     live recipe (``spf cqr-seed``), so adjustments start on launch day.
+     live recipe, so adjustments start on launch day. Not adopted: it would
+     feed backtest output into live forecasts (hard rule 6).
 
    Launches are simulated every 28 days. For each, B's seed is the backtest's
-   own forecasts of the 56 days before it: the same recipe and, whenever the
-   00 UTC weather run is out, the same inputs as ``spf cqr-seed`` (which issues
-   at 06:42 UTC rather than 08:00). B's window after launch is therefore the
+   own forecasts of the 56 days before it, the same recipe and inputs a
+   pre-launch seed would have used. B's window after launch is therefore the
    steady-state window, and only A needs its own calibration. A and B differ
    only in the first 56 days, reported as days 1-28 (A not yet adjusting) and
    days 29-56 (A on a partial window).
@@ -190,12 +191,17 @@ def _side_by_side(frame: pd.DataFrame, keys: list[str], variants: list[str]) -> 
 def markdown(result: dict[str, dict[str, Any]]) -> list[str]:
     """The report section."""
     lines = [
-        "## Conformal calibration (CQR): option under evaluation, not enabled",
+        "## Conformal calibration (CQR): adopted with option A",
         "",
         "Standard two-sided CQR (Romano et al. 2019, `spf.models.conformal`): P10 and P90 move "
         "by the conformal quantile q of the model's own interval misses over the trailing 56 "
         "days, using only truth public at issue time; P50 is unchanged. q < 0 narrows the "
-        "interval. Whether this joins the recipe is decided before launch (hard rule 4).",
+        "interval.",
+        "",
+        "Decided at STOP 3 (2026-12-03): both GBMs calibrate from launch with option A, live "
+        "forecasts only, no adjustment until 28 live days exist. Option B was not adopted because "
+        "its seed would feed backtest output into live forecasts (hard rule 6). The tables below "
+        "are the evidence for that decision; the backtest's own GBM rows above are uncalibrated.",
         "",
     ]
     if not result:
@@ -230,9 +236,8 @@ def markdown(result: dict[str, dict[str, Any]]) -> list[str]:
         lines += [
             f"Warm-up after {len(launches)} simulated launches ({launches[0]} to {launches[-1]}, "
             f"every {LAUNCH_EVERY_DAYS} days): uncalibrated / A (28-day minimum, live forecasts "
-            "only) / B (56-day seed). In days 1-28 A makes no adjustment yet. B's seed is the "
-            "backtest's own forecasts of the 56 days before each launch, the recipe "
-            "`spf cqr-seed` uses.",
+            "only, adopted) / B (56-day seed, not adopted). In days 1-28 A makes no adjustment "
+            "yet. B's seed is the backtest's own forecasts of the 56 days before each launch.",
             "",
             markdown_table(_side_by_side(r["warmup"], ["phase", "zone"], warm_variants)),
             "",

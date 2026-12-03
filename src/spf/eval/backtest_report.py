@@ -251,6 +251,16 @@ def to_markdown(
         "- Simulated issue time 08:00 UTC on the day before delivery; every input is "
         "point-in-time and the availability assertions are on.",
         "- Refit: daily, exactly as live (`spf.pipeline.forecast.run_model`).",
+        *(
+            [
+                f"- Deviation from SPEC.md Section 13: the runs took "
+                f"{minutes:.0f} minutes in all, more than the guide of about 60 minutes after "
+                "which SPEC asks for a weekly refit. The daily refit was kept because it is "
+                "exactly the live code path (approved at STOP 3, 2026-12-03)."
+            ]
+            if (minutes := sum(r["seconds"] for r in runs) / 60) > 60
+            else []
+        ),
         "- Not backtested: `claude_v1` (hard rule 7) and `external_unagi` (no history).",
         *(f"- Run {_run_line(run)}." for run in runs),
         "",

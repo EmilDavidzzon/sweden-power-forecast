@@ -1,0 +1,22 @@
+[
+ {
+  "label": "backtest",
+  "start": "2025-07-01",
+  "end": "2026-12-03",
+  "days": 521,
+  "weather_lag_days": 0,
+  "workers": 3,
+  "seconds": 5660.3,
+  "code_commit": "7d6be4a49a5048e3d43d8fc1666d34e502dffcbc"
+ },
+ {
+  "label": "shift_test",
+  "start": "2026-09-04",
+  "end": "2026-12-03",
+  "days": 91,
+  "weather_lag_days": 1,
+  "workers": 3,
+  "seconds": 1053.7,
+  "code_commit": "7d6be4a49a5048e3d43d8fc1666d34e502dffcbc"
+ }
+]
