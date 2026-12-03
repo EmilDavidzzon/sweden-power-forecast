@@ -16,6 +16,7 @@ Every external source this project uses, what it is used for, its terms and the 
 
 - **What:** Swedish day-ahead prices per zone and day, as JSON: `https://www.elprisetjustnu.se/api/v1/prices/{YYYY}/{MM}-{DD}_{ZONE}.json`. 15-minute periods from 2025-10-01, hourly before. In our checks at build step 2 the API served history from 2021-11-01 for all four zones.
 - **Used for:** the truth every forecast is scored against, the price inputs of every model, and the committed price history in `data/raw/elprisetjustnu/` (from 2024-01-01).
+- **Known quirk:** on the 25-hour days 2024-10-27 and 2025-10-26 the last period before the clocks go back has a wrong `time_end` (03:00+01:00 instead of 02:00+01:00); every `time_start` is right. The parser therefore ends each period where the next one starts (`spf.sources.elpris.parse_periods`). These 8 zone-days (both days, all four zones) are the only such cases among the 4,272 committed zone-days (checked 2026-12-03).
 - **Terms:** the [API page](https://www.elprisetjustnu.se/elpris-api) describes the API as completely open and free, "Fritt tillgänglig för vem som helst, för vad som helst" (freely available to anyone, for anything). No licence is named. Prices exclude VAT, surcharges and taxes. The site says it takes its data from entsoe.eu in euros, with exchange rates from exchangeratesapi.io, so prices can differ slightly from official ones.
 - **Attribution:** the site asks to be credited as the source when its prices are used publicly, with this line linked to its home page:
 

@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from spf import timeutil
+from spf.data import validate
 from spf.sources import elpris
 
 
@@ -39,6 +40,8 @@ def test_url_and_raw_key() -> None:
         ("elprisetjustnu/2025-09-30_SE3.json", date(2025, 9, 30)),
         ("elprisetjustnu/2026-10-25_SE3.json", date(2026, 10, 25)),
         ("elprisetjustnu/2026-03-29_SE1.json", date(2026, 3, 29)),
+        ("elprisetjustnu/2024-10-27_SE3.json", date(2024, 10, 27)),
+        ("elprisetjustnu/2025-10-26_SE3.json", date(2025, 10, 26)),
     ],
 )
 def test_parse_real_days_covers_the_delivery_day(fixture_body, fixture: str, day: date) -> None:
@@ -48,6 +51,30 @@ def test_parse_real_days_covers_the_delivery_day(fixture_body, fixture: str, day
     assert periods[-1].end_utc == timeutil.local_midnight_utc(day + timedelta(days=1))
     for previous, current in itertools.pairwise(periods):
         assert current.start_utc == previous.end_utc  # contiguous, no gaps
+    assert validate.check_day(periods, day, "SE3", elpris.SOURCE).ok
+
+
+@pytest.mark.parametrize(
+    ("fixture", "index"),
+    [("elprisetjustnu/2024-10-27_SE3.json", 2), ("elprisetjustnu/2025-10-26_SE3.json", 11)],
+)
+def test_wrong_time_end_before_the_clocks_go_back_is_not_used(
+    fixture_body, fixture: str, index: int
+) -> None:
+    body = fixture_body(fixture)
+    # The real response: this period's time_end is one hour too late.
+    assert body[index]["time_end"].endswith("T03:00:00+01:00")
+    assert body[index + 1]["time_start"].endswith("T02:00:00+01:00")
+    periods = elpris.parse_periods(body)
+    assert periods[index].end_utc == periods[index + 1].start_utc
+
+
+def test_parse_still_shows_a_missing_period(fixture_body) -> None:
+    body = fixture_body("elprisetjustnu/2026-12-02_SE3.json")
+    del body[40]
+    issues = validate.check_day(elpris.parse_periods(body), date(2026, 12, 2), "SE3", "x").issues
+    assert "95 periods, expected 96" in issues
+    assert "period length is not 0:15:00" in issues
 
 
 def test_parse_converts_eur_per_kwh_to_eur_per_mwh(fixture_body) -> None:

@@ -176,3 +176,21 @@ def test_cross_check_by_hand() -> None:
     periods = elpris.parse_periods(load_fixture("elprisetjustnu/2025-09-30_SE3.json"))
     assert cross_check(periods, periods) == 0.0
     assert cross_check(periods, periods[:-1]) is None  # different periods: not comparable
+
+
+def test_coverage_counts_each_cross_checked_zone_day_once() -> None:
+    day = date(2026, 12, 2)
+    checks = pd.DataFrame(
+        {
+            "zone": ["SE3", "SE3"],
+            "delivery_day": [day, day],
+            "source": ["elprisetjustnu", "entsoe"],
+            "n_periods": [96, 96],
+            "ok": [True, True],
+            "used": [True, False],
+            "cross_check_max_abs_diff": [0.0, 0.0],
+            "issues": ["", ""],
+        }
+    )
+    report = coverage.coverage_report(checks, pd.DataFrame(), day, day)
+    assert "1 zone-days compared; largest difference 0.0000 EUR/MWh" in report

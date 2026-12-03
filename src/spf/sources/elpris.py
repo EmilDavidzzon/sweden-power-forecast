@@ -56,15 +56,26 @@ def fetch_day(client: HttpGetter, day: date, zone: str) -> RawResponse | None:
 def parse_periods(body: list[dict[str, Any]]) -> list[PricePeriod]:
     """Turn the API's JSON list into price periods with UTC timestamps.
 
+    Each period ends where the next one starts; only the last period's
+    ``time_end`` is read. The source's ``time_end`` is wrong for the last
+    period before the clocks go back on 2024-10-27 and 2025-10-26 (it says
+    03:00+01:00 instead of 02:00+01:00, checked on 2026-12-03), while every
+    ``time_start`` is right. Gaps and duplicate starts still show up in
+    ``validate.check_day`` as periods of the wrong length.
+
     ``EUR_per_kWh`` is published with five decimals, i.e. 0.01 EUR/MWh.
     """
+    starts = [datetime.fromisoformat(item["time_start"]).astimezone(UTC) for item in body]
+    ends = starts[1:] + [
+        datetime.fromisoformat(item["time_end"]).astimezone(UTC) for item in body[-1:]
+    ]
     return [
         PricePeriod(
-            start_utc=datetime.fromisoformat(item["time_start"]).astimezone(UTC),
-            end_utc=datetime.fromisoformat(item["time_end"]).astimezone(UTC),
+            start_utc=start,
+            end_utc=end,
             eur_mwh=round(float(item["EUR_per_kWh"]) * 1000, 3),
             sek_kwh=float(item["SEK_per_kWh"]),
             eur_sek=float(item["EXR"]),
         )
-        for item in body
+        for item, start, end in zip(body, starts, ends, strict=True)
     ]

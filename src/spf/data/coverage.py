@@ -83,7 +83,8 @@ def coverage_report(checks: pd.DataFrame, weather: pd.DataFrame, start: date, en
     prices, price_gaps = price_coverage(checks, start, end)
     runs, weather_gaps = weather_coverage(weather, start, end)
     failed = checks[~checks["ok"]]
-    differences = checks["cross_check_max_abs_diff"].dropna()
+    compared = checks.dropna(subset=["cross_check_max_abs_diff"])
+    differences = compared.groupby(["zone", "delivery_day"])["cross_check_max_abs_diff"].max()
     lines = [
         "# Data coverage",
         "",
@@ -94,7 +95,8 @@ def coverage_report(checks: pd.DataFrame, weather: pd.DataFrame, start: date, en
         markdown_table(prices),
         "",
         f"Zone-days that failed validation in some source: {len(failed)}.",
-        f"Zone-days with both sources: {len(differences)}; largest difference "
+        f"Cross-check against ENTSO-E (local copy, never committed, so 0 on a fresh clone): "
+        f"{len(differences)} zone-days compared; largest difference "
         f"{differences.max() if len(differences) else 0:.4f} EUR/MWh.",
         "",
         "## Weather (ECMWF IFS 00 UTC run of day D, used for target day D+1)",
