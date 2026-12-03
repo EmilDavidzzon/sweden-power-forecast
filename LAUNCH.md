@@ -2,6 +2,17 @@
 
 Launch day, step by step: SPEC.md build step 14. Run the commands from the repository root, in order. After each step, check the result before going on. If a check fails, stop and use [If something goes wrong](#if-something-goes-wrong).
 
+## Progress
+
+Launch plan: E = 2026-12-03, D0 = 2026-12-04, T0 = 2026-12-05 (first official delivery day).
+
+- [x] 0. Before launch day: run 2026-12-03. Still open: the README TODOs for STOP 2 to 4 (hidden comments; they don't block launch).
+- [ ] 1. Evening E (2026-12-03, after 12:00 UTC): flip the switch
+- [ ] 2. Morning D0 (2026-12-04): check the first forecasts
+- [ ] 3. Morning D0, before 12:30 UTC: record the first official delivery day
+- [ ] 4. Afternoon D0: check the first score
+- [ ] 5. The next mornings
+
 ## Names used below
 
 - **T0**: the planned first official delivery day.
@@ -24,6 +35,8 @@ Example: T0 = 2026-12-10, D0 = 2026-12-09, E = 2026-12-08. Replace `T0` in the c
 Times are GitHub's own schedule / the backup trigger (`ops/dispatch-worker/`). Both start the same idempotent jobs; whichever runs first writes the forecasts, and the other finds nothing left to do. GitHub often starts scheduled runs 5 to 20 minutes late, and in the repository's first day it started none at all.
 
 ## 0. Before launch day
+
+**Status: done 2026-12-03** (run by Emil). Open item: the README TODOs for STOP 2 to 4.
 
 All of these must be true. Each was a checkpoint; this is the final check.
 

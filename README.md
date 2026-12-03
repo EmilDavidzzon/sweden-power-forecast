@@ -8,7 +8,7 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 
 **Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)**
 
-**Status:** Launching December 2026. <!-- TODO STOP4: replace with the first official delivery day and "Day N of the experiment". -->
+**Status:** Launching with delivery day 2026-12-05.
 
 <!-- LEADERBOARD:START -->
 Launching December 2026. The leaderboard appears here after the first scored day.

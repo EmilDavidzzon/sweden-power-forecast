@@ -8,7 +8,7 @@ Every model version, data change and rule change of the live experiment, newest 
 
 ## v1.0.0: launch (unreleased)
 
-- **Date:** <!-- TODO launch: YYYY-MM-DD -->
+- **Date:** 2026-12-03
 - **First official delivery day:** <!-- TODO launch: the first T whose forecast the scheduled run produced on time. Recorded here and in PREREGISTRATION.md; this one fill-in is allowed before the first scored day. -->
 - **Tag and commit:** `v1.0.0`, <!-- TODO launch: commit SHA -->
 - **Pre-registration:** [PREREGISTRATION.md](PREREGISTRATION.md), committed before the first live forecast.

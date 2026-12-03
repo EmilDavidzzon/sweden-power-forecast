@@ -12,7 +12,7 @@ models:
     family: naive
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/naive_d7.yaml
     config_sha256: b0477480676d44413851bc312f8003aa02a71ce3c7a6fa8ac9c6ddadf5aff934
     description: "Same canonical hour seven days before the target day; the rMAE denominator."
@@ -21,7 +21,7 @@ models:
     family: naive
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/naive_sd.yaml
     config_sha256: babc105f86fe87d70a8e05d22eb179d08dff6712eadec5eab0410acb7d37d616
     description: "Similar-day rule (Lago et al. 2021): T-1 for Tuesday to Friday, T-7 otherwise."
@@ -30,7 +30,7 @@ models:
     family: statistical
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/lear_v1.yaml
     config_sha256: c7036111d68a974779279e7d60d2b9680874ef636894cc58721cd89e590f2346
     description: "LEAR: lasso autoregressive model per hour, mean over four calibration windows."
@@ -39,7 +39,7 @@ models:
     family: ml
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/gbm_v1.yaml
     config_sha256: de07c0aed95e3cf470f01ef670ef179d0f02ac308ff2581684da55202c161ae6
     description: "LightGBM quantile regression, expanding window, refit daily; conformal intervals after a 28-day warm-up."
@@ -48,7 +48,7 @@ models:
     family: ml
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/gbm_adaptive_v1.yaml
     config_sha256: ac23fb0d77f321b55747c1f57300d12bcf1534153bd1d17d406f9301c5573982
     description: "As gbm_v1 (conformal intervals included), with recency weights (half-life 60 days)."
@@ -57,7 +57,7 @@ models:
     family: combination
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/ensemble_v1.yaml
     config_sha256: 15736895d451cc12a0adcd6d93254dd5cf16586d96a02f43032ecffe94eb79b1
     description: "Mean of lear_v1 and gbm_v1 P50; missing if either is missing."
@@ -66,7 +66,7 @@ models:
     family: llm
     version: 1
     status: active
-    effective_from: null  # set at launch (build step 14)
+    effective_from: 2026-12-05
     config_path: config/models/claude_v1.yaml
     config_sha256: 7069a284a5860b2c08edb093e57d4f7ad2f2bb3cdf3cc7e979b73ac9bfac741b
     prompt_sha256: b915e3e3ca7a38bb719f57c78e4700ead13587a7cfa85007db4ecaff9633e726
