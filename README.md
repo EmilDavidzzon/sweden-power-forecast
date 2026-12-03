@@ -11,7 +11,7 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 **Status:** Launching with delivery day 2026-12-05.
 
 <!-- LEADERBOARD:START -->
-Launching December 2026. The leaderboard appears here after the first scored day.
+No scored days yet.
 <!-- LEADERBOARD:END -->
 
 ## In short
