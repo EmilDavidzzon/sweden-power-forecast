@@ -1,7 +1,7 @@
 # Pre-registration: Sweden Power Forecast
 
-Registered: 2026-12-03, in the commit that adds this line (see `git log -- PREREGISTRATION.md`)
-First official delivery day (launch): <!-- TODO launch (build step 14): the first T with official forecasts (see Official forecasts) -->
+Registered: 2026-12-03, commit `cc55e8d`
+First official delivery day (launch): 2026-12-05
 Predictions written: after seeing the [backtest report](backtest/report.md)
 
 ## Primary endpoint
