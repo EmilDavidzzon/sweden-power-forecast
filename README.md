@@ -11,7 +11,17 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 **Status:** Launching with delivery day 2026-12-05.
 
 <!-- LEADERBOARD:START -->
-No scored days yet.
+Interim results, 2026-12-05 to 2026-12-05, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
+
+| Model | MAE (EUR/MWh) | rMAE | 80% coverage | Cheapest-3h regret | n days |
+|---|---|---|---|---|---|
+| `ensemble_v1` | 14.79 | 0.30 | - | 3.12 | 1 |
+| `lear_v1` | 17.11 | 0.34 | - | 3.12 | 1 |
+| `gbm_v1` | 17.26 | 0.35 | 100% | 2.45 | 1 |
+| `claude_v1` | 31.44 | 0.63 | 100% | 3.26 | 1 |
+| `gbm_adaptive_v1` | 38.11 | 0.76 | 91% | 2.45 | 1 |
+| `naive_d7` | 49.89 | 1.00 | - | 6.46 | 1 |
+| `naive_sd` | 49.89 | 1.00 | - | 6.46 | 1 |
 <!-- LEADERBOARD:END -->
 
 ## In short
