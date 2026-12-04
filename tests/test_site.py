@@ -3,6 +3,8 @@
 import dataclasses
 import json
 import re
+import shutil
+import subprocess
 from datetime import UTC, date, datetime
 
 import pytest
@@ -92,3 +94,48 @@ def test_day_number_starts_on_the_first_official_delivery_day(tmp_path, monkeypa
     assert status_at(datetime(2026, 12, 10, 7, 0, tzinfo=UTC))["day_number"] == 1
     # 23:30 UTC on 10 December is already 11 December in Stockholm
     assert status_at(datetime(2026, 12, 10, 23, 30, tzinfo=UTC))["day_number"] == 2
+
+
+# Runs app.js's main() in node against a do-nothing DOM. `status` is defined globally
+# as "" the way browsers define window.status, which hid the launched dashboard.
+PRELAUNCH_PROBE = """
+process.on("unhandledRejection", () => {});
+const added = [];
+const stub = () => new Proxy(function () {}, {
+  get: (target, key) => (key === "then" ? undefined : key === Symbol.toPrimitive ? () => "" : stub()),
+  apply: () => stub(),
+  set: () => true,
+});
+globalThis.document = new Proxy({}, {
+  get: (target, key) => (key === "body"
+    ? { classList: { add: (name) => added.push(name) } }
+    : stub()),
+});
+globalThis.status = "";
+const files = JSON.parse(process.argv[2]);
+globalThis.fetch = async (url) => ({ ok: true, json: async () => files[url.slice(5, -5)] ?? {} });
+require(process.argv[1]);
+setTimeout(() => console.log(JSON.stringify(added.includes("prelaunch"))), 50);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+@pytest.mark.parametrize(
+    ("status", "prelaunch"),
+    [
+        ({"launch_date": "2026-12-05", "day_number": None, "dry_run": False}, False),
+        ({"launch_date": None, "dry_run": True}, False),
+        ({"launch_date": None, "dry_run": False}, True),
+    ],
+)
+def test_page_shows_prelaunch_only_before_launch(status: dict, prelaunch: bool) -> None:
+    files = json.dumps({"registry": [], "status": status})
+    app = str(SITE / "assets" / "app.js")
+    result = subprocess.run(
+        ["node", "-e", PRELAUNCH_PROBE, app, files],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    assert json.loads(result.stdout.strip().splitlines()[-1]) is prelaunch

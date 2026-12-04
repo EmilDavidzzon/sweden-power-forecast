@@ -449,7 +449,8 @@
       empty($("#tomorrow-content"), `The data files could not be loaded (${error.message}).`);
       return;
     }
-    if (!status.launch_date && !status.dry_run) {
+    // data.status, not a bare `status`: out here that is the browser's window.status ("").
+    if (!data.status.launch_date && !data.status.dry_run) {
       renderPrelaunch();
       return;
     }
