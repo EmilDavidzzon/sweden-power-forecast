@@ -116,7 +116,7 @@
         <h3>A forecast is only a forecast if it is made before the answer exists</h3>
         <p>Sweden's electricity for each hour of tomorrow is sold in a daily auction that closes at 12:00. Each morning GitHub Actions runs every model, using only data that was public at that moment, and commits the forecasts to the public repository. Around 13:00 the auction results appear and in the afternoon every forecast is scored.</p>
         <h3>The rules</h3>
-        <p>Forecasts can never be edited or deleted: every file is chained into a hash ledger, and the build fails if one changes. A forecast made after the auction closed is kept but never counted. Missed days stay missed. A model's recipe is frozen; improvements run as new versions next to the old ones. The hypotheses were registered before the first forecast.</p>
+        <p>Forecasts can't be quietly edited or deleted: every file is chained into a hash ledger, the build fails if one changes, and the main branch blocks force pushes and deletion for everyone, the owner included. A forecast made after the auction closed is kept but never counted. Missed days stay missed. A model's recipe is frozen; improvements run as new versions next to the old ones. The hypotheses were registered before the first forecast.</p>
         <h3>Read more</h3>
         <ul class="links" id="read-more"></ul>
       </div>
