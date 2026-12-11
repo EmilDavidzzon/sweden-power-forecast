@@ -4,6 +4,28 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-11: pipeline fix after forecasts issued too early
+
+No model version changed: same recipes, configurations and prompts. No forecast file was changed.
+
+**Incident.** GitHub's scheduler started forecast runs 15 to 17 hours late, after midnight in Stockholm. The job then forecast the *next* delivery day, hours before that day's 00 UTC weather run existed, and first write wins, so the morning runs had nothing left to do. Two delivery days are affected:
+
+| Delivery day | Models | Issued (UTC) | Weather used |
+|---|---|---|---|
+| 2026-12-11 | all seven | 2026-12-09 23:43 | the 00 UTC run of 2026-12-09, a day older than planned |
+| 2026-12-12 | `naive_d7`, `naive_sd`, `gbm_v1`, `gbm_adaptive_v1`, `claude_v1` | 2026-12-10 23:33 | none (`weather_source: missing`); the naive models use none anyway |
+| 2026-12-12 | `lear_v1`, `ensemble_v1` | 2026-12-11 00:46 | Open-Meteo Forecast API; the ensemble averages this LEAR forecast with the weather-less `gbm_v1` |
+
+Prices were complete in all of them. **They stay in the official record**: they were issued on time, and under first write wins no forecast is replaced, rerun or excluded. The 00 UTC runs of 2026-12-10 and 2026-12-11 were never fetched, so these two days also keep substitute weather in the training data.
+
+**Changes**
+
+- A live run issues no forecast for T before 06:30 UTC on T - 1. An earlier run logs "too early", exits cleanly and commits nothing.
+- Models that use weather wait for the 00 UTC run of T - 1. Only the last attempt (from 08:45 UTC) may fall back to older weather, and every forecast file now records it (`inputs.weather_fallback`).
+- With no weather at all, those models are recorded as `missing_source` instead of forecasting without it.
+- The fallback now works. The Forecast API response was always stamped later than the run's issue time, so the point-in-time check rejected it in the run that fetched it; the issue time now moves to the fetch. The Previous Runs fallback is now fetched live, and a failing weather source no longer stops the job.
+- Health check: no more false alarms from runs between midnight in Stockholm and midnight UTC, and a GitHub API error is retried instead of failing the score run and blocking the dashboard.
+
 <!-- DRAFT (build step 13). TODO at launch (step 14): set the date, the first official delivery day, the tag and the code commit. -->
 
 ## v1.0.0: launch (unreleased)

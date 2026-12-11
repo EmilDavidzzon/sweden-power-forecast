@@ -5,6 +5,8 @@ name: Forecast
 # 07:50 and 08:50 (ops/dispatch-worker/). First write wins: a model with a file
 # for T is never run again, and a model that is not ok is written only by the
 # last attempt (from 08:45 UTC), so earlier attempts leave it to be retried.
+# A live run before 06:30 UTC on the day before T issues nothing ("too early"):
+# GitHub can start a scheduled run many hours late, after midnight in Stockholm.
 # Live runs happen only when the repository variable SPF_LIVE is "true".
 
 on:

@@ -22,10 +22,15 @@ sanity_range_eur_mwh: [-500, 5000]
 schedule:
   forecast: ["42 6 * * *", "54 7 * * *", "48 8 * * *"]
   score: ["30 12 * * *", "18 14 * * *", "44 17 * * *", "14 21 * * *"]
+  # A live forecast run for T issues nothing before this time on D = T - 1: GitHub
+  # can start a run many hours late, after midnight but before D's 00 UTC weather
+  # run exists (06:00 UTC), and first write wins.
+  earliest_issue_utc: "06:30"
   # A forecast run that starts at or after this time on D is the last attempt
   # before gate closure (GitHub's 08:48 and the backup trigger's 08:50): only it
-  # writes files for models that are not ok. Earlier attempts log them and
-  # leave them to be retried.
+  # writes files for models that are not ok, and only it may use another weather
+  # source than D's 00 UTC run. Earlier attempts log them and leave them to be
+  # retried.
   final_attempt_from_utc: "08:45"
 
 claude:

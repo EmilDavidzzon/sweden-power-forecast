@@ -1,14 +1,27 @@
 """The morning forecast job (SPEC.md Section 7.1): ``spf forecast``.
 
 1. Work out D (today in Stockholm), T = D + 1, gate closure and the issue time.
-2. Stop if every model already has a forecast file for T.
-3. Fetch what is missing: prices up to D from elprisetjustnu.se, the ECMWF
-   00 UTC run of D (or, as a last resort, the live Forecast API).
+2. Stop if it is too early to forecast T (live runs only, see below), or if
+   every model already has a forecast file for T.
+3. Fetch what is missing: prices up to D from elprisetjustnu.se and the ECMWF
+   00 UTC run of D (on the last attempt also the fallbacks, see below).
 4. Rebuild the processed tables and build point-in-time features.
 5. Run every model that has no file for T yet, each in isolation (hard rule 10),
    and calibrate the intervals of models with a ``conformal`` config
    (``spf.pipeline.calibration``).
 6. Write the forecast files, the input snapshot and the ledger rows.
+
+Too early: GitHub can start a scheduled run many hours late, after midnight in
+Stockholm, when T is already the next day. A live run for T issues nothing
+before ``schedule.earliest_issue_utc`` on D (settings.yaml): it logs "too early"
+and writes nothing at all.
+
+Weather: models that use weather wait for D's 00 UTC run. If it is not there,
+they are deferred until the last attempt, the only one that may fall back to
+older weather (Previous Runs) or the live Forecast API. Every forecast file
+records the source and run it used and, in ``weather_fallback``, whether that
+was anything but D's 00 UTC run. With no weather at all they are
+``missing_source``: no model forecasts silently without an input it uses.
 
 First write wins: a model that has a file for T is never run again for T, so
 no later run can replace a forecast. A model that is not ``ok`` (failed,
@@ -28,15 +41,19 @@ import json
 import logging
 import os
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
+import httpx
+import pandas as pd
+
 from spf import ledger, timeutil
 from spf.config import REPO_ROOT, locations, settings, zones
 from spf.data import features, processed
-from spf.data.store import raw_path, save_raw
+from spf.data.store import RawResponse, raw_path, save_raw
 from spf.models import ensemble, registry
 from spf.models.base import MissingInput, Model, ModelInput, ModelSkipped, ZoneForecast
 from spf.models.claude import ClaudeForecaster
@@ -50,6 +67,7 @@ log = logging.getLogger(__name__)
 
 FIRST_HISTORY_DAY = date(2024, 3, 15)  # first target day with point-in-time weather
 PRICE_DAYS_NEEDED = 14  # T-14 .. T-1 (Claude's prompt is the longest look-back)
+WEATHER_FREE_KINDS = {"naive_d7", "naive_similar_day", "external"}
 
 
 @dataclass
@@ -58,13 +76,17 @@ class ForecastRun:
 
     target_day: date
     issue_time: datetime
-    on_time: bool
     dry_run: bool
     out_root: Path
     final_attempt: bool = True
+    too_early: bool = False  # before the earliest issue time: nothing was run or written
     statuses: dict[str, str] = field(default_factory=dict)
     deferred: list[str] = field(default_factory=list)  # not ok, left for a later attempt
     notes: list[str] = field(default_factory=list)
+
+    @property
+    def on_time(self) -> bool:
+        return timeutil.is_on_time(self.issue_time, self.target_day)
 
     @property
     def n_ok(self) -> int:
@@ -118,17 +140,37 @@ def trigger() -> dict[str, str | None]:
     }
 
 
+def _schedule_time(target_day: date, name: str) -> datetime:
+    """A UTC clock time from settings.yaml's ``schedule``, on D = T - 1."""
+    clock = time.fromisoformat(settings()["schedule"][name])
+    return datetime.combine(target_day - timedelta(days=1), clock, UTC)
+
+
+def earliest_issue_utc(target_day: date) -> datetime:
+    """Before this time on D = T - 1, a live run issues no forecast for T."""
+    return _schedule_time(target_day, "earliest_issue_utc")
+
+
 def final_attempt_utc(target_day: date) -> datetime:
     """From this time on D = T - 1, a run is the last attempt before gate closure."""
-    hour, minute = map(int, settings()["schedule"]["final_attempt_from_utc"].split(":"))
-    return datetime.combine(target_day - timedelta(days=1), time(hour, minute), UTC)
+    return _schedule_time(target_day, "final_attempt_from_utc")
+
+
+def weather_run_utc(target_day: date) -> datetime:
+    """The ECMWF run that forecasts for T use: 00 UTC on D = T - 1."""
+    return datetime.combine(target_day - timedelta(days=1), time(0), UTC)
+
+
+def uses_weather(entry: registry.RegistryEntry) -> bool:
+    """Whether a model needs the weather forecast, itself or through its members."""
+    return entry.config()["kind"] not in WEATHER_FREE_KINDS
 
 
 # --- Ingest -----------------------------------------------------------------
 
 
-def ingest(client: HttpGetter, root: Path, target_day: date) -> list[str]:
-    """Fetch the prices and the weather run the forecast needs, if not stored yet.
+def ingest_prices(client: HttpGetter, root: Path, target_day: date) -> list[str]:
+    """Fetch the prices the forecast needs, if not stored yet; returns notes.
 
     Prices come only from elprisetjustnu.se: ENTSO-E's are not open for re-use,
     so they are never a model input (DATA_SOURCES.md).
@@ -145,22 +187,50 @@ def ingest(client: HttpGetter, root: Path, target_day: date) -> list[str]:
                 notes.append(f"prices missing: {day} {zone}")
                 continue
             save_raw(path, raw)
-
-    run = datetime.combine(last_price_day, datetime.min.time(), UTC)
-    run_path = raw_path(openmeteo.SOURCE_SINGLE_RUNS, openmeteo.single_run_key(run), root)
-    if not run_path.exists():
-        raw = openmeteo.fetch_single_run(client, run, locations())
-        if raw is not None:
-            save_raw(run_path, raw)
-        else:
-            notes.append(
-                f"ECMWF run {run:%Y-%m-%d %H}Z not available; trying the live Forecast API"
-            )
-            latest = openmeteo.fetch_latest(client, locations())
-            if latest is not None:
-                key = f"{latest.fetched_at_utc:%Y}/{latest.fetched_at_utc:%Y-%m-%dT%H%M%S}Z"
-                save_raw(raw_path(openmeteo.SOURCE_FORECAST_API, key, root), latest)
     return notes
+
+
+def _or_none(fetch: Callable[..., RawResponse | None], *args: Any) -> RawResponse | None:
+    """A weather response; None if the source fails (it never stops the job, hard rule 10)."""
+    try:
+        return fetch(*args)
+    except (httpx.HTTPError, openmeteo.RateLimited) as exc:
+        log.warning("%s failed: %s", fetch.__name__, type(exc).__name__)
+        return None
+
+
+def ingest_weather_run(client: HttpGetter, root: Path, target_day: date) -> bool:
+    """Fetch the 00 UTC run of D, if not stored yet; returns whether it is stored now."""
+    run = weather_run_utc(target_day)
+    path = raw_path(openmeteo.SOURCE_SINGLE_RUNS, openmeteo.single_run_key(run), root)
+    if path.exists():
+        return True
+    raw = _or_none(openmeteo.fetch_single_run, client, run, locations())
+    if raw is None:
+        return False
+    save_raw(path, raw)
+    return True
+
+
+def ingest_fallback_weather(client: HttpGetter, root: Path, target_day: date) -> datetime | None:
+    """Store the fallback weather for T: Previous Runs values and the live Forecast API.
+
+    Both are stored; the feature builder picks between them. Returns when the
+    Forecast API was fetched: its values only count as public from then on, so
+    a forecast must be issued no earlier than that to use them.
+    """
+    day = target_day - timedelta(days=1)  # D and T in UTC cover the local delivery day
+    path = raw_path(openmeteo.SOURCE_PREVIOUS_RUNS, f"{day:%Y}/{day}_{target_day}", root)
+    if not path.exists():
+        previous = _or_none(openmeteo.fetch_previous_runs, client, day, target_day, locations())
+        if previous is not None:
+            save_raw(path, previous)
+    latest = _or_none(openmeteo.fetch_latest, client, locations())
+    if latest is None:
+        return None
+    key = f"{latest.fetched_at_utc:%Y}/{latest.fetched_at_utc:%Y-%m-%dT%H%M%S}Z"
+    save_raw(raw_path(openmeteo.SOURCE_FORECAST_API, key, root), latest)
+    return latest.fetched_at_utc
 
 
 def snapshot_external(client: HttpGetter, root: Path, target_day: date) -> list[str]:
@@ -312,6 +382,28 @@ def run_model(
         return ModelOutcome("failed", None, f"{type(exc).__name__}: {exc}", model)
 
 
+def weather_problem(target_rows: pd.DataFrame, run: ForecastRun) -> str | None:
+    """Why models that use weather may not run now; None if they may.
+
+    They wait for D's 00 UTC run until the last attempt, which may use any
+    weather that was public at issue time, but never none.
+    """
+    if uses_planned_weather(target_rows, run.target_day):
+        return None
+    planned = f"ECMWF run {weather_run_utc(run.target_day):%Y-%m-%d %H}Z not available"
+    if not run.final_attempt:
+        return f"{planned}; waiting for it until the last attempt"
+    if target_rows["weather_source"].iloc[0] == "missing":
+        return f"{planned}, and no fallback weather either"
+    return None
+
+
+def uses_planned_weather(target_rows: pd.DataFrame, target_day: date) -> bool:
+    """Whether the features' weather is the planned one: the 00 UTC run of D."""
+    run_init = target_rows["weather_run_init_utc"].iloc[0]
+    return pd.notna(run_init) and run_init == pd.Timestamp(weather_run_utc(target_day))
+
+
 def _entries_to_run(
     target_day: date, dry_run: bool, only: set[str] | None
 ) -> list[registry.RegistryEntry]:
@@ -337,36 +429,56 @@ def run_forecast(
 ) -> ForecastRun:
     """Run the morning job; see the module docstring."""
     target = target_day or timeutil.target_day(now)
-    issue_time = now
-    if dry_run and now >= timeutil.gate_closure_utc(target):
-        issue_time = features.nominal_issue_time(target)  # simulate a past morning
+    simulated = dry_run and now >= timeutil.gate_closure_utc(target)  # a past morning
     run = ForecastRun(
         target_day=target,
-        issue_time=issue_time,
-        on_time=timeutil.is_on_time(issue_time, target),
+        issue_time=features.nominal_issue_time(target) if simulated else now,
         dry_run=dry_run,
         out_root=out_root or root,
         final_attempt=now >= final_attempt_utc(target),
     )
+    if not dry_run and now < earliest_issue_utc(target):
+        run.too_early = True
+        run.notes.append(
+            f"too early: forecasts for {target} are issued from "
+            f"{earliest_issue_utc(target):%Y-%m-%d %H:%M} UTC"
+        )
+        return run
     forecast_dir = run.out_root / settings()["paths"]["forecasts"] / target.isoformat()
     written = {path.stem for path in forecast_dir.glob("*.json")}
     entries = [e for e in _entries_to_run(target, dry_run, only) if e.model_id not in written]
     if not entries:
         run.notes.append("every model already has a forecast file")
         return run
+    run.notes += ingest_prices(client, root, target)
+    if not ingest_weather_run(client, root, target):
+        run.notes.append(f"ECMWF run {weather_run_utc(target):%Y-%m-%d %H}Z not available")
+        if run.final_attempt:
+            fetched_at = ingest_fallback_weather(client, root, target)
+            if fetched_at is not None and not simulated:
+                run.issue_time = max(run.issue_time, fetched_at)
+    issue_time = run.issue_time
     if not run.on_time:
         run.notes.append("late: issued after gate closure, will not be scored officially")
         log.warning(
             "forecast for %s is late (gate closure %s)", target, timeutil.gate_closure_utc(target)
         )
-
-    run.notes += ingest(client, root, target)
     if any(e.config()["kind"] == "external" for e in entries):
         run.notes += snapshot_external(client, root, target)
     price_tables = processed.rebuild_prices(root)
     processed.rebuild_weather(root)
     prices, weather = features.load_inputs(root)
     target_rows = features.build_rows(target, issue_time, prices, weather)
+    problem = weather_problem(target_rows, run)
+    if problem and not run.final_attempt:
+        for entry in filter(uses_weather, entries):
+            _defer(run, entry.model_id, "missing_source", problem)
+        entries = [entry for entry in entries if not uses_weather(entry)]
+        if not entries:
+            _append_run_log(run)
+            return run
+    if run.final_attempt and not uses_planned_weather(target_rows, target):
+        run.notes.append(f"weather fallback: {target_rows['weather_source'].iloc[0]}")
     table = features.build_table(history_start, target - timedelta(days=1), prices, weather)
     data = ModelInput(target, issue_time, target_rows, features.training_rows(table, issue_time))
 
@@ -383,6 +495,8 @@ def run_forecast(
             if target_rows["weather_run_init_utc"].notna().iloc[0]
             else None
         ),
+        # true: the weather in the snapshot is not the planned 00 UTC run of D
+        "weather_fallback": not uses_planned_weather(target_rows, target),
         "input_snapshot": snapshot.name,
         "input_snapshot_sha256": ledger.file_sha256(snapshot),
     }
@@ -390,7 +504,10 @@ def run_forecast(
     # forecasts an earlier attempt wrote for T (the ensemble's members, if any)
     results = {model_id: read_forecast(forecast_dir / f"{model_id}.json") for model_id in written}
     for entry in entries:
-        outcome = run_model(entry, data, results, root, run.dry_run)
+        if problem and uses_weather(entry):
+            outcome = ModelOutcome("missing_source", None, problem)
+        else:
+            outcome = run_model(entry, data, results, root, run.dry_run)
         status, forecast, error, notes = outcome.status, outcome.forecast, outcome.error, None
         calibrated = None
         if status == "ok" and "conformal" in entry.config():
@@ -419,12 +536,7 @@ def run_forecast(
         results[entry.model_id] = forecast
         run.statuses[entry.model_id] = status
         if status != "ok" and not run.final_attempt:
-            run.deferred.append(entry.model_id)
-            run.notes.append(
-                f"{entry.model_id}: {status}, not written; a later attempt retries it"
-                + (f" ({error})" if error else "")
-            )
-            log.warning("%s: %s, left for a later attempt", entry.model_id, status)
+            _defer(run, entry.model_id, status, error)
             continue
         path = forecast_dir / f"{entry.model_id}.json"
         _write_json(
@@ -443,6 +555,17 @@ def run_forecast(
         log.info("%s: %s", entry.model_id, status)
     _append_run_log(run)
     return run
+
+
+def _defer(run: ForecastRun, model_id: str, status: str, error: str | None) -> None:
+    """Leave a model that is not ok to a later attempt: logged, no file written."""
+    run.statuses[model_id] = status
+    run.deferred.append(model_id)
+    run.notes.append(
+        f"{model_id}: {status}, not written; a later attempt retries it"
+        + (f" ({error})" if error else "")
+    )
+    log.warning("%s: %s, left for a later attempt", model_id, status)
 
 
 def _write_claude_log(run: ForecastRun, call_log: dict[str, Any]) -> None:

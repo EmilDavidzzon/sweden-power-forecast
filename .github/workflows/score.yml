@@ -118,7 +118,8 @@ jobs:
 
   site:
     needs: score
-    if: needs.score.outputs.pushed == 'true'
+    # also when the health check after the push failed: the scores are on main
+    if: ${{ !cancelled() && needs.score.outputs.pushed == 'true' }}
     permissions:
       contents: read
       pages: write

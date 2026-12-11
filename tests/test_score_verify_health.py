@@ -127,6 +127,25 @@ def test_health_problems_after_launch(tmp_path, monkeypatch) -> None:
     )
 
 
+def test_health_after_stockholm_midnight_is_not_a_false_alarm(tmp_path, monkeypatch) -> None:
+    """A delayed run at 23:38 UTC looks at the next T, whose deadlines have not passed."""
+    live = [replace(e, effective_from=date(2027, 1, 1)) for e in registry.load_registry()]
+    monkeypatch.setattr(health.registry, "load_registry", lambda: live)
+    assert health.check(datetime(2027, 1, 9, 23, 38, tzinfo=UTC), tmp_path) == []
+    assert health.check(datetime(2027, 1, 10, 9, 14, tzinfo=UTC), tmp_path) == []
+    assert health.check(datetime(2027, 1, 10, 9, 15, tzinfo=UTC), tmp_path) != []
+
+
+def test_gh_retries_an_api_blip_and_then_shows_its_error(monkeypatch) -> None:
+    replies = [subprocess.CompletedProcess([], 1, "", "HTTP 502\n")] * 5
+    replies[1] = subprocess.CompletedProcess([], 0, "12\n", "")
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: replies.pop(0))
+    assert health._gh(["issue", "list"], pause_seconds=0) == "12"
+    with pytest.raises(RuntimeError, match="gh issue list failed: HTTP 502"):
+        health._gh(["issue", "list"], pause_seconds=0)
+    assert replies == []  # 2 calls, then 3
+
+
 def test_issue_is_opened_updated_and_closed() -> None:
     calls = []
 

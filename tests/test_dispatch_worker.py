@@ -72,6 +72,14 @@ def test_workflow_crons_match_the_settings() -> None:
         assert crons == settings()["schedule"][job]
 
 
+def test_every_planned_forecast_run_is_after_the_earliest_issue_time() -> None:
+    earliest = tuple(map(int, settings()["schedule"]["earliest_issue_utc"].split(":")))
+    worker = [cron for cron, name in schedule().items() if name == "forecast.yml"]
+    for cron in [*settings()["schedule"]["forecast"], *worker]:
+        assert all(t >= earliest for t in times(cron)), cron
+    assert earliest >= (6, 0)  # D's 00 UTC weather run counts as public from 06:00
+
+
 def test_each_triggers_last_morning_attempt_is_the_final_one() -> None:
     hour, minute = map(int, settings()["schedule"]["final_attempt_from_utc"].split(":"))
     final = (hour, minute)

@@ -96,6 +96,10 @@ def _cmd_forecast(args: argparse.Namespace) -> int:
             only=only,
             out_root=_dry_run_dir(args),
         )
+    if run.too_early:
+        log.info("%s", "; ".join(run.notes))
+        print(f"forecast: {run.target_day} too early, nothing issued")
+        return 0
     log.info(
         "forecast %s: %s/%s models ok, on_time=%s, %s",
         run.target_day,

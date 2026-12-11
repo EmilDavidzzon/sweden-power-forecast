@@ -20,6 +20,8 @@ Notation: forecasts are issued on day D (Stockholm time) for delivery day T = D 
 The morning job runs three times on day D, at 06:42, 07:54 and 08:48 UTC, all before the earliest gate closure (10:00 UTC in summer). A backup trigger outside GitHub (a Cloudflare cron calling GitHub's `workflow_dispatch`) starts the same job at 06:50, 07:50 and 08:50 UTC, because GitHub's scheduler did not fire once in the repository's first day (STOP 2).
 
 - **The official forecast is the first on-time forecast per model and day, whatever triggered the run** (GitHub's schedule, the backup trigger or a run started by hand). Two rules protect the record. On time: issued strictly before gate closure for T, checked twice. The issue time is taken on GitHub's runner when the forecast is made, and the score job asks the GitHub Actions API when the job that wrote the forecast completed (`completed_at`, a server timestamp); the forecast counts only if that is also before gate closure. Because the job completes after its push, this check is conservative. Every forecast file links its Actions run attempt. First write wins: once a model has a forecast file for T, no later run can replace it; the job never runs that model again for T, and every push is checked to only add files under `forecasts/`. So nobody can rerun to pick a better forecast.
+- **Not too early.** A live run issues nothing for T before 06:30 UTC on D, because GitHub can start a scheduled run many hours late, after midnight, before D's weather run exists (see section 11). Such a run logs "too early" and commits nothing.
+- **Weather is waited for.** Models that use weather (all but the two naive ones) run only once the 00 UTC run of D is available. If it is not, an early attempt leaves them to the next; only the last attempt may fall back to other weather (section 3).
 - **Retries.** A model that fails or lacks an input on an early attempt gets no file; the run log (`logs/runs/`) records it and the next attempt retries it. Only the last attempt before gate closure (a run starting at or after 08:45 UTC) writes a file with the failure status. Retrying cannot pick a better forecast, because a model with an `ok` forecast is never rerun.
 - **Every file says what started its run:** the GitHub event and actor, plus `source: cf-cron` and the scheduled slot for the backup trigger, or the cron line for GitHub's own schedule.
 - **On time or it does not count.** A forecast issued after gate closure is still stored, flagged `on_time: false`, and never scored.
@@ -35,10 +37,10 @@ The main risk in a forecasting backtest is using information that was not yet pu
 | Day-ahead prices of delivery day X | 14:00 Stockholm on X-1 | Usually published 12:45 to 13:00; an hour later is deliberately conservative. |
 | ECMWF weather run (Open-Meteo Single Runs archive) | Run start + 6 hours | A 00 UTC global run is usually accessible from 04:00 to 06:00 UTC. |
 | Open-Meteo Previous Runs, `_previous_day2` | Valid time - 39 hours | A forecast made at least 48 hours ahead; the 39-hour rule follows from the run timing. Never `_previous_day1`, which for late hours of T was issued after gate closure. |
-| Open-Meteo Forecast API (live fallback only) | The time it was fetched | Only used live, when the archived run is not available yet. |
+| Open-Meteo Forecast API (live fallback only) | The time it was fetched | Only used live, on the last attempt, when the archived run is not available. The forecast's issue time is then no earlier than the fetch. |
 | Calendar (holidays, weekdays) | Always | Known in advance. |
 
-The weather for T is the newest complete ECMWF run public at issue time; normally the 00 UTC run of D. If none is complete, the Previous Runs values are used, and live, as a last resort, the latest Forecast API run. Each forecast file records which source and run it used.
+The weather for T is the newest complete ECMWF run public at issue time: the 00 UTC run of D. Live, if that run is not available, the models wait for it, and only the last attempt of the morning may fall back: to the newest older run stored, then the Previous Runs values, then, as a last resort, the latest Forecast API run. With none of them, a model that uses weather is recorded as `missing_source`. Each forecast file records which source and run it used, and `weather_fallback: true` if that was not the 00 UTC run of D.
 
 Tests check the rules from both sides: features built at an early issue time must leave out later prices and weather, and a record injected with a late availability time must raise `LeakageError`.
 
@@ -117,6 +119,15 @@ Before launch, the pipeline is replayed on history to find bugs, not to claim pe
 - The availability rules are deliberately conservative, so the models see slightly older information than they could.
 - Hourly forecasts only: quarter-hour forecasts are a backlog item.
 - `claude_v1` is not deterministic and cannot be backtested, so its live record is the only evidence about it.
+
+## 11. Incidents
+
+**Forecasts issued too early: delivery days 2026-12-11 and 2026-12-12.** GitHub started scheduled forecast runs 15 to 17 hours late, after midnight in Stockholm, so they forecast the next delivery day before its 00 UTC weather run existed.
+
+- **2026-12-11:** all seven forecasts were issued at 2026-12-09 23:43 UTC with the 00 UTC weather run of 2026-12-09, a day older than planned.
+- **2026-12-12:** `naive_d7`, `naive_sd`, `gbm_v1`, `gbm_adaptive_v1` and `claude_v1` were issued at 2026-12-10 23:33 UTC with no weather at all (`weather_source: missing`; the naive models use none). `lear_v1` and `ensemble_v1` followed at 2026-12-11 00:46 UTC with weather from the Forecast API; the ensemble includes the weather-less `gbm_v1`.
+
+The prices they used were complete. All of them were on time, so under first write wins they stay in the official record and are scored like any other day: nothing was rerun, replaced or excluded. Since 2026-12-11 a run before 06:30 UTC on D issues nothing, and models that use weather wait for it (section 2). Details are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Reference
 
