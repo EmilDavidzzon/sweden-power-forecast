@@ -11,17 +11,17 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 **Status:** Launching with delivery day 2026-12-05.
 
 <!-- LEADERBOARD:START -->
-Interim results, 2026-12-05 to 2026-12-15, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
+Interim results, 2026-12-05 to 2026-12-16, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
 
 | Model | MAE (EUR/MWh) | rMAE | 80% coverage | Cheapest-3h regret | n days |
 |---|---|---|---|---|---|
-| `lear_v1` | 27.97 | 0.39 | - | 8.29 | 11 |
-| `ensemble_v1` | 28.26 | 0.39 | - | 5.83 | 11 |
-| `gbm_v1` | 33.07 | 0.46 | 77% | 6.94 | 11 |
-| `claude_v1` | 33.28 | 0.46 | 80% | 7.46 | 11 |
-| `gbm_adaptive_v1` | 35.52 | 0.49 | 64% | 8.75 | 11 |
-| `naive_sd` | 63.65 | 0.88 | - | 19.12 | 11 |
-| `naive_d7` | 71.94 | 1.00 | - | 14.94 | 11 |
+| `lear_v1` | 26.98 | 0.38 | - | 7.77 | 12 |
+| `ensemble_v1` | 27.18 | 0.38 | - | 5.68 | 12 |
+| `claude_v1` | 31.50 | 0.44 | 81% | 8.46 | 12 |
+| `gbm_v1` | 31.74 | 0.45 | 77% | 7.05 | 12 |
+| `gbm_adaptive_v1` | 33.50 | 0.47 | 65% | 9.26 | 12 |
+| `naive_sd` | 59.97 | 0.84 | - | 19.31 | 12 |
+| `naive_d7` | 71.00 | 1.00 | - | 14.91 | 12 |
 <!-- LEADERBOARD:END -->
 
 ## In short
