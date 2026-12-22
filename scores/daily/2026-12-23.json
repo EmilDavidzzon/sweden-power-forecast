@@ -1,0 +1,890 @@
+{
+ "schema_version": 1,
+ "target_date": "2026-12-23",
+ "scored_at_utc": "2026-12-22T12:37:08Z",
+ "code_commit": "42f05c64a7e4adb32ad425817a09f326a14d7fdb",
+ "github_run_url": "https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51058868102/attempts/1",
+ "truth": {
+  "SE1": {
+   "source": "elprisetjustnu",
+   "cross_check_max_abs_diff": 0.0,
+   "cross_check_flag": false,
+   "hours": [
+    {
+     "hour_start_utc": "2026-12-22T23:00:00Z",
+     "hour_local": "00:00",
+     "eur_mwh": 29.095
+    },
+    {
+     "hour_start_utc": "2026-12-23T00:00:00Z",
+     "hour_local": "01:00",
+     "eur_mwh": 24.0425
+    },
+    {
+     "hour_start_utc": "2026-12-23T01:00:00Z",
+     "hour_local": "02:00",
+     "eur_mwh": 23.1875
+    },
+    {
+     "hour_start_utc": "2026-12-23T02:00:00Z",
+     "hour_local": "03:00",
+     "eur_mwh": 25.035
+    },
+    {
+     "hour_start_utc": "2026-12-23T03:00:00Z",
+     "hour_local": "04:00",
+     "eur_mwh": 27.685
+    },
+    {
+     "hour_start_utc": "2026-12-23T04:00:00Z",
+     "hour_local": "05:00",
+     "eur_mwh": 34.9375
+    },
+    {
+     "hour_start_utc": "2026-12-23T05:00:00Z",
+     "hour_local": "06:00",
+     "eur_mwh": 35.68
+    },
+    {
+     "hour_start_utc": "2026-12-23T06:00:00Z",
+     "hour_local": "07:00",
+     "eur_mwh": 39.41
+    },
+    {
+     "hour_start_utc": "2026-12-23T07:00:00Z",
+     "hour_local": "08:00",
+     "eur_mwh": 39.69
+    },
+    {
+     "hour_start_utc": "2026-12-23T08:00:00Z",
+     "hour_local": "09:00",
+     "eur_mwh": 38.0425
+    },
+    {
+     "hour_start_utc": "2026-12-23T09:00:00Z",
+     "hour_local": "10:00",
+     "eur_mwh": 36.6875
+    },
+    {
+     "hour_start_utc": "2026-12-23T10:00:00Z",
+     "hour_local": "11:00",
+     "eur_mwh": 36.9975
+    },
+    {
+     "hour_start_utc": "2026-12-23T11:00:00Z",
+     "hour_local": "12:00",
+     "eur_mwh": 38.8675
+    },
+    {
+     "hour_start_utc": "2026-12-23T12:00:00Z",
+     "hour_local": "13:00",
+     "eur_mwh": 39.23
+    },
+    {
+     "hour_start_utc": "2026-12-23T13:00:00Z",
+     "hour_local": "14:00",
+     "eur_mwh": 39.96
+    },
+    {
+     "hour_start_utc": "2026-12-23T14:00:00Z",
+     "hour_local": "15:00",
+     "eur_mwh": 41.92
+    },
+    {
+     "hour_start_utc": "2026-12-23T15:00:00Z",
+     "hour_local": "16:00",
+     "eur_mwh": 44.1725
+    },
+    {
+     "hour_start_utc": "2026-12-23T16:00:00Z",
+     "hour_local": "17:00",
+     "eur_mwh": 45.825
+    },
+    {
+     "hour_start_utc": "2026-12-23T17:00:00Z",
+     "hour_local": "18:00",
+     "eur_mwh": 48.18
+    },
+    {
+     "hour_start_utc": "2026-12-23T18:00:00Z",
+     "hour_local": "19:00",
+     "eur_mwh": 50.0025
+    },
+    {
+     "hour_start_utc": "2026-12-23T19:00:00Z",
+     "hour_local": "20:00",
+     "eur_mwh": 45.67
+    },
+    {
+     "hour_start_utc": "2026-12-23T20:00:00Z",
+     "hour_local": "21:00",
+     "eur_mwh": 47.7225
+    },
+    {
+     "hour_start_utc": "2026-12-23T21:00:00Z",
+     "hour_local": "22:00",
+     "eur_mwh": 49.7175
+    },
+    {
+     "hour_start_utc": "2026-12-23T22:00:00Z",
+     "hour_local": "23:00",
+     "eur_mwh": 47.985
+    }
+   ]
+  },
+  "SE2": {
+   "source": "elprisetjustnu",
+   "cross_check_max_abs_diff": 0.0,
+   "cross_check_flag": false,
+   "hours": [
+    {
+     "hour_start_utc": "2026-12-22T23:00:00Z",
+     "hour_local": "00:00",
+     "eur_mwh": 30.4425
+    },
+    {
+     "hour_start_utc": "2026-12-23T00:00:00Z",
+     "hour_local": "01:00",
+     "eur_mwh": 24.235
+    },
+    {
+     "hour_start_utc": "2026-12-23T01:00:00Z",
+     "hour_local": "02:00",
+     "eur_mwh": 23.15
+    },
+    {
+     "hour_start_utc": "2026-12-23T02:00:00Z",
+     "hour_local": "03:00",
+     "eur_mwh": 25.3475
+    },
+    {
+     "hour_start_utc": "2026-12-23T03:00:00Z",
+     "hour_local": "04:00",
+     "eur_mwh": 28.535
+    },
+    {
+     "hour_start_utc": "2026-12-23T04:00:00Z",
+     "hour_local": "05:00",
+     "eur_mwh": 37.3425
+    },
+    {
+     "hour_start_utc": "2026-12-23T05:00:00Z",
+     "hour_local": "06:00",
+     "eur_mwh": 38.255
+    },
+    {
+     "hour_start_utc": "2026-12-23T06:00:00Z",
+     "hour_local": "07:00",
+     "eur_mwh": 42.41
+    },
+    {
+     "hour_start_utc": "2026-12-23T07:00:00Z",
+     "hour_local": "08:00",
+     "eur_mwh": 42.755
+    },
+    {
+     "hour_start_utc": "2026-12-23T08:00:00Z",
+     "hour_local": "09:00",
+     "eur_mwh": 40.7625
+    },
+    {
+     "hour_start_utc": "2026-12-23T09:00:00Z",
+     "hour_local": "10:00",
+     "eur_mwh": 39.19
+    },
+    {
+     "hour_start_utc": "2026-12-23T10:00:00Z",
+     "hour_local": "11:00",
+     "eur_mwh": 39.85
+    },
+    {
+     "hour_start_utc": "2026-12-23T11:00:00Z",
+     "hour_local": "12:00",
+     "eur_mwh": 41.685
+    },
+    {
+     "hour_start_utc": "2026-12-23T12:00:00Z",
+     "hour_local": "13:00",
+     "eur_mwh": 42.11
+    },
+    {
+     "hour_start_utc": "2026-12-23T13:00:00Z",
+     "hour_local": "14:00",
+     "eur_mwh": 42.985
+    },
+    {
+     "hour_start_utc": "2026-12-23T14:00:00Z",
+     "hour_local": "15:00",
+     "eur_mwh": 45.4125
+    },
+    {
+     "hour_start_utc": "2026-12-23T15:00:00Z",
+     "hour_local": "16:00",
+     "eur_mwh": 48.23
+    },
+    {
+     "hour_start_utc": "2026-12-23T16:00:00Z",
+     "hour_local": "17:00",
+     "eur_mwh": 50.295
+    },
+    {
+     "hour_start_utc": "2026-12-23T17:00:00Z",
+     "hour_local": "18:00",
+     "eur_mwh": 53.18
+    },
+    {
+     "hour_start_utc": "2026-12-23T18:00:00Z",
+     "hour_local": "19:00",
+     "eur_mwh": 55.3775
+    },
+    {
+     "hour_start_utc": "2026-12-23T19:00:00Z",
+     "hour_local": "20:00",
+     "eur_mwh": 50.1275
+    },
+    {
+     "hour_start_utc": "2026-12-23T20:00:00Z",
+     "hour_local": "21:00",
+     "eur_mwh": 52.595
+    },
+    {
+     "hour_start_utc": "2026-12-23T21:00:00Z",
+     "hour_local": "22:00",
+     "eur_mwh": 55.0
+    },
+    {
+     "hour_start_utc": "2026-12-23T22:00:00Z",
+     "hour_local": "23:00",
+     "eur_mwh": 53.25
+    }
+   ]
+  },
+  "SE3": {
+   "source": "elprisetjustnu",
+   "cross_check_max_abs_diff": 0.0,
+   "cross_check_flag": false,
+   "hours": [
+    {
+     "hour_start_utc": "2026-12-22T23:00:00Z",
+     "hour_local": "00:00",
+     "eur_mwh": 117.785
+    },
+    {
+     "hour_start_utc": "2026-12-23T00:00:00Z",
+     "hour_local": "01:00",
+     "eur_mwh": 109.465
+    },
+    {
+     "hour_start_utc": "2026-12-23T01:00:00Z",
+     "hour_local": "02:00",
+     "eur_mwh": 105.6275
+    },
+    {
+     "hour_start_utc": "2026-12-23T02:00:00Z",
+     "hour_local": "03:00",
+     "eur_mwh": 99.5575
+    },
+    {
+     "hour_start_utc": "2026-12-23T03:00:00Z",
+     "hour_local": "04:00",
+     "eur_mwh": 98.22
+    },
+    {
+     "hour_start_utc": "2026-12-23T04:00:00Z",
+     "hour_local": "05:00",
+     "eur_mwh": 101.6825
+    },
+    {
+     "hour_start_utc": "2026-12-23T05:00:00Z",
+     "hour_local": "06:00",
+     "eur_mwh": 113.0475
+    },
+    {
+     "hour_start_utc": "2026-12-23T06:00:00Z",
+     "hour_local": "07:00",
+     "eur_mwh": 120.4775
+    },
+    {
+     "hour_start_utc": "2026-12-23T07:00:00Z",
+     "hour_local": "08:00",
+     "eur_mwh": 119.84
+    },
+    {
+     "hour_start_utc": "2026-12-23T08:00:00Z",
+     "hour_local": "09:00",
+     "eur_mwh": 120.315
+    },
+    {
+     "hour_start_utc": "2026-12-23T09:00:00Z",
+     "hour_local": "10:00",
+     "eur_mwh": 115.98
+    },
+    {
+     "hour_start_utc": "2026-12-23T10:00:00Z",
+     "hour_local": "11:00",
+     "eur_mwh": 109.1125
+    },
+    {
+     "hour_start_utc": "2026-12-23T11:00:00Z",
+     "hour_local": "12:00",
+     "eur_mwh": 103.895
+    },
+    {
+     "hour_start_utc": "2026-12-23T12:00:00Z",
+     "hour_local": "13:00",
+     "eur_mwh": 97.455
+    },
+    {
+     "hour_start_utc": "2026-12-23T13:00:00Z",
+     "hour_local": "14:00",
+     "eur_mwh": 97.0875
+    },
+    {
+     "hour_start_utc": "2026-12-23T14:00:00Z",
+     "hour_local": "15:00",
+     "eur_mwh": 99.505
+    },
+    {
+     "hour_start_utc": "2026-12-23T15:00:00Z",
+     "hour_local": "16:00",
+     "eur_mwh": 104.795
+    },
+    {
+     "hour_start_utc": "2026-12-23T16:00:00Z",
+     "hour_local": "17:00",
+     "eur_mwh": 109.3925
+    },
+    {
+     "hour_start_utc": "2026-12-23T17:00:00Z",
+     "hour_local": "18:00",
+     "eur_mwh": 109.965
+    },
+    {
+     "hour_start_utc": "2026-12-23T18:00:00Z",
+     "hour_local": "19:00",
+     "eur_mwh": 100.5575
+    },
+    {
+     "hour_start_utc": "2026-12-23T19:00:00Z",
+     "hour_local": "20:00",
+     "eur_mwh": 83.835
+    },
+    {
+     "hour_start_utc": "2026-12-23T20:00:00Z",
+     "hour_local": "21:00",
+     "eur_mwh": 72.7575
+    },
+    {
+     "hour_start_utc": "2026-12-23T21:00:00Z",
+     "hour_local": "22:00",
+     "eur_mwh": 68.2325
+    },
+    {
+     "hour_start_utc": "2026-12-23T22:00:00Z",
+     "hour_local": "23:00",
+     "eur_mwh": 49.5325
+    }
+   ]
+  },
+  "SE4": {
+   "source": "elprisetjustnu",
+   "cross_check_max_abs_diff": 0.0,
+   "cross_check_flag": false,
+   "hours": [
+    {
+     "hour_start_utc": "2026-12-22T23:00:00Z",
+     "hour_local": "00:00",
+     "eur_mwh": 181.925
+    },
+    {
+     "hour_start_utc": "2026-12-23T00:00:00Z",
+     "hour_local": "01:00",
+     "eur_mwh": 171.045
+    },
+    {
+     "hour_start_utc": "2026-12-23T01:00:00Z",
+     "hour_local": "02:00",
+     "eur_mwh": 164.415
+    },
+    {
+     "hour_start_utc": "2026-12-23T02:00:00Z",
+     "hour_local": "03:00",
+     "eur_mwh": 152.3725
+    },
+    {
+     "hour_start_utc": "2026-12-23T03:00:00Z",
+     "hour_local": "04:00",
+     "eur_mwh": 149.0575
+    },
+    {
+     "hour_start_utc": "2026-12-23T04:00:00Z",
+     "hour_local": "05:00",
+     "eur_mwh": 149.3675
+    },
+    {
+     "hour_start_utc": "2026-12-23T05:00:00Z",
+     "hour_local": "06:00",
+     "eur_mwh": 170.35
+    },
+    {
+     "hour_start_utc": "2026-12-23T06:00:00Z",
+     "hour_local": "07:00",
+     "eur_mwh": 182.6375
+    },
+    {
+     "hour_start_utc": "2026-12-23T07:00:00Z",
+     "hour_local": "08:00",
+     "eur_mwh": 182.165
+    },
+    {
+     "hour_start_utc": "2026-12-23T08:00:00Z",
+     "hour_local": "09:00",
+     "eur_mwh": 184.2225
+    },
+    {
+     "hour_start_utc": "2026-12-23T09:00:00Z",
+     "hour_local": "10:00",
+     "eur_mwh": 177.6225
+    },
+    {
+     "hour_start_utc": "2026-12-23T10:00:00Z",
+     "hour_local": "11:00",
+     "eur_mwh": 165.0725
+    },
+    {
+     "hour_start_utc": "2026-12-23T11:00:00Z",
+     "hour_local": "12:00",
+     "eur_mwh": 154.305
+    },
+    {
+     "hour_start_utc": "2026-12-23T12:00:00Z",
+     "hour_local": "13:00",
+     "eur_mwh": 142.8625
+    },
+    {
+     "hour_start_utc": "2026-12-23T13:00:00Z",
+     "hour_local": "14:00",
+     "eur_mwh": 141.3575
+    },
+    {
+     "hour_start_utc": "2026-12-23T14:00:00Z",
+     "hour_local": "15:00",
+     "eur_mwh": 143.4525
+    },
+    {
+     "hour_start_utc": "2026-12-23T15:00:00Z",
+     "hour_local": "16:00",
+     "eur_mwh": 151.3925
+    },
+    {
+     "hour_start_utc": "2026-12-23T16:00:00Z",
+     "hour_local": "17:00",
+     "eur_mwh": 157.5875
+    },
+    {
+     "hour_start_utc": "2026-12-23T17:00:00Z",
+     "hour_local": "18:00",
+     "eur_mwh": 155.9425
+    },
+    {
+     "hour_start_utc": "2026-12-23T18:00:00Z",
+     "hour_local": "19:00",
+     "eur_mwh": 136.84
+    },
+    {
+     "hour_start_utc": "2026-12-23T19:00:00Z",
+     "hour_local": "20:00",
+     "eur_mwh": 111.4275
+    },
+    {
+     "hour_start_utc": "2026-12-23T20:00:00Z",
+     "hour_local": "21:00",
+     "eur_mwh": 89.5175
+    },
+    {
+     "hour_start_utc": "2026-12-23T21:00:00Z",
+     "hour_local": "22:00",
+     "eur_mwh": 79.445
+    },
+    {
+     "hour_start_utc": "2026-12-23T22:00:00Z",
+     "hour_local": "23:00",
+     "eur_mwh": 48.36
+    }
+   ]
+  }
+ },
+ "models": {
+  "claude_v1": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 42.2190625,
+     "rmse": 44.16833499698908,
+     "daily_mean_error": 42.2190625,
+     "pinball": 12.838385416666666,
+     "coverage": 0.25,
+     "interval_width": 80.91666666666667,
+     "cheapest_window_regret": 24.386666666666667,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 45.8115625,
+     "rmse": 48.09619713559743,
+     "daily_mean_error": 45.811562499999994,
+     "pinball": 13.977031249999998,
+     "coverage": 0.25,
+     "interval_width": 85.25,
+     "cheapest_window_regret": 29.370833333333334,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 31.352083333333336,
+     "rmse": 35.12843509300312,
+     "daily_mean_error": 30.86999999999999,
+     "pinball": 8.8540625,
+     "coverage": 0.9583333333333334,
+     "interval_width": 105.33333333333333,
+     "cheapest_window_regret": 37.62749999999999,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE4": {
+     "mae": 25.886979166666666,
+     "rmse": 33.54690198919889,
+     "daily_mean_error": 13.302395833333321,
+     "pinball": 8.817204861111112,
+     "coverage": 0.9166666666666666,
+     "interval_width": 125.0,
+     "cheapest_window_regret": 90.16999999999999,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    }
+   }
+  },
+  "ensemble_v1": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 15.3866875,
+     "rmse": 17.279591010483532,
+     "daily_mean_error": 15.386687500000008,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 1.2141666666666637,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 10.1331875,
+     "rmse": 11.53095109684872,
+     "daily_mean_error": 7.242104166666671,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 6.164166666666663,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 29.2235,
+     "rmse": 32.93876143757787,
+     "daily_mean_error": 29.223500000000016,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 36.31250000000001,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE4": {
+     "mae": 25.6338125,
+     "rmse": 34.250330597400804,
+     "daily_mean_error": 21.847812499999975,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 0.0,
+     "cheapest_window_hit": true,
+     "direction_correct": true
+    }
+   }
+  },
+  "gbm_adaptive_v1": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 11.7701875,
+     "rmse": 15.129018384589598,
+     "daily_mean_error": 9.090770833333337,
+     "pinball": 4.297403472222222,
+     "coverage": 0.5416666666666666,
+     "interval_width": 36.027208333333334,
+     "cheapest_window_regret": 24.386666666666667,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 30.521854166666667,
+     "rmse": 31.687893932298238,
+     "daily_mean_error": 30.52185416666667,
+     "pinball": 7.1393201388888885,
+     "coverage": 0.7916666666666666,
+     "interval_width": 48.97241666666667,
+     "cheapest_window_regret": 6.164166666666663,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 21.13175,
+     "rmse": 23.137802496671977,
+     "daily_mean_error": 21.13175000000001,
+     "pinball": 7.875343055555555,
+     "coverage": 0.041666666666666664,
+     "interval_width": 35.153625000000005,
+     "cheapest_window_regret": 0.0,
+     "cheapest_window_hit": true,
+     "direction_correct": true
+    },
+    "SE4": {
+     "mae": 15.652104166666666,
+     "rmse": 20.340868039849806,
+     "daily_mean_error": 1.464312499999977,
+     "pinball": 6.236232638888889,
+     "coverage": 0.5416666666666666,
+     "interval_width": 26.86666666666667,
+     "cheapest_window_regret": 0.0,
+     "cheapest_window_hit": true,
+     "direction_correct": true
+    }
+   }
+  },
+  "gbm_v1": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 13.872145833333335,
+     "rmse": 16.726900110986396,
+     "daily_mean_error": 13.872145833333335,
+     "pinball": 4.501778472222223,
+     "coverage": 0.7916666666666666,
+     "interval_width": 45.87179166666667,
+     "cheapest_window_regret": 17.929166666666664,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 6.098854166666666,
+     "rmse": 7.339805003512241,
+     "daily_mean_error": 2.3263541666666683,
+     "pinball": 2.640186805555555,
+     "coverage": 0.7916666666666666,
+     "interval_width": 40.657583333333335,
+     "cheapest_window_regret": 6.164166666666663,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 26.635749999999998,
+     "rmse": 29.488360338586705,
+     "daily_mean_error": 26.63575,
+     "pinball": 7.884445833333333,
+     "coverage": 0.4583333333333333,
+     "interval_width": 42.63025,
+     "cheapest_window_regret": 0.0,
+     "cheapest_window_hit": true,
+     "direction_correct": true
+    },
+    "SE4": {
+     "mae": 13.155354166666664,
+     "rmse": 21.04272108290457,
+     "daily_mean_error": 6.167604166666649,
+     "pinball": 5.418597916666666,
+     "coverage": 0.7916666666666666,
+     "interval_width": 41.52783333333334,
+     "cheapest_window_regret": 0.0,
+     "cheapest_window_hit": true,
+     "direction_correct": true
+    }
+   }
+  },
+  "lear_v1": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 17.17952083333333,
+     "rmse": 18.518885828335264,
+     "daily_mean_error": 16.90135416666667,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 1.2141666666666637,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 15.050520833333332,
+     "rmse": 16.785563748786736,
+     "daily_mean_error": 12.15777083333333,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 29.370833333333334,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 32.279999999999994,
+     "rmse": 36.87291883675154,
+     "daily_mean_error": 31.811374999999984,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 37.62749999999999,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE4": {
+     "mae": 43.45639583333334,
+     "rmse": 52.41863725565158,
+     "daily_mean_error": 37.52810416666665,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 82.84083333333334,
+     "cheapest_window_hit": false,
+     "direction_correct": false
+    }
+   }
+  },
+  "naive_d7": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 31.1705625,
+     "rmse": 32.65361124346867,
+     "daily_mean_error": 31.17056250000001,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 1.2141666666666637,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 37.04802083333333,
+     "rmse": 38.48865530459917,
+     "daily_mean_error": 37.048020833333325,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 1.43333333333333,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 20.396583333333336,
+     "rmse": 23.879190951537705,
+     "daily_mean_error": 17.194625000000002,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 37.62749999999999,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE4": {
+     "mae": 26.038437500000004,
+     "rmse": 28.50593050632184,
+     "daily_mean_error": 1.5075208333333308,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 0.0,
+     "cheapest_window_hit": true,
+     "direction_correct": true
+    }
+   }
+  },
+  "naive_sd": {
+   "status": "ok",
+   "on_time": true,
+   "job_completed_at_utc": "2026-12-22T06:53:02Z",
+   "scored": true,
+   "reason": null,
+   "zones": {
+    "SE1": {
+     "mae": 63.9969375,
+     "rmse": 70.56106695850706,
+     "daily_mean_error": 63.996937499999994,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 24.386666666666667,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE2": {
+     "mae": 71.19972916666667,
+     "rmse": 77.46693610899159,
+     "daily_mean_error": 71.19972916666666,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 29.370833333333334,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    },
+    "SE3": {
+     "mae": 49.187250000000006,
+     "rmse": 54.40279262669641,
+     "daily_mean_error": 49.18724999999999,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 47.45166666666666,
+     "cheapest_window_hit": false,
+     "direction_correct": false
+    },
+    "SE4": {
+     "mae": 38.28060416666667,
+     "rmse": 51.915184046011525,
+     "daily_mean_error": 30.843312499999996,
+     "pinball": null,
+     "coverage": null,
+     "interval_width": null,
+     "cheapest_window_regret": 100.02083333333334,
+     "cheapest_window_hit": false,
+     "direction_correct": true
+    }
+   }
+  }
+ }
+}
