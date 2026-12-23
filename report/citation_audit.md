@@ -58,7 +58,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/2202.13415>
 - Read: working paper version. arXiv 2202.13415v5 (17 March 2023), sections 1, 4 and 5.2. Theorem numbers are those of the arXiv version.
-- Used in `04-theory.tex`: How far it can fall is bounded by how much the distributions of the days differ [barber2023conformal], and for prices that is unknown.
+- Used in `04-theory.tex`: How far it can fall is bounded by how much the joint distribution of the scores changes when a past score and the new one change places [barber2023conformal], and for prices that is unknown.
 - Supports: Theorem 2: with fixed weights, coverage is at least 1-alpha minus the weighted sum of total-variation distances between the residual vector and the same vector with point i and the test point swapped. No assumption on the joint distribution. (section 4, theorem 2)
 - Supports: With equal weights the theorem bounds the loss of ordinary (split) conformal prediction when exchangeability fails. (section 4, discussion of theorem 2)
 
@@ -137,7 +137,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://ei.se/download/18.3f4d315019a0f5489b07296/1761916461843/Sveriges-el-och-naturgasmarknad-2024-Ei-R2025-12.pdf>
 - Read: relevant sections. Pages 7, 13-14, 37-46 and 53.
-- Used in `02-market.tex`: The Swedish regulator explains this by more wind and solar power, and by thermal plants that bid below zero to avoid the cost of stopping and starting [ei2025sveriges].
+- Used in `02-market.tex`: The Swedish regulator links the growing number of negative hours to more wind and solar power, and to thermal plants that bid below zero to avoid the cost of stopping and starting [ei2025sveriges].
 - Supports: Negative prices are explained by more wind and solar power, together with thermal plants that keep running to avoid the cost of stopping and starting. (p. 45)
 
 ### `ei2026sveriges`
@@ -213,7 +213,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/2402.18563>
 - Read: relevant sections. arXiv 2402.18563v1 (28 February 2024), main text and result tables; venue data from the NeurIPS page. The final NeurIPS text was not compared.
-- Used in `03-related-work.tex`: On questions about world events, a system built around a language model came close to the combined forecast of a human crowd without reaching it [halawi2024approaching].
+- Used in `03-related-work.tex`: On questions about world events, a system built around a language model came close to the combined forecast of a human crowd but on average did not reach it [halawi2024approaching].
 - Supports: A retrieval-augmented language model system answers yes/no questions from forecasting platforms; the 914 test questions were published from June 2023, after the models' training cutoffs. (section 3.1)
 - Supports: Brier score 0.179 against 0.149 for the human crowd; accuracy 71.5% against 77.0%; always answering 50% scores 0.250. (section 6.1, main results table)
 
@@ -317,7 +317,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/2008.08004>
 - Read: relevant sections. arXiv v2 (21 Dec 2020), sections 2.4 to 8 with Tables 1 to 4, and the published article (open copy in TU Delft's repository): Table 3 (p. 15) and the test results (p. 16). Other section and table numbers are those of arXiv v2.
-- Used in `03-related-work.tex`: [lago2021forecasting] answered with open data for five markets, open code for two strong benchmarks, one linear (LEAR) and one a deep neural network, and a list of recommended practices: at least a year of test data, daily recalibration, relative errors and statistical tests.
+- Used in `03-related-work.tex`: [lago2021forecasting] answered with open data for five markets, open code for two strong benchmarks, one linear (LEAR) and one a deep neural network, and a list of recommended practices, among them several markets, at least a year of test data, estimating the models again every day, relative errors and statistical tests.
 - Used in `03-related-work.tex`: In the benchmark of [lago2021forecasting], an average of networks had a lower mean absolute error than an average of LEAR models in all five markets.
 - Used in `03-related-work.tex`: Averages of different models are hard to beat in many fields [timmermann2006forecast], and in the benchmark of [lago2021forecasting] averages did better than the single models they consist of.
 - Used in `04-theory.tex`: [lago2021forecasting] use last week's prices, and I follow them so that the definitions agree.
@@ -415,7 +415,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `03-related-work.tex`: [mascarenhas2026leveraging] forecast SE3 in 2024 with an average of LEAR and neural networks and report a mean absolute error of 11.79 EUR/MWh, 0.45 relative to the weekly naive forecast.
 - Used in `08-backtest.tex`: For SE3 in 2024, [mascarenhas2026leveraging] report 0.45, and my backtest gives \BtRmaeLearSEthree{} in a later period.
 - Supports: Directly relevant to Sweden: bidding zone SE3 (and Belgium), test year 2024, forecasts from an average of LEAR and DNN models over windows of 56, 112, 365 and 730 days with daily recalibration. (Section 2, in particular 2.2.4)
-- Supports: SE3 in 2024: weekly naive MAE 26.41 EUR/MWh; ensemble without foreign prices 11.79 (rMAE 0.45); with the German-Luxembourg price of the earlier 10:15 auction 10.89 (rMAE 0.41), the best result. (Table 5)
+- Supports: SE3 in 2024: weekly naive MAE 26.41 EUR/MWh; ensemble without foreign prices 11.79 (rMAE 0.45); with the German-Luxembourg price of the earlier 10:15 auction 10.89 (rMAE 0.41), the best result. A later version (September 2026) prints 10.98 and 0.42 for the last pair in its Table 5 and 10.89 in the text, so the report says "about 11". (Table 5)
 
 ### `nemo2025euphemia`
 
@@ -602,7 +602,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://www.mdpi.com/1996-1073/9/8/621>
 - Read: full text. Published open-access PDF, sections 1 to 5 with Table 1.
-- Used in `03-related-work.tex`: For linear models, letting the lasso choose among many inputs tends to do better than a short list chosen by experts, though not everywhere: on Nordic data the best expert model of [uniejewski2016automated] was slightly ahead of the lasso, though not of a close relative, the elastic net.
+- Used in `03-related-work.tex`: For linear models, letting the lasso choose among many inputs tends to do better than a short list chosen by experts, though not everywhere: on Nordic data the best expert model of [uniejewski2016automated] was slightly ahead of the lasso, though not of the best elastic net, a relative of the lasso that also penalises squared coefficients.
 - Supports: Nord Pool, weekly weighted MAE in percent: naive 11.14, simplest expert model 9.74, best expert model 8.21, full regression with all 107 parameters by least squares 10.13, lasso 8.42, elastic net (mixing parameter 0.75) 8.06. (Table 1)
 - Supports: Selection and shrinkage methods generally do better than expert-built models, and the elastic net is best on the whole. Ridge and stepwise regression are not recommended, and least squares on all inputs does poorly. (Sections 4 and 5)
 

@@ -85,7 +85,10 @@ class ReportData:
 
     @property
     def phase(self) -> Phase:
-        return phase.current(self.rows, self.launch)[0]
+        """The phase of the record; one step back while a checkpoint waits for a late score."""
+        now = phase.current(self.rows, self.launch)[0]
+        waits = any("waiting_for" in t for t in self.summary.get("tests", []))
+        return list(Phase)[list(Phase).index(now) - 1] if waits else now
 
     @property
     def n_days(self) -> int:
@@ -100,14 +103,24 @@ class ReportData:
     def tests(self) -> dict[str, dict[str, Any]]:
         """Test results per checkpoint. A committed snapshot wins over a new computation."""
         computed = {t["checkpoint"]: t for t in self.summary.get("tests", [])}
-        if self.simulated:
-            return computed
-        return {name: frozen_tests(name) or result for name, result in computed.items()}
+        out = {}
+        for c in self.phase.checkpoints:
+            frozen = None if self.simulated else frozen_tests(c)
+            out[str(c)] = (
+                frozen
+                or computed.get(str(c))
+                or hypotheses.evaluate(self.rows, self.launch, self.calibrated_days, c)
+            )
+        return out
 
     @cached_property
     def sensitivity(self) -> list[dict[str, Any]]:
-        """Amendment 4, on every official day so far."""
-        return supplements.sensitivity(self.rows, hypotheses.COMPARISONS)
+        """Amendment 4, on the days of the interim or primary analysis; before day 90 on all days."""
+        rows = self.rows
+        if self.phase.checkpoints:
+            last = hypotheses.cutoff(rows, self.launch, self.phase.checkpoints[0])
+            rows = rows[rows["target_day"] <= last]
+        return supplements.sensitivity(rows, hypotheses.COMPARISONS)
 
     @cached_property
     def calibrated_days(self) -> set[date]:

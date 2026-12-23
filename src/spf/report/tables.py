@@ -408,7 +408,7 @@ FEATURE_TEXT = {
     "doy_cos": ("Day of the year, cosine", ""),
     "is_holiday": ("Public holiday, Midsummer Eve or Christmas Eve", "0/1"),
     "is_bridge_day": ("Working day between a holiday and a weekend", "0/1"),
-    "is_day_before_holiday": ("Day before a public holiday", "0/1"),
+    "is_day_before_holiday": ("Day before such a holiday", "0/1"),
     "price_d1": ("Price, same hour, one day before", "EUR/MWh"),
     "price_d2": ("Price, same hour, two days before", "EUR/MWh"),
     "price_d7": ("Price, same hour, one week before", "EUR/MWh"),
@@ -520,7 +520,7 @@ def excluded(data: ReportData) -> str:
 
 
 def replay() -> str:
-    """Outcomes of the full replay on GitHub's runners per processor setting, from the audit file."""
+    """Outcomes of the full replay on GitHub's runners, by the setting that was used for it."""
     days = json.loads(REPLAY_FILE.read_text(encoding="utf-8"))["replay"]
     outcomes = pd.DataFrame(
         [

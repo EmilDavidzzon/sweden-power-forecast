@@ -39,7 +39,7 @@ c_i=\mathrm{SHA256}\bigl(c_{i-1}\,\Vert\,v_i\,\Vert\,f_i\bigr),\qquad c_0=\under
 \end{equation}
 The list of $c_i$ is stored in the repository. If an old forecast is altered, removed or moved, its link and all later links no longer match, and an automatic check fails.
 
-The chain proves less than one might think. Whoever controls the repository could alter a file and recompute every link after it. So the chain makes a change \emph{visible to anyone who has an earlier copy}, and it catches accidents. It does not prove \emph{when} a file was made. That evidence comes from outside: GitHub's record of each run, and a rule on the repository that forbids rewriting its history for everyone including me. What a reader has to trust is therefore GitHub.
+The chain has a limit. Whoever controls the repository could alter a file and recompute every link after it. So the chain makes a change \emph{visible to anyone who has an earlier copy}, and it catches accidents. It does not prove \emph{when} a file was made. That evidence comes from outside: GitHub's record of each run, and a rule on the repository that forbids rewriting its history for everyone including me. What a reader has to trust is therefore GitHub.
 
 \section{Frozen models}
 \label{sec:frozen}
@@ -55,25 +55,27 @@ The hypotheses, the error measure, the type of test and the dates of analysis we
 
 \begin{table}[htbp]
 \centering\small
-\caption[The registered hypotheses]{The registered hypotheses, as amended. ``Error'' is the mean absolute error (MAE) of P50. A \emph{common day} is a delivery day on which both models of a comparison have been scored. H1 is the primary hypothesis.} % static-ok
+\caption[The registered hypotheses]{The registered hypotheses, as amended. ``Error'' is the mean absolute error (MAE) of P50. A \emph{common day} is a delivery day on which both models of a comparison have been scored. H1 is the primary hypothesis. The plan does not state the days for H7; the program treats it like H2 to H5.} % static-ok
 \label{tab:hypotheses}
 \widetable{\begin{tabular}{@{}lllll@{}}
 \toprule
  & Prediction & Zone & Days in the primary analysis & Test \\
 \midrule
 H1 & \code{gbm\_v1} has a lower error than \code{naive\_sd} & SE3 & first 180 common days & one-sided, Holm \\
-H2 & \code{gbm\_v1} has a lower error than \code{naive\_sd} & SE4 & the same days as H1 & one-sided, Holm \\
-H3 & \code{lear\_v1} has a lower error than \code{naive\_sd} & SE3 & the same days as H1 & one-sided, Holm \\
-H4 & \code{gbm\_v1} and \code{lear\_v1} differ in error & SE3 & the same days as H1 & two-sided, Holm \\
-H5 & \code{claude\_v1} has a higher error than \code{gbm\_v1} & SE3 & the same days as H1 & one-sided, Holm \\
+H2 & \code{gbm\_v1} has a lower error than \code{naive\_sd} & SE4 & its common days up to the last day of H1 & one-sided, Holm \\
+H3 & \code{lear\_v1} has a lower error than \code{naive\_sd} & SE3 & as H2 & one-sided, Holm \\
+H4 & \code{gbm\_v1} and \code{lear\_v1} differ in error & SE3 & as H2 & two-sided, Holm \\
+H5 & \code{claude\_v1} has a higher error than \code{gbm\_v1} & SE3 & as H2 & one-sided, Holm \\
 \addlinespace
 H6 & 80\% interval of \code{gbm\_v1} covers 75\% to 85\% & SE3 & delivery days 29 to 180 & none, exploratory \\
-H7 & \code{gbm\_adaptive\_v1} and \code{gbm\_v1} differ in error & SE3 & the same days as H1 & two-sided, exploratory \\
+H7 & \code{gbm\_adaptive\_v1} and \code{gbm\_v1} differ in error & SE3 & as H2 & two-sided, exploratory \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Tests on live data are computed on three occasions: for delivery days 1 to 90 (interim, no conclusions), for the first 180 common days of H1 (primary, the only one that draws conclusions), and for delivery days 1 to 365 (final, reported beside the primary one). The primary analysis can be made on 2 June 2027 at the earliest. The plan gives no reasons for choosing SE3, 180 days, or the range from 75\% to 85\%. They can be judged afterwards: SE3 is where most of the electricity is used, and Section~\ref{sec:power} estimates what 180 days can detect. % static-ok
+H1 to H5 are each tested against a null hypothesis of no difference. A hypothesis is called supported when its null hypothesis is rejected in the predicted direction, or in either direction for H4. Holm's correction keeps the probability of one or more false rejections among the five at 5\%, under the conditions in Section~\ref{sec:dm}. % static-ok
+
+Tests on live data are computed on three occasions: for delivery days 1 to 90 (interim, no conclusions), for the first 180 common days of H1 (primary, the only one that draws conclusions), and for delivery days 1 to 365 (final, reported beside the primary one). The program computes no test for a pair with fewer than thirty common days, a limit that the plan does not mention. The primary analysis can be made when delivery day 2 June 2027 has been scored, at the earliest. The plan gives no reasons for choosing SE3, 180 days, or the range from 75\% to 85\%, and it names no smallest improvement that would matter in practice. The choices can be judged afterwards: SE3 is where most of the electricity is used, and Section~\ref{sec:power} estimates what 180 days can detect. % static-ok
 
 On 23 December, with twenty days scored, I added nine amendments. An audit of the code had found that it did not do exactly what the document said. It would, for example, have shown significance tests from day 30 instead of day 90, and it tested H5 in the wrong direction. No test had yet been computed on live data. Most amendments clarify or fill a gap. Four concern choices that a critical reader should look at, because the errors of all models were known when they were made: which variance decides (number 3), which days are used (number 5), what happens if day 180 and day 365 disagree (number 6), and the zone for the exploratory H7 (number 9). Each amendment states what was known at the time.
 
@@ -104,7 +106,7 @@ The language model remembers the answers & Every delivery day is later than the 
 \addlinespace
 The provider changes or withdraws the language model & The exact version is named, and automatic replacement by another model is switched off & Changes under the same name could not be detected. The provider promises to keep the version until 28 September 2027, about two months before day 365. If it ends early, so does \code{claude\_v1} (amendment 7) \\
 \addlinespace
-One unusual season decides the result & The tests are repeated after 365 days; results are shown per month & The conclusions rest on December to June. Summer and autumn enter only on day 365, which is reported beside them. Even a year is one draw of weather, water and fuel prices \\
+One unusual season decides the result & The tests are repeated after 365 days; results are shown per month & The primary analysis covers only December to June (Section~\ref{sec:limits}). Even a year is one draw of weather, water and fuel prices \\
 \addlinespace
 I build both the contest and the contestants & Public code; the same scoring code for all; an audit with separate code & Effort was not spread equally over the models \\
 \bottomrule

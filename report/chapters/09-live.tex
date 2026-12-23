@@ -1,13 +1,13 @@
 \chapter{Live results}
 \label{ch:live}
 
-Everything in this chapter that can change is made by code from the scores in the repository: every number, table and figure, and every sentence that says which model is ahead. The explanations around them were written once and do not depend on the numbers. The chapter covers the official forecasts only, that is, those issued before the auction closed.
+Everything in this chapter that can change is made by code from the scores in the repository: every number, table and figure, and, from day 30, every sentence that compares models. The explanations around them were written once and do not depend on the numbers. The chapter covers the official forecasts only, that is, those issued before the auction closed. % static-ok
 
-\noindent\input{generated/text-phase}
+\input{generated/text-phase}
 
 \section{The record so far}
 
-\input{generated/text-status}
+\input{generated/text-status}%
 Table~\ref{tab:live-status} counts the files. A forecast is usable if the model ran without an error and its output passed validation. It is scored if it was also on time by both checks described in Section~\ref{sec:gate}.
 
 \begin{table}[htbp]
@@ -42,7 +42,7 @@ Table~\ref{tab:live-accuracy} gives the mean absolute error (MAE): the average d
 
 \input{generated/text-accuracy}
 
-Averages hide how much a single day matters. Table~\ref{tab:live-spread} shows the spread of the daily errors in SE3, the zone of the primary hypothesis, and each model's hardest day. The standard deviation describes how one model's errors vary from day to day. It is not a margin of error for the average, and it says nothing about the difference between two models: they face the same days, so their errors rise and fall together.
+Table~\ref{tab:live-spread} shows the spread of the daily errors in SE3, the zone of the primary hypothesis, and each model's hardest day. The standard deviation describes how one model's errors vary from day to day. It is not a margin of error for the average, and it says nothing about the difference between two models: they face the same days, so their errors rise and fall together.
 
 \begin{table}[htbp]
 \centering\small
@@ -107,7 +107,7 @@ The intervals of the two GBMs are adjusted by conformal calibration (Section~\re
 \end{figure}
 \fi
 
-Coverage is the easier half of the question. An interval can cover well by being uselessly wide, and it can miss on one side only. The mean error in Table~\ref{tab:live-bias} shows whether a model's P50 tends to be too low (negative) or too high, together with the share of hours in which the price ended above P50. Over many days that share should be close to one half. A mean error that is not zero is no fault in itself when prices are skewed (Section~\ref{sec:loss}).
+Coverage alone is not enough. An interval can cover well by being uselessly wide, and it can miss on one side only. The mean error in Table~\ref{tab:live-bias} shows whether a model's P50 tends to be too low (negative) or too high, together with the share of hours in which the price ended above P50. Over many days that share should be close to one half. A mean error that is not zero is no fault in itself when prices are skewed (Section~\ref{sec:loss}).
 
 \begin{table}[htbp]
 \centering\small
@@ -130,16 +130,16 @@ A household with an electric car needs to know when to charge it. For each day I
 \widetable{\input{generated/tab-live-cheapest}}
 \end{table}
 
-A low MAE does not guarantee a good choice of hours. A forecast can be far too low all day and still have the right shape, and then it picks the right hours. The figures for Claude in SE1 include one stored value that breaks the rule for ties, in its favour (Appendix~\ref{app:incidents}).
+A low MAE does not guarantee a good choice of hours. A forecast can be far too low all day and still have the right shape, and then it picks the right hours. On one day the stored figures for Claude in SE1 break the rule for ties, in its favour (Appendix~\ref{app:incidents}).
 
 \section{A language model as a competitor}
 \label{sec:live-claude}
 
-Claude receives two weeks of prices, the weather forecast and the calendar as text, and answers with three quantiles for every hour. Nothing in it was fitted to Swedish prices for this project.
+Section~\ref{sec:claude} describes how Claude is asked. Nothing in it was fitted to Swedish prices for this project.
 
 \input{generated/text-claude}
 
-A second answer is requested when the first one fails validation, for example when a P10 is higher than the P50. The model is then told what was wrong and tries once more. This rule was fixed before launch. A language model reads and writes text in pieces called tokens, and is paid for by the token. One forecast, including any second answer, used \LiveClaudeTokensIn{} input tokens and \LiveClaudeTokensOut{} output tokens on average, and the median forecast took \LiveClaudeSeconds{} seconds.
+A second answer is requested only when the first one fails validation. A language model reads and writes text in pieces called tokens, and is paid for by the token. One forecast, including any second answer, used \LiveClaudeTokensIn{} input tokens and \LiveClaudeTokensOut{} output tokens on average, and the median forecast took \LiveClaudeSeconds{} seconds.
 
 \section{Three days chosen by a rule}
 
@@ -155,7 +155,7 @@ Examples are easy to pick so that a model looks good. The three days in Figure~\
 \section{The registered hypotheses}
 \label{sec:hypotheses}
 
-The hypotheses, the tests and the days on which they may be computed are fixed in the pre-registration (Table~\ref{tab:hypotheses} and Appendix~\ref{app:prereg}). Tests on live data are computed three times and at no other moment: on the first ninety delivery days, in the primary analysis after one hundred and eighty common days, and after a year. Only the primary analysis draws conclusions. On the same dates the program also computes uncorrected tests for other pairs of models and other zones. They are stored with the scores as a description, were not registered, and are not used here.
+Section~\ref{sec:prereg} lists the hypotheses and the three dates on which they are tested. On the same dates the program also computes uncorrected tests for other pairs of models and other zones. They are stored with the scores as a description, were not registered, and are not used here.
 
 \input{generated/hypotheses}
 

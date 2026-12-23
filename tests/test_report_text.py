@@ -146,14 +146,37 @@ def test_failed_primary_hypothesis_gives_the_registered_headline() -> None:
     assert "does not beat a naive benchmark on live Swedish prices" in registered
 
 
+def checkpoint_result(**change: dict) -> dict:
+    """An interim or final result in which every hypothesis passes both versions of the test."""
+    family = [
+        {"id": f"H{i}", "confirmatory": True, "p_value_holm": 0.01, "p_value_hac_holm": 0.02}
+        | change.get(f"H{i}", {})
+        for i in range(1, 6)
+    ]
+    h6 = {"id": "H6", "confirmatory": False, "n": 100, "coverage": 0.8, "in_range": True}
+    h6 |= {"bootstrap_interval": None} | change.get("H6", {})
+    return {"checkpoint": "final", "alpha": 0.05, "hypotheses": [*family, h6]}
+
+
+def test_every_checkpoint_says_when_the_two_versions_disagree() -> None:
+    assert "not robust" not in text.tests(checkpoint_result())
+    out = text.tests(checkpoint_result(H2={"p_value_hac_holm": 0.06}))
+    assert "For H2 the two versions of the test disagree, so the result is not robust." in out
+
+
+def test_rounding_never_contradicts_the_verdict_on_h6() -> None:
+    assert "80.0\\% of the hours" in text.tests(checkpoint_result())
+    out = text.tests(checkpoint_result(H6={"coverage": 0.85004, "in_range": False}))
+    assert "85.004\\% of the hours over 100 days, outside" in out
+
+
 def test_sensitivity_names_the_pairs_that_change() -> None:
     pairs = [{"id": f"H{i}", "same_order": i not in (2, 5)} for i in range(1, 6)]
     changed = SimpleNamespace(sensitivity=pairs, phase=Phase.INTERIM)
     assert text.sensitivity(changed).endswith("pairs of H2 and H5.")
     same = [p | {"same_order": True} for p in pairs]
-    assert "does not change" in text.sensitivity(
-        SimpleNamespace(sensitivity=same, phase=Phase.INTERIM)
-    )
+    unchanged = text.sensitivity(SimpleNamespace(sensitivity=same, phase=Phase.PRIMARY))
+    assert "does not change" in unchanged and "days of the primary analysis" in unchanged
 
 
 def test_tables_escape_and_align() -> None:

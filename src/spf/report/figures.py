@@ -337,9 +337,8 @@ def effective_sample(_: ReportData) -> Figure:
 
 
 def backtest_months(data: ReportData) -> Figure:
-    """Backtest MAE per month, averaged over the four zones."""
-    fig, axes = _figure(3.0)
-    ax = axes[0, 0]
+    """Backtest MAE per month over the four zones: all models, and those that learn from data."""
+    fig, axes = _figure(3.0, 1, 2)
     months = list(data.backtest["by_month"])
     x = np.arange(len(months))
     for m in (m for m in MODELS if m != "claude_v1"):
@@ -351,12 +350,15 @@ def backtest_months(data: ReportData) -> Figure:
             )
             for month in months
         ]
-        ax.plot(x, y, **_model_style(m))
+        for ax in axes[0, 1:] if not m.startswith("naive") else ():
+            ax.plot(x, y, **_model_style(m))
+        axes[0, 0].plot(x, y, **_model_style(m))
     labels = [date.fromisoformat(f"{m}-01") for m in months]
-    ax.set_xticks(x[::3], [f"{d:%b %Y}" for d in labels[::3]])
-    ax.set(ylabel=f"Backtest MAE ({PRICE})")
-    ax.set_ylim(bottom=0)
-    _legend_below(fig, ax, 3)
+    for ax in axes[0]:
+        ax.set_xticks(x[::6], [f"{d:%b %Y}" for d in labels[::6]])
+        ax.set_ylim(bottom=0)
+    axes[0, 0].set(ylabel=f"Backtest MAE ({PRICE})")
+    _legend_below(fig, axes[0, 0], 3)
     return fig
 
 

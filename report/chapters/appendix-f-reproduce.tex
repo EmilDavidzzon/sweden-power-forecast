@@ -19,7 +19,7 @@ On 23 December 2026 all days scored until then were recomputed on GitHub's serve
 
 \begin{table}[htbp]
 \centering\small
-\caption[Recomputed forecasts]{Forecasts of the first twenty days, recomputed on 23 December 2026: six models per day, for all four zones. AVX-512 is the processor setting of the original run. % static-ok
+\caption[Recomputed forecasts]{Forecasts of the first twenty days, recomputed on 23 December 2026: six models per day, for all four zones. AVX-512 is the processor setting used when they were recomputed. It matters only for the tree models. % static-ok
 }
 \label{tab:replay}
 \input{generated/tab-replay}
@@ -28,4 +28,4 @@ On 23 December 2026 all days scored until then were recomputed on GitHub's serve
 
 Claude's forecasts cannot be recomputed, since the same prompt can give another answer. What can be checked is that the stored prompt follows from the stored inputs, and that the published forecast is the stored answer. Both checks are part of \code{spf audit}.
 
-The report itself is built by \code{uv run -{}-group report spf report build}. Numbers, tables and figures are made from the repository's files in the process, and no live number is typed by hand.
+The report itself is built by \code{uv run -{}-group report spf report build}. Numbers, tables and figures are made from the repository's files in the process, and no live number is typed by hand outside the passages about fixed days.

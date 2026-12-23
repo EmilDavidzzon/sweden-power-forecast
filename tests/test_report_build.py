@@ -51,6 +51,31 @@ def test_only_reached_checkpoints_appear(simulated) -> None:
         assert texts["conclusion"].split("\n\n")[-len(names)].startswith("H6")
 
 
+def test_no_sentence_compares_two_models_before_day_30(simulated) -> None:
+    names = ("accuracy", "cheapest", "claude", "sensitivity", "results")
+    early = simulated.phase is Phase.START
+    texts = text.all_texts(simulated)
+    assert ("GBM" in " ".join(texts[n] for n in names)) is not early
+
+
+def test_sensitivity_uses_the_days_of_the_analysis_it_belongs_to(simulated) -> None:
+    n = simulated.sensitivity[0]["all_days"]["n"]
+    if simulated.phase.checkpoints:
+        result = simulated.tests[simulated.phase.checkpoints[0]]
+        assert n == next(h for h in result["hypotheses"] if h["id"] == "H1")["n"]
+    else:
+        assert n == int(simulated.averages.loc[("gbm_v1", "SE3"), "n"])
+
+
+def test_report_stays_one_step_back_while_a_checkpoint_waits(tmp_path) -> None:
+    data = ReportData(write_record(tmp_path, PHASE_DAYS["primary"]), simulated=True)
+    waiting = {"checkpoint": "primary", "waiting_for": ["2027-05-01"]}
+    data.__dict__["summary"] = data.summary | {"tests": [waiting]}
+    assert data.phase is Phase.INTERIM
+    assert list(data.tests) == ["interim"]
+    assert "Interim look" in build.hypotheses_tex(data)
+
+
 @pytest.mark.skipif(shutil.which("pdflatex") is None, reason="needs pdfLaTeX")
 def test_pdf_builds_without_problems(simulated, tmp_path) -> None:
     built = build.build(simulated, tmp_path / "report")

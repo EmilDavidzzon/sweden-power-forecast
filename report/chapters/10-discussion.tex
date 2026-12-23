@@ -7,7 +7,7 @@ The first part of this chapter consists of dated notes. Each was written on the 
 
 \section{What the design can show}
 
-The design can answer a narrow question well: over these days, in this market, did one published recipe have a smaller average error than another, by more than chance would explain? For that question two common objections to forecasting studies are much weaker here: that information from the future was used, and that the comparison was chosen after the results were known. Nor can a bad day be removed.
+The design can answer a narrow question well: over these days, in this market, did one published recipe have a smaller average error than another, by more than chance would explain? For that question two common objections to forecasting studies are much weaker here: that information from the future was used, and that the comparison was chosen after the results were known. Nor can a day be removed because the models did badly on it. The plan excludes only late forecasts, days without confirmed results and documented outages of a source, and the two days with degraded weather data are none of these.
 
 It cannot say why. If the trees lose to LEAR, the reason may be the trees, their settings, their inputs or the way they weight old data, and the experiment varies all of these at once. The exception is H7, where two models differ in one respect only. Nor can it say what a more skilled specialist would have achieved with any of the methods.
 
@@ -20,12 +20,13 @@ A difference can also be statistically clear and practically irrelevant. For a h
 If a simple model and a complicated one perform alike, that is a result in favour of the simple one. LEAR's coefficients for one hour can be printed on a page. The trees are 300 small steps in each of twelve models, and Claude's reasoning cannot be inspected at all. % static-ok
 
 \section{Limits}
+\label{sec:limits}
 
-\emph{One market and one stretch of time.} Swedish prices depend on water, wind and the state of the nuclear plants. A wet year and a dry year are different markets, and one year is only one of them. The conclusions will rest on December to June. Summer and autumn enter only on day 365, in an analysis that is reported beside them. % static-ok
+\emph{One market and one stretch of time.} Swedish prices depend on water, wind and the state of the nuclear plants. Results from a wet year may not hold in a dry one. The conclusions will rest on December to June. Summer and autumn enter only on day 365, in an analysis that is reported beside them. % static-ok
 
 \emph{Public and incomplete inputs.} The models know nothing about planned outages, reservoir levels, transmission capacity, expected demand or fuel prices. The results say how far one gets with past prices, a weather forecast and a calendar.
 
-\emph{One language model with one prompt.} H5 concerns \code{claude\_v1}: one version, one prompt that was never optimised, one answer per day, and two weeks of history. Another prompt, or the median of several answers, could give another result. General statements about language models do not follow, in either direction.
+\emph{One language model with one prompt.} H5 concerns \code{claude\_v1}: one version, one prompt that was never optimised, one answer per day, and two weeks of history. Another prompt, or the median of several answers, could give another result. A day on which Claude fails leaves the comparison, and if such days are difficult ones, that would flatter it. The number of days is therefore reported for every pair. General statements about language models do not follow, in either direction.
 
 \emph{A test that treats days as independent.} The registered statistic ignores correlation between days. The alternative that does not is shown next to it, and if the two disagree, the result should be treated as uncertain even where the rule says that a hypothesis is supported.
 

@@ -130,8 +130,8 @@ def hypotheses_tex(data: ReportData) -> str:
 \centering\small
 \caption[{CHECKPOINT_TITLE[checkpoint]}]{{{CHECKPOINT_TITLE[checkpoint]}: H1 to H5 and H7. $\bar d$ is the mean absolute error of A
 minus that of B in EUR/MWh, so a negative value favours A. H1 to H3 and H5 are one-sided, H4 and H7
-two-sided. H7 is exploratory and has no Holm correction. The standard statistic decides; the HAC
-version is shown next to it.}}
+two-sided. H7 is exploratory and has no Holm correction. The standard statistic is the registered one;
+the HAC version is shown next to it.}}
 \label{{tab:tests-{checkpoint}}}
 \widetable{{\input{{generated/tab-tests-{checkpoint}}}}}
 \end{{table}}

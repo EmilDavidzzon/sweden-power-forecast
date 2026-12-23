@@ -29,7 +29,7 @@ IN_SENTENCE = {
     "ensemble_v1": "the ensemble",
     "claude_v1": "Claude",
 }
-COUNT = ("no", "one", "two", "three", "four", "five", "six", "seven")
+COUNT = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 UNIT = "EUR/MWh"
 # PREREGISTRATION.md, "What would count as a negative result"
 NEGATIVE_HEADLINE = (
@@ -103,7 +103,7 @@ def accuracy(data: ReportData) -> str:
         return "There is no day on which every model was scored, so the models are not ranked."
     if data.phase is Phase.START:
         return (
-            f"All {COUNT[table.shape[1]]} models were scored on {_days(n)}. That is too few to rank "
+            f"All {count(table.shape[1], 'model')} were scored on {_days(n)}. That is too few to rank "
             "them, and the table is shown without comment until day 30."
         )
     errors = table.loc["all"].sort_values(kind="stable")
@@ -115,7 +115,7 @@ def accuracy(data: ReportData) -> str:
     )
     others = [f"{IN_SENTENCE[m]} ({number(errors[m])})" for m in errors.index if m not in best]
     days = "On the one day" if n == 1 else f"On the {number(n, 0)} days"
-    out = [f"{days} when all {COUNT[table.shape[1]]} models were scored, {_lower(first)}"]
+    out = [f"{days} when all {count(table.shape[1], 'model')} were scored, {_lower(first)}"]
     out[0] += f", followed by {listing(others)}." if others else "."
     winners = {z: lowest(table.loc[z]) for z in ZONES}
     if len({tuple(w) for w in winners.values()}) == 1:
@@ -158,6 +158,8 @@ def coverage(data: ReportData) -> str:
             f"{hypotheses.H6_LAST_DAY} at the latest, it contained {percent(h6['coverage'])}. "
             f"That is {side} the range of {low} to {high} registered in H6."
         )
+        if data.phase not in (Phase.PRIMARY, Phase.FINAL):
+            out.append("H6 is judged in the primary analysis.")
     else:
         out.append("There is no scored day with a calibrated interval yet, so H6 has no data.")
     return " ".join(out)
@@ -168,7 +170,12 @@ def _days(n: int) -> str:
 
 
 def cheapest(data: ReportData) -> str:
-    """The cheapest three hours in words a household understands."""
+    """The cheapest three hours in words a household understands, from day 30."""
+    if data.phase is Phase.START:
+        return (
+            "Table~\\ref{tab:live-cheapest} gives this extra cost for every model. It is shown "
+            "without comment until day 30."
+        )
     regret = data.averages["cheapest_window_regret"].xs("SE3", level="zone").astype(float)
     hit = data.averages["cheapest_window_hit"].xs("SE3", level="zone").astype(float)
     n = int(data.averages.loc[("gbm_v1", "SE3"), "n"])
@@ -181,19 +188,25 @@ def cheapest(data: ReportData) -> str:
         "Take a household in SE3 that charges a car for three hours in a row and lets a forecast "
         f"choose when. Over {_days(n)} it would on average have paid {' and '.join(extra)} more than "
         "with perfect foresight. The forecasts named exactly the right three hours on "
-        f"{' and '.join(exact)}. Taxes and grid fees come on top and do not depend on the choice."
+        f"{' and '.join(exact)} in SE3. Taxes and grid fees come on top and do not depend on the choice."
     )
 
 
 def claude(data: ReportData) -> str:
-    """Claude next to GBM on their common days in SE3, its retries and its cost."""
+    """Claude's retries and its cost and, from day 30, its error next to GBM's in SE3."""
     calls = data.claude_calls
-    h5 = next(r for r in data.sensitivity if r["id"] == "H5")["all_days"]
     retried = int((calls["attempts"] > 1).sum())
-    out = [
-        f"On the {_days(h5['n'])} when both were scored in SE3, Claude's mean absolute error is "
-        f"{number(h5['mae_b'])} {UNIT} and GBM's {number(h5['mae_a'])}.",
-        f"A second answer was needed for {number(retried, 0)} of its {number(len(calls), 0)} forecasts.",
+    out = []
+    if data.phase is not Phase.START:
+        in_zone = data.rows[data.rows["zone"] == "SE3"]
+        maes = in_zone.pivot(index="target_day", columns="model_id", values="mae")
+        maes = maes[["claude_v1", "gbm_v1"]].dropna().astype(float)
+        out.append(
+            f"On the {_days(len(maes))} when both were scored in SE3, Claude's mean absolute error "
+            f"is {number(maes['claude_v1'].mean())} {UNIT} and GBM's {number(maes['gbm_v1'].mean())}."
+        )
+    out += [
+        f"A second answer was needed in {number(retried, 0)} of {number(len(calls), 0)} runs.",
         f"The calls have cost {number(calls['cost_usd'].sum(), 2)} US dollars in total.",
     ]
     return " ".join(out)
@@ -201,16 +214,27 @@ def claude(data: ReportData) -> str:
 
 def sensitivity(data: ReportData) -> str:
     """Whether leaving out the two degraded days changes the order of any pair, from day 30."""
+    days = {
+        Phase.INTERIM: "delivery days 1 to 90",
+        Phase.PRIMARY: "the days of the primary analysis",
+        Phase.FINAL: "the days of the primary analysis",
+    }.get(data.phase, "every day so far")
+    sample = f"The table covers {days}."
     if data.phase is Phase.START:
-        return "The models are not compared before day 30, so the table is shown without comment."
+        return (
+            f"{sample} The models are not compared before day 30, so it is shown without comment."
+        )
     changed = [r["id"] for r in data.sensitivity if r["same_order"] is False]
     if changed:
         noun = "pair" if len(changed) == 1 else "pairs"
         return (
-            f"Leaving out the two days changes which model has the lower error in the {noun} of "
+            f"{sample} Leaving out the two days changes which model has the lower error in the {noun} of "
             f"{listing(changed)}."
         )
-    return "Leaving out the two days does not change which model has the lower error in any pair."
+    return (
+        f"{sample} Leaving out the two days does not change which model has the lower error in any "
+        "pair."
+    )
 
 
 # --- the registered hypotheses, only when the phase allows them --------------------
@@ -265,8 +289,12 @@ def _h6(result: dict[str, Any]) -> str:
         return "H6 has no calibrated days."
     side = "inside" if r["in_range"] else "outside"
     low, high = (percent(x) for x in hypotheses.H6_RANGE)
+    # one decimal, or up to four where rounding would move the coverage across a limit of the range
+    digits = next(
+        (d for d in (1, 2, 3) if (75 <= rounded(100 * r["coverage"], d) <= 85) == r["in_range"]), 4
+    )
     text = (
-        f"H6: GBM's interval in SE3 contained {percent(r['coverage'], 1)} of the hours over "
+        f"H6: GBM's interval in SE3 contained {percent(r['coverage'], digits)} of the hours over "
         f"{_days(r['n'])}, {side} the registered range of {low} to {high}"
     )
     if r["bootstrap_interval"]:
@@ -278,6 +306,11 @@ def _h6(result: dict[str, Any]) -> str:
     return text + "."
 
 
+def _agree(r: dict[str, Any], alpha: float) -> bool:
+    """Whether the standard and the HAC version give the same answer after Holm (amendment 3)."""
+    return (r["p_value_holm"] < alpha) == (r["p_value_hac_holm"] < alpha)
+
+
 def tests(result: dict[str, Any]) -> str:
     """What a checkpoint shows. Conclusions are drawn in the primary analysis only."""
     family = [r for r in result["hypotheses"] if r["confirmatory"]]
@@ -287,6 +320,13 @@ def tests(result: dict[str, Any]) -> str:
     text = f"The Holm-adjusted $p$-value is below 0.05 for {listing(below)}" if below else (
         "No Holm-adjusted $p$-value is below 0.05"
     )  # fmt: skip
+    fragile = [r["id"] for r in family if "p_value_holm" in r and not _agree(r, result["alpha"])]
+    if fragile:
+        ending = "result is" if len(fragile) == 1 else "results are"
+        text += (
+            f". For {listing(fragile)} the two versions of the test disagree, so the {ending} "
+            "not robust"
+        )
     closing = {
         Phase.INTERIM: "This is an interim look and no conclusion is drawn from it.",
         Phase.FINAL: "These results stand next to the conclusions of the primary analysis and do "
@@ -302,7 +342,8 @@ def headline(primary: dict[str, Any]) -> str:
         return _finding(h1)
     return (
         f"{NEGATIVE_HEADLINE} {_finding(h1)} Judging by the backtest, a true difference of "
-        f"\\PowerRegisteredHOne{{}} {UNIT} would have been found with 80\\% probability."
+        f"\\PowerRegisteredHOne{{}} {UNIT} would have been found with 80\\% probability "
+        "without Holm's correction, and one of \\PowerStrictestHOne{} in its strictest step."
     )
 
 
@@ -328,7 +369,7 @@ def results(data: ReportData) -> str:
             f"mean absolute errors over the four zones lie between {number(errors.iloc[0])} and "
             f"{number(errors.iloc[-1])} {UNIT}"
         )
-    dates = day_text(data.launch + pd.Timedelta(days=phase.PRIMARY_COMMON_DAYS - 1))
+    primary_day = day_text(data.launch + pd.Timedelta(days=phase.PRIMARY_COMMON_DAYS - 1))
     caution = {
         Phase.START: "It is too early to compare the models",
         Phase.DESCRIPTIVE: "These are averages only, and nothing has been tested",
@@ -336,7 +377,8 @@ def results(data: ReportData) -> str:
     }[data.phase]
     return (
         f"After {_days(n)} on which every model was scored, {spread}. {caution}. The registered analysis "
-        f"comes after 180 common days, on {dates} at the earliest."
+        f"comes after 180 common days, when delivery day {primary_day} has been scored at the "
+        "earliest."
     )
 
 
@@ -351,8 +393,8 @@ def conclusion(data: ReportData) -> str:
         )
         return (
             f"There is no conclusion yet.{looked} The registered analysis uses the first 180 days on "
-            f"which both GBM and the similar-day benchmark are scored in SE3. It can be made on {date} "
-            "at the earliest, and later if a day is missed. Until then the tables in "
+            f"which both GBM and the similar-day benchmark are scored in SE3. It can be made when delivery "
+            f"day {date} has been scored, and later if a day is missed. Until then the tables in "
             "Chapter~\\ref{ch:live} describe what has happened and nothing more."
         )
     primary = data.tests["primary"]
