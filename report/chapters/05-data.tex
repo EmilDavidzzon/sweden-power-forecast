@@ -1,0 +1,51 @@
+\chapter{Data}
+\label{ch:data}
+
+\section{Prices}
+
+The true prices, and the past prices that the models use, come from the open service elprisetjustnu.se, which republishes the auction results for the four Swedish zones. The raw responses are stored in the repository as they were received, from \DescStart{} onwards. Everything else is computed from them, so an outsider can start from the same files. Licences and terms for all sources are listed in Appendix~\ref{app:sources}.
+
+A second source guards against errors in the first. Every scored day is compared with the ENTSO-E Transparency Platform, where Europe's grid operators publish the same prices. If the two differ by more than 0.01 \eurmwh, which is the precision of both, the day is flagged. Before the launch I compared 4\,272 zone-days, from January 2024 to 3 December 2026, and found no difference. ENTSO-E's terms do not list day-ahead prices among the data that may be freely republished, so only the size of the difference is stored.
+
+A day of prices is used only if it has the right number of periods, covers the whole day without gaps or duplicates, and contains only finite numbers. Unusual values are reported but never cut off. A price of 700 \eurmwh{} is a fact, and removing it would make every model look better.
+
+\paragraph{Days with 23 and 25 hours.} The change to summer time and back makes one day a year an hour short and another an hour long. On the two long days in the data, 27 October 2024 and 26 October 2025, the source gives the wrong end time for the last period before the clocks go back. The start times are right. The program therefore ignores the stated end and lets each period last until the next one begins. For the models each day is put on a grid of 24 hours: the missing hour is filled with the mean of its neighbours and the doubled hour is averaged. Forecasts and scores use the real hours.
+
+\section{Weather}
+\label{sec:weather}
+
+Weather forecasts come from the European Centre for Medium-Range Weather Forecasts (ECMWF) through the free service Open-Meteo \citep{zippenfenig2023open}. Open-Meteo keeps whole forecast runs in an archive, identified by the time at which the weather model was started. That is what makes honest training possible: a model that is trained to use the \emph{forecast} of Tuesday's wind, as it was on Monday morning, learns how much such a forecast is worth. Training on the weather that actually occurred would teach it to trust the wind too much.
+
+The archive of single runs starts in March 2024, so the first training day with a proper weather forecast is 15 March 2024. The run used for delivery day $T$ is the one started at 00 UTC the day before.
+
+Seventeen places are used. For each zone they are reduced to a few numbers. The temperature index is the mean over the zone's largest cities, weighted by population; only SE3 has more than one city in it, with Stockholm, Gothenburg, Uppsala and Västerås. The wind index is the mean wind speed at 100 metres over places with much wind power. A cube of the wind index, cut off at 25 m/s, stands in for the power curve of a wind turbine, whose output rises steeply with the wind and stops growing when the turbine reaches full power. Solar radiation is used for SE3 and SE4, and the wind in Hamburg and Esbjerg represents the neighbours to the south. The places and weights are my own rough choices, made before launch. A proper wind-power forecast would know where every turbine stands.
+
+\section{What was public when}
+\label{sec:available}
+
+Section~\ref{sec:loss} defined a valid forecast as a function of the information public at the issue time $s_T$. The program enforces the definition record by record. Table~\ref{tab:available} gives the rules. The part that builds the inputs selects only records with $a\le s_T$ and then checks every record it used. If one became public later, it stops with an error. The same code runs live and in the backtest.
+
+\begin{table}[htbp]
+\centering\small
+\caption[When each input counts as public]{When each input counts as public. The rules are on the cautious side for prices and close to reality for the weather.}
+\label{tab:available}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}@{}}
+\toprule
+Input & Public from & Reason \\
+\midrule
+Prices of day $X$ & 14:00 Swedish time on day $X-1$ & final results normally come at 13:05 \\
+Weather run & start of the run plus six hours & the hours needed arrive about six hours after the start \\
+Older weather archive & the hour concerned minus 39 hours & used only if a run is missing \\
+Latest weather forecast & the moment it was fetched & live only, as a last resort \\
+Calendar & always & known in advance \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rule for the weather deserves a comment. According to ECMWF's schedule, the parts of the 00 UTC run that concern the next day are sent out shortly before 06 UTC and the following hours by 06:12 \citep{ecmwf2026dissemination}, and Open-Meteo needs some time after that. ``Six hours'' is thus a little early. It makes no difference in practice, since live forecasts are issued at 06:50 UTC at the earliest and wait until the run has arrived, and the backtest assumes 08:00 UTC.
+
+\section{Coverage}
+
+From \DescStart{} to the launch no zone-day of prices is missing and none failed validation. The weather archive lacks one run in the training period. For days without a usable run the program substitutes older weather and marks the forecast. This has happened twice live, on delivery days 11 and 12 December 2026, because of a mistake described in Appendix~\ref{app:incidents}.
+
+Table~\ref{tab:market} on page~\pageref{tab:market} summarises the prices. What is \emph{not} in the data matters as much: water levels in the reservoirs, outages at nuclear plants, capacity on the lines, expected demand, fuel and carbon prices. All of them move prices, and some are public. They were left out to keep the first version small. A model without them has to infer a nuclear outage from yesterday's price.

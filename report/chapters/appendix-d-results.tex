@@ -1,13 +1,10 @@
-\chapter{Tables}\label{app:incidents}\label{sec:gate}\label{sec:conformal}\label{sec:loss}
-\input{figures/timeline}
+\chapter{Full results}
+\label{app:results}
 
-\input{figures/dataflow}
+Table~\ref{tab:live-full} gives every error measure for every model and zone on live data. RMSE is the root mean squared error within the day, averaged over days. DME is the absolute error of the forecast of the day's mean price. ``Cov.'' and ``Width'' refer to the 80\% interval over all scored days, so for the two GBMs they mix days before and after the first calibrated day, and Table~\ref{tab:live-intervals} is the one to use for them. ``Regret'' is the extra cost of the cheapest three hours. No model is best on every measure by design, and nothing here has been tested.
 
-\begin{small}\setlength{\tabcolsep}{4pt}
-\input{generated/tab-live-full}
-\input{generated/tab-live-monthly}
-\input{generated/tab-backtest-monthly}
-\input{generated/tab-gbm-features}
-\input{generated/tab-tuning}
-\end{small}
-\input{generated/tab-replay}
+\longtablefile{live-full}{tab:live-full}{Live results, all error measures}{Live results by model and zone, all error measures, \LaunchDay{} to \LastDay. Errors, widths and regret in \eurmwh, rMAE relative to ``Naive last week''.}
+
+\longtablefile{live-monthly}{tab:live-monthly}{Live error per month}{Live mean absolute error in \eurmwh{} per calendar month, zone and model.}
+
+\longtablefile{backtest-monthly}{tab:backtest-monthly}{Backtest error per month}{\emph{Backtest}, not a live result: mean absolute error in \eurmwh{} per calendar month, zone and model.}

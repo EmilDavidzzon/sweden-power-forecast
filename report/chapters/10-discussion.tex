@@ -1,0 +1,36 @@
+\chapter{Discussion}
+\label{ch:discussion}
+
+The first part of this chapter consists of dated notes. Each was written on the day given, with the numbers available then, and is not changed afterwards. The second part is general and applies whatever the results are.
+
+\input{generated/notes}
+
+\section{What the design can show}
+
+The design can answer a narrow question well: over these days, in this market, did one published recipe have a smaller average error than another, by more than chance would explain? For that question the usual objections to forecasting studies do not apply. The forecasts existed before the prices, the comparison was chosen in advance, and nobody could remove an embarrassing day.
+
+It cannot say why. If the trees lose to LEAR, the reason may be the trees, their settings, their inputs or the way they weight old data, and the experiment varies all of these at once. The exception is H7, where two models differ in one respect only. Nor can it say what a more skilled specialist would have achieved with any of the methods.
+
+\section{If the differences are small}
+
+A likely outcome is that some of the trained models end up close together. How should that be read?
+
+First, a test that does not reject is not proof of equality. Section~\ref{sec:power} says how large a difference must be before the experiment can be expected to find it. A smaller true difference will usually go undetected, and the honest summary is then ``no difference found, and one smaller than this could not have been seen''.
+
+Second, a difference can be statistically clear and practically irrelevant. For a household, the choice of hours in Section~\ref{sec:live-cheapest} is a better guide to usefulness than the mean absolute error. Ten \eurmwh{} is one cent per kilowatt hour before taxes and fees, or fifty cents for a car battery of fifty kilowatt hours. % static-ok
+
+Third, if a simple model and a complicated one perform alike, that is a result in favour of the simple one. LEAR's coefficients can be printed on a page. The trees are 300 small steps in each of twelve models, and Claude's reasoning cannot be inspected at all. % static-ok
+
+\section{Limits}
+
+\emph{One market and one stretch of time.} Swedish prices depend on water, wind and the state of the nuclear plants. A wet year and a dry year are different markets. A year gives one draw of each, and many days, but not many independent episodes.
+
+\emph{Public and incomplete inputs.} The models know nothing about planned outages, reservoir levels, transmission capacity, expected demand or fuel prices. The results say how far one gets with past prices, a weather forecast and a calendar.
+
+\emph{One language model with one prompt.} H5 concerns \code{claude\_v1}: one version, one prompt that was never optimised, one answer per day, and two weeks of history. Another prompt, or the median of several answers, could give another result. General statements about language models do not follow, in either direction.
+
+\emph{A test that takes days as independent.} The registered statistic ignores correlation between days. The alternative that does not is shown next to it, and if the two disagree, the result should be treated as uncertain even where the rule says that a hypothesis is supported.
+
+\emph{Hourly means.} The market has quarter-hour prices. The average of four hides the steep changes within an hour, which matter to batteries and to large consumers.
+
+\emph{An author with an interest.} I built the models, chose the opponents and wrote the rules. The protections are listed in Section~\ref{sec:validity}. They limit what I can do afterwards and do nothing about what I overlooked at the start.

@@ -1,0 +1,92 @@
+\chapter{Design of the experiment}
+\label{ch:design}
+
+\section{The daily routine}
+\label{sec:routine}
+
+Figure~\ref{fig:timeline} shows a day. The forecasts for tomorrow are made in the morning. Three attempts are scheduled, an hour apart, so that a failed download or a slow server does not cost a day. A model that succeeds is not run again. A model that fails is tried again at the next attempt, and only the last attempt records a failure. In the afternoon the auction results are fetched and the forecasts are scored.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/timeline}
+\caption[The day before delivery]{The day before delivery, in Swedish winter time (not to scale). In summer the morning times are one hour later on the clock, because the program runs on UTC, while the auction still closes at noon.}
+\label{fig:timeline}
+\end{figure}
+
+Everything runs on servers at GitHub, which also stores the repository. Two independent clocks start the runs: GitHub's own scheduler, and a small program at Cloudflare that asks GitHub to start. The second was meant as a reserve and has become the main one. GitHub's scheduler did not start a single run on the first day it was tried, and has started others many hours late.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/dataflow}
+\caption[Data flow]{Data flow. Boxes with a file path are stored in the public repository. Forecast files are only ever added.}
+\label{fig:dataflow}
+\end{figure}
+
+\section{When is a forecast on time?}
+\label{sec:gate}
+
+A forecast counts only if it was made before the auction closed. The program notes the time when it issues the forecast, but the program is mine, and its clock could be wrong or its code dishonest. The scoring job therefore asks GitHub when the run that wrote the forecast was completed. That time is recorded by GitHub's servers. It is later than the moment at which the forecast was published, so the check is on the safe side. Both times must be before noon. A forecast that fails either check is stored, marked as late, and never scored.
+
+The first valid forecast of each model for each day is the official one. It cannot be replaced, not even by me and not even to correct an error. Without this rule one could run a model several times and keep the version one likes. The price of the rule was paid in the first week, when two days of poor forecasts became official (Appendix~\ref{app:incidents}).
+
+\section{The hash chain}
+\label{sec:chain}
+
+Each forecast file has a fingerprint, computed with the function SHA-256. A change of a single character in the file gives a completely different fingerprint, and nobody knows a practical way of constructing two files with the same one. The fingerprints are linked. With $s_i$ for the fingerprint of file $i$, $f_i$ for its path, and $\Vert$ for joining two texts,
+\begin{equation}
+\label{eq:chain}
+c_i=\mathrm{SHA256}\bigl(c_{i-1}\,\Vert\,s_i\,\Vert\,f_i\bigr),\qquad c_0=\underbrace{00\cdots0}_{64}.
+\end{equation}
+The list of $c_i$ is stored in the repository. If an old forecast is altered, removed or moved, its link and all later links no longer match, and an automatic check fails.
+
+The chain proves less than one might think. Whoever controls the repository could alter a file and recompute every link after it. So the chain makes a change \emph{visible to anyone who has an earlier copy}, and it catches accidents. It does not prove \emph{when} a file was made. That evidence comes from outside: GitHub's record of each run, and a rule on the repository that forbids rewriting its history for everyone including me. A sceptic has to trust GitHub, but not me.
+
+\section{Frozen models}
+\label{sec:frozen}
+
+A model in this experiment is a recipe: code, settings, inputs, training rule and, for Claude, the text of the prompt. The settings files are identified by their fingerprints in a register, and a recipe may not change after its first day. An improvement is a new model with a new name that runs beside the old one. At most one per family may be added every 28 days, announced at least a day ahead. The hypotheses always refer to the first versions.
+
+The recipe is fixed but the fitted model is not: the statistical models are estimated again every morning, by the same rule, on data that now include yesterday. What is tested is the rule.
+
+\section{The pre-registration}
+\label{sec:prereg}
+
+The hypotheses, the error measure, the tests and the dates of analysis were written down on 3 December 2026, two days before the first delivery day and after the backtest had been seen. The document is reproduced in full in Appendix~\ref{app:prereg}.
+
+On 23 December, with twenty days scored, I added nine amendments. An audit of the code had found that it did not do exactly what the document said. It would, for example, have shown significance tests from day 30 instead of day 90, and it tested H5 in the wrong direction. No test had yet been computed on live data. Most amendments clarify or fill a gap. Three concern choices that a critical reader should look at, because the errors of all models were known when they were made: which variance decides (number 3), what happens if day 180 and day 365 disagree (number 6), and the zone for the exploratory H7 (number 9). Each amendment states what was known at the time.
+
+\section{What could still go wrong}
+\label{sec:validity}
+
+Table~\ref{tab:validity} lists the threats to the validity of the conclusions that I am aware of.
+
+\begin{table}[p]
+\centering\small
+\caption[Threats to validity]{Threats to validity, what is done about them and what remains.}
+\label{tab:validity}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}@{}}
+\toprule
+Threat & Countermeasure & What remains \\
+\midrule
+A forecast uses information from the future & Forecasts are published before the auction; every input has a time stamp that is checked & Historical availability times are rules, not records, so training data may deviate slightly \\
+\addlinespace
+A forecast is replaced afterwards & First forecast counts; hash chain; protected history; GitHub's own times & Trust in GitHub \\
+\addlinespace
+Models are tuned to the test period & Recipes frozen before the first day; tuning on data up to June 2025 only & The design was chosen by someone who knows the recent past of the market \\
+\addlinespace
+The most flattering analysis is chosen & Pre-registration, one primary hypothesis, every model shown & Nine amendments were written after twenty days had been seen \\
+\addlinespace
+Chance is taken for skill & Tests at three fixed times, one of them decisive; Holm's correction & The registered test ignores correlation between days (Section~\ref{sec:dm}) \\
+\addlinespace
+The language model remembers the answers & Every delivery day is later than the model's release & None that I can see for the forecasts themselves \\
+\addlinespace
+The provider changes the language model & The exact version is named, and automatic replacement by another model is switched off & Changes under the same name could not be detected \\
+\addlinespace
+One unusual winter decides the result & At least 365 days; results per month & One year is one draw of weather, water and fuel prices \\
+\addlinespace
+I build both the contest and the contestants & Public code; the same scoring code for all; an audit with separate code & Effort was not spread equally over the models \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last row should be taken seriously. The settings of the trees were chosen among 56 candidates, LEAR was taken over from the literature almost as it was, and Claude's prompt was written once and never tried on real days beyond a technical test. A specialist in any one of the three could probably improve it. The comparison is between these three recipes, not between machine learning, statistics and language models as such.

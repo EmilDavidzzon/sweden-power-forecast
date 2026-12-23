@@ -1,1 +1,44 @@
-\chapter{Stub 01}\nocite{*}
+\chapter{Introduction}
+\label{ch:introduction}
+
+Every day at noon the bids are in for an auction that sets the price of electricity in Sweden for each quarter of an hour of the following day. By about one o'clock anyone can read the result. For a forecaster this is an unusually clean situation. There is a fixed deadline, a single correct answer about an hour later, and a new round tomorrow.
+
+This report describes an experiment that uses that rhythm. Since \LaunchDay, seven models have forecast the hourly price in Sweden's four bidding zones every morning, before the auction closes at noon. The forecasts are committed to a public repository, scored in the afternoon, and never changed. The models, the hypotheses and the statistical tests were fixed before the first forecast. The experiment runs for at least a year.
+
+\section{Why not a backtest}
+\label{sec:why-live}
+
+Forecasting methods are usually compared on historical data. The past is replayed, the method is asked to forecast days whose outcome is already known, and the errors are averaged. This is fast and cheap, and I do it too (Chapter~\ref{ch:backtest}). But a backtest can go wrong in ways that are hard to see from the outside.
+
+The first is information from the future. A weather forecast that was published after the auction, or a data series that was revised later, may slip in among the inputs. \citet{kapoor2023leakage} collect surveys that found such leakage in at least 294 papers from 17 fields, and it generally made results look better than they were.
+
+The second is repetition. A researcher who tries fifty versions of a model on the same test period and reports the best has fitted the test period, even if no single version did. \citet{bailey2014pseudo} show for trading strategies how few attempts are needed before the best backtest looks good by luck, and point out that a reader cannot judge a backtest without knowing how many attempts there were.
+
+The third is selection. The market, the period, the error measure and the benchmark can be chosen after the results are known, without any intention to deceive.
+
+A forecast that was published before the event is immune to the first problem, and it makes the other two visible. It has its own cost: evidence arrives at the speed of one day per day. For language models there is no choice. A model whose training text may contain last year's prices cannot be tested on last year (Section~\ref{sec:llm}).
+
+Forecasts collected in real time and scored later are not a new idea. During the pandemic, 28 models submitted weekly forecasts of deaths in the United States to a public repository, where they were evaluated against a simple baseline \citep{cramer2022evaluation}. What I add is a small-scale version for electricity prices in which one person controls the whole chain and every step can be checked.
+
+\section{Questions}
+\label{sec:questions}
+
+The pre-registration, reproduced in Appendix~\ref{app:prereg}, asks three questions.
+
+The first is whether machine learning beats a rule of thumb. The primary hypothesis H1 says that a model of gradient-boosted trees, \code{gbm\_v1}, has a lower mean absolute error in SE3 than the rule ``the same price as yesterday, or as last week if yesterday was a different kind of day''. H2 says the same for SE4, and H3 for a linear model, LEAR, in SE3. If H1 fails, that is the headline.
+
+The second is whether the more complicated method is worth it. H4 compares the trees with the linear model in SE3, without a predicted winner.
+
+The third is what a general language model can do. H5 says that Claude, which receives the same information as text, has a higher error than the trees in SE3.
+
+Two further hypotheses are exploratory. H6 says that the trees' 80\% intervals cover between 75\% and 85\% of the prices. H7 asks whether a version that forgets old data does better or worse.
+
+\section{What this report contributes, and what it does not}
+
+It contributes a forecasting record that an outsider can verify: every forecast, every input, every score and the code that connects them are public, and past forecasts of the deterministic models can be recomputed exactly (Appendix~\ref{app:reproduce}). It compares a language model with purpose-built models on days that neither can have seen. And it reports what is easily left out: failed runs, a mistake in the first week, and nine amendments to a plan that turned out to have gaps.
+
+It does not present a new forecasting method. All models are standard, or modest adaptations of published ones, and they are deliberately simple enough to run in a few minutes on a free computer. They use public weather forecasts and past prices only. A trading desk with data on power plants, transmission lines and fuel prices should do better. The results concern one market in one period.
+
+\section{Outline}
+
+Chapter~\ref{ch:market} explains how the price is formed and what the Swedish data look like. Chapter~\ref{ch:related} places the project in the literature. Chapter~\ref{ch:theory} derives the methods. Chapters~\ref{ch:data} to~\ref{ch:models} describe the data, the design of the experiment and the models as they are implemented. Chapter~\ref{ch:backtest} reports the backtest. Chapter~\ref{ch:live} contains the live results and is rebuilt after each scored day. Chapters~\ref{ch:discussion} and~\ref{ch:conclusion} discuss and conclude, as far as the number of days allows.

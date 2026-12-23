@@ -1,0 +1,515 @@
+\chapter{Theory}
+\label{ch:theory}
+
+This chapter contains the mathematics that the experiment rests on. Each section starts from the question the method answers, gives the result with a proof, and then says what it means for this project under the heading ``In this project''. Proofs that would interrupt the text are in Appendix~\ref{app:proofs}. The notation is listed on page~\pageref{ch:notation}.
+
+\section{Forecasting as a decision under loss}
+\label{sec:loss}
+
+\subsection*{What may be known}
+
+Let $T$ be a delivery day and $s_T$ the moment at which its forecasts are issued, some hours before the auction closes. Every record used by a model, a price or a weather value, has a time $a$ at which it became public. The information set $\F_T$ consists of everything that can be computed from records with $a\le s_T$. A forecast for day $T$ is a random variable that is a function of $\F_T$ and nothing else.
+
+The definition looks harmless, but it is easy to break. A backtest breaks it when the price of day $T$, or a weather forecast that was only published in the evening, is among the inputs. It also breaks when the \emph{recipe} was chosen with knowledge of day $T$: the function itself then depends on information from after $s_T$, even if its inputs do not. No check on the inputs can discover the second kind of leak. A forecast that has been published before the auction cannot suffer from either.
+
+\subsection*{Which number to report}
+
+A model does not know tomorrow's price $Y$. At best it knows a distribution. If only one number may be reported, which one should it be? The answer depends on how errors are punished.
+
+\begin{definition}[Pinball loss]
+For a level $a\in(0,1)$ the pinball loss of an error $u=y-q$ is
+\[
+\rho_a(u)=\max\{a\,u,\ (a-1)\,u\}.
+\]
+\end{definition}
+
+If the price ends above the forecast ($u>0$) the loss is $a$ per \eurmwh. If it ends below, the loss is $1-a$ per \eurmwh{} (Figure~\ref{fig:pinball}). For $a=\tfrac12$ the two sides cost the same and $\rho_{1/2}(u)=|u|/2$.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{pinball}
+\caption[Pinball loss]{Pinball loss at the three levels used in the report. At $a=0.9$ a price above the forecast costs nine times as much as a price equally far below it, which pushes the forecast up until only one price in ten lies above it.}
+\label{fig:pinball}
+\end{figure}
+
+\begin{theorem}[Quantiles minimise the pinball loss]
+\label{thm:pinball}
+Let $Y$ have distribution function $F$ and $\E|Y|<\infty$. For $q<r$,
+\begin{equation}
+\label{eq:pinball-diff}
+\E\rho_a(Y-r)-\E\rho_a(Y-q)=\int_q^r\bigl(F(t)-a\bigr)\,dt .
+\end{equation}
+Consequently $q^*$ minimises $q\mapsto\E\rho_a(Y-q)$ if and only if $q^*$ is an $a$-quantile of $Y$, that is, $\Pr(Y<q^*)\le a\le\Pr(Y\le q^*)$.
+\end{theorem}
+
+\begin{proof}
+Fix a value $y$ and look at $t\mapsto\rho_a(y-t)$. For $t<y$ it equals $a(y-t)$ and has slope $-a$. For $t>y$ it equals $(1-a)(t-y)$ and has slope $1-a$. Both cases are covered by the slope $\ind{y\le t}-a$, and since the function is continuous,
+\[
+\rho_a(y-r)-\rho_a(y-q)=\int_q^r\bigl(\ind{y\le t}-a\bigr)\,dt .
+\]
+Put $y=Y$ and take expectations. The integrand is bounded and the interval is finite, so expectation and integral may change places, and $\E\,\ind{Y\le t}=F(t)$. This is~\eqref{eq:pinball-diff}.
+
+The function $F(t)-a$ never decreases. Moving from $q^*$ to a larger $r$ cannot reduce the expected loss exactly when $\int_{q^*}^r(F(t)-a)\,dt\ge0$ for every $r>q^*$. Because $F$ is non-decreasing and right-continuous, that holds if and only if $F(q^*)\ge a$. Moving to a smaller $r$ cannot reduce it exactly when $F(t)\le a$ for all $t<q^*$, that is, when $\Pr(Y<q^*)\le a$. Together these are the definition of an $a$-quantile.
+\end{proof}
+
+The theorem is applied to the distribution of the price given $\F_T$. The forecast that minimises expected loss is then the \emph{conditional} quantile, and by averaging over $\F_T$ it also minimises the unconditional expected loss among all forecasts that use $\F_T$ only. Two special cases matter. The absolute error is minimised by the conditional median. The squared error is minimised by the conditional mean, because $\E(Y-c)^2=\var(Y)+(\E Y-c)^2$. The estimation of regression functions for quantiles goes back to \citet{koenker1978regression}. That a loss function should be announced before anyone forecasts, because it decides which feature of the distribution is the right answer, is argued by \citet{gneiting2011making}.
+
+\begin{example}
+\label{ex:median}
+Suppose five prices are equally likely: 20, 30, 35, 40 and 125. The mean is \ExMean{} and the median \ExMedian. Reporting the mean gives an expected absolute error of \ExMaeMean, reporting the median \ExMaeMedian. Under the root of the squared error the order is reversed: \ExRmseMean{} for the mean and \ExRmseMedian{} for the median.
+\end{example}
+
+\paragraph{In this project.} P50 is judged with the mean absolute error, so the models are asked for a median. This has a consequence that is often misread. In the example the median forecast is on average 15 too low, since $35-50=-15$, and it is still the best possible answer. Electricity prices have a long upper tail, so a good P50 \emph{should} have a negative mean error. What a good P50 cannot have is a share of prices above it that differs much from one half. That share, and not the mean error, is the test of whether a median forecast is biased. Section~\ref{sec:bt-bias} uses it.
+
+\subsection*{Judging a whole distribution}
+
+A scoring rule assigns a loss $S(P,y)$ to a forecast distribution $P$ when $y$ happens. It is \emph{proper} if a forecaster who believes in $G$ can do no better than to report $G$: $\E_{Y\sim G}S(G,Y)\le\E_{Y\sim G}S(P,Y)$ for all $P$ \citep{gneiting2007strictly}. Theorem~\ref{thm:pinball} says that the pinball loss is proper for a quantile. Coverage is not a loss of this kind. A model that says ``between $-600$ and $4000$'' eight days out of ten and gives an absurd interval on the other two has a coverage of 80\% and is useless. Coverage therefore has to be read together with the width of the intervals or the pinball loss.
+
+The usual score for a full distribution is the continuous ranked probability score,
+\[
+\mathrm{CRPS}(F,y)=\int_{-\infty}^{\infty}\bigl(F(t)-\ind{y\le t}\bigr)^2dt .
+\]
+
+\begin{proposition}
+\label{prop:crps}
+If $F$ has a finite mean, then $\mathrm{CRPS}(F,y)=2\int_0^1\rho_a\bigl(y-F^{-1}(a)\bigr)\,da$.
+\end{proposition}
+
+\noindent The identity is given by \citet{laio2007verification}; a proof that needs no density is in Appendix~\ref{app:proofs}. It explains why the pinball loss averaged over many quantiles is used as a stand-in for the CRPS. Here only three quantiles are forecast, so their average is a coarse approximation of the CRPS and I do not call it by that name. It is a proper score for what the models are asked: three numbers. The pinball loss of the two outer quantiles has a reading of its own. For $l=$ P10 and $u=$ P90,
+\[
+10\,\bigl\{\rho_{0.1}(y-l)+\rho_{0.9}(y-u)\bigr\}=(u-l)+10\,(l-y)^+ +10\,(y-u)^+ ,
+\]
+where $x^+=\max(x,0)$: the width of the interval, plus a fine of ten times the distance when the price ends outside. A P90 of 40 costs \ExPinballLow{} if the price is 60, and \ExPinballHigh{} if it is 20.
+
+\section{Price series and the asinh transformation}
+\label{sec:asinh}
+
+Electricity prices have daily, weekly and often yearly seasons, short spikes that are mostly unforeseen, and in some markets negative values \citep{maciejowska2023forecasting}. Their level can also change for months at a time. A regression fitted by least squares to such data is ruled by a few extreme hours. The standard remedy in statistics is to model the logarithm, but $\ln p$ does not exist for $p\le0$ and falls without limit as $p$ approaches zero, so an unimportant difference between 0.01 and 0.10 becomes as large as the one between 10 and 100. \citet{uniejewski2018variance} compare sixteen alternatives for this reason.
+
+LEAR uses the inverse hyperbolic sine. With a location $m$ and a scale $s$,
+\begin{equation}
+\label{eq:asinh}
+z=\asinh\!\left(\frac{p-m}{s}\right),\qquad \asinh x=\ln\!\bigl(x+\sqrt{x^2+1}\bigr).
+\end{equation}
+The function is defined everywhere, increasing and odd. Near zero $\asinh x\approx x$, so ordinary prices are left almost as they are. For large $|x|$ it behaves as $\sign(x)\ln(2|x|)$, so spikes are pulled in as by a logarithm, on both sides (Figure~\ref{fig:asinh}).
+
+\begin{figure}[htbp]
+\centering
+\figurefile{asinh}
+\caption[The asinh transformation]{The asinh transformation compared with a straight line and with the logarithm. Near zero it follows the line, in the tails it follows $\pm\ln(2|x|)$. The logarithm is undefined for $x\le0$.}
+\label{fig:asinh}
+\end{figure}
+
+For $m$ and $s$ LEAR takes the median of the prices in the calibration window and the median absolute deviation, $\mathrm{MAD}=\median|p-m|$, multiplied by \ExMadFactor. The factor makes $s$ comparable with a standard deviation: for a normal variable, half of the mass lies within $0.6745\,\sigma$ of the centre, so $\mathrm{MAD}=0.6745\,\sigma$ and $\sigma=\mathrm{MAD}/0.6745$. The choice follows \citet{ziel2018dayahead}. Mean and standard deviation would defeat the purpose, because one spike moves both, while it takes a change in half of the data to move a median without limit.
+
+\begin{example}
+\label{ex:asinh}
+Let $m=40$ and $s=20$. A price of 60 becomes \ExAsinhSixty, a spike of 240 becomes \ExAsinhSpike{} and a price of $-20$ becomes \ExAsinhNegative. The spike lies ten times as far from the median as 60 does, but only about three and a half times as far after the transformation.
+\end{example}
+
+The forecast has to be transformed back, $p=m+s\sinh z$, and here something is lost.
+
+\begin{proposition}
+\label{prop:back}
+Let $Y=m+s\sinh Z$ with $s>0$. (i) If $\zeta$ is an $a$-quantile of $Z$, then $m+s\sinh\zeta$ is an $a$-quantile of $Y$. (ii) If $Z$ is normal with mean $\mu$ and variance $\sigma^2$, then $\E Y=m+s\,e^{\sigma^2/2}\sinh\mu$.
+\end{proposition}
+
+\begin{proof}
+(i) The function $g(z)=m+s\sinh z$ is strictly increasing, so $\{Z\le\zeta\}=\{Y\le g(\zeta)\}$ and $\{Z<\zeta\}=\{Y<g(\zeta)\}$. The probabilities in the definition of a quantile are unchanged. (ii) For a normal variable $\E e^{Z}=e^{\mu+\sigma^2/2}$ and $\E e^{-Z}=e^{-\mu+\sigma^2/2}$. Half their difference is $e^{\sigma^2/2}(e^\mu-e^{-\mu})/2$.
+\end{proof}
+
+Quantiles survive the way back and means do not. If one takes the forecasts 60 and 240 from the example, averages them on the transformed scale and transforms back, the result is \ExAsinhBack, not \ExAsinhMean.
+
+\paragraph{In this project.} LEAR's regression estimates a mean on the transformed scale and then applies $\sinh$ without a correction. If the errors on the transformed scale are roughly symmetric, mean and median coincide there, and by part (i) the result is a forecast of the \emph{median} price. That is what the mean absolute error asks for. The same step would be wrong if the models were judged by squared error. The boosted trees work on untransformed prices, since the order of the data is all that a split uses.
+
+\section{Naive benchmarks and relative error}
+\label{sec:rmae}
+
+An error of 25 \eurmwh{} is good in one month and poor in another. Percentages do not help, because the price in the denominator can be close to zero \citep{maciejowska2023forecasting}. The way out is to divide by the error of a forecast that needs no model. Two such rules are used. \emph{Naive last week} repeats the price of the same hour seven days earlier. \emph{Naive similar day} repeats yesterday on Tuesdays to Fridays, and last week on Saturdays, Sundays and Mondays, when yesterday was a different kind of day.
+
+\begin{definition}[MAE and rMAE]
+Let $L_t=\frac1{H_t}\sum_h|y_{t,h}-\hat y_{t,h}|$ be a model's mean absolute error over the $H_t$ hours of day $t$, and $B_t$ the same for naive last week. Over $n$ days,
+\[
+\mathrm{MAE}=\frac1n\sum_{t=1}^nL_t,\qquad \mathrm{rMAE}=\frac{\sum_tL_t}{\sum_tB_t}.
+\]
+\end{definition}
+
+\noindent Averaging first within the day gives each day the same weight, also the two days a year with 23 or 25 hours. The relative error can be rewritten as
+\[
+\mathrm{rMAE}=\sum_tw_t\,\frac{L_t}{B_t},\qquad w_t=\frac{B_t}{\sum_sB_s},
+\]
+a weighted average of daily ratios in which the days on which the benchmark did badly count the most. If prices double from one week to the next, last week's prices are far off, $B_t$ jumps, and the rMAE of every model falls although no model has improved. The number also depends on which benchmark is in the denominator. \citet{lago2021forecasting} use last week's prices, and I follow them so that the definitions agree.
+
+\paragraph{In this project.} The hypotheses compare absolute errors directly and use the stronger of the two naive rules, the similar day, as the opponent. The rMAE is shown for orientation only.
+
+\section{Regularised regression and LEAR}
+\label{sec:lasso}
+
+\subsection*{Too many inputs for the data}
+
+LEAR is a linear regression of tomorrow's price in hour $h$ on 107 inputs: 96 past prices, 4 weather values and 7 weekday indicators. There is one regression per hour, so a calibration window of 56 days gives 56 observations. Least squares then has no unique solution, and infinitely many of its solutions fit the past perfectly.
+
+Even with more observations than inputs, least squares pays for every input it may use.
+
+\begin{proposition}
+\label{prop:ols}
+Let $y=X\beta+\varepsilon$ with fixed $X$ of rank $p\le n$, $\E\varepsilon=0$ and $\cov(\varepsilon)=\sigma^2I$. The least-squares fit satisfies $\frac1n\E\lVert X\hat\beta-X\beta\rVert^2=\sigma^2p/n$.
+\end{proposition}
+
+\noindent The proof is in Appendix~\ref{app:proofs}. The cost is the same whether an input is useful or not. With $p=107$ and $n=364$ it amounts to 29\% of the noise variance. A method that leaves inputs out, or shrinks their coefficients, accepts some systematic error (bias) to reduce this cost (variance).
+
+\subsection*{The lasso}
+
+\citet{tibshirani1996regression} adds a price per unit of coefficient. In the scaling used by the software in this project,
+\begin{equation}
+\label{eq:lasso}
+\hat\beta(\lambda)=\argmin_{\beta}\ \frac1{2n}\lVert y-X\beta\rVert^2+\lambda\sum_{j=1}^p|\beta_j| ,
+\end{equation}
+with $y$ centred and every column of $X$ centred and scaled to variance one. The absolute value has a corner at zero, and the corner is what sets coefficients to exactly zero. Figure~\ref{fig:lasso-geometry} shows the familiar picture with two inputs. The next result shows the same thing as a formula.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{lasso-geometry}
+\caption[Geometry of the lasso and of ridge regression]{Two inputs. The curves join coefficients with the same residual sum of squares. The square marks the best point inside the allowed region. The lasso region has corners on the axes, where one coefficient is zero; the ridge region $\beta_1^2+\beta_2^2\le1$ has none. Here the lasso solution lies close to a corner. With a slightly weaker first input it would lie on it.}
+\label{fig:lasso-geometry}
+\end{figure}
+
+\begin{proposition}[Soft thresholding]
+\label{prop:soft}
+If $X^\top X/n=I$, and $b_j=x_j^\top y/n$ is the least-squares coefficient, then
+\[
+\hat\beta_j(\lambda)=\sign(b_j)\,\bigl(|b_j|-\lambda\bigr)^+ .
+\]
+\end{proposition}
+
+\begin{proof}
+Expanding the square and using $X^\top X/n=I$, the objective in~\eqref{eq:lasso} equals
+\[
+\frac1{2n}\lVert y\rVert^2+\sum_{j}\Bigl(\tfrac12\beta_j^2-b_j\beta_j+\lambda|\beta_j|\Bigr),
+\]
+so each coefficient can be chosen on its own. Take $b_j\ge0$; the other case is its mirror image. A negative $\beta_j$ is never best, because changing its sign does not raise any term. For $\beta_j\ge0$ the term is $\tfrac12\beta_j^2-(b_j-\lambda)\beta_j$, a parabola with its lowest point at $b_j-\lambda$. If that is positive it is the solution, otherwise the parabola rises on $\beta_j\ge0$ and the solution is $0$.
+\end{proof}
+
+A coefficient smaller than $\lambda$ becomes zero, and a larger one is moved towards zero by $\lambda$ (Figure~\ref{fig:soft}). The second effect is the bias: useful inputs are given less weight than least squares would give them. When inputs are correlated, as 24 neighbouring hourly prices are, the formula no longer holds exactly. The lasso then tends to keep one of several similar inputs, and which one it keeps can change from day to day. The selected inputs should therefore not be read as causes.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{soft-threshold}
+\caption[Soft thresholding]{The lasso coefficient as a function of the least-squares coefficient when inputs are uncorrelated. Ridge regression, drawn with a penalty that halves every coefficient, never reaches zero.}
+\label{fig:soft}
+\end{figure}
+
+\subsection*{Choosing the penalty}
+
+As $\lambda$ falls from a value at which all coefficients are zero, inputs enter and sometimes leave, and between those points the coefficients move along straight lines. Least angle regression computes the whole path at about the cost of one least-squares fit \citep{efron2004least}. What remains is to choose a point on it. LEAR uses Akaike's criterion \citep{akaike1974new}. For Gaussian errors with a given variance $\tilde\sigma^2$ it is
+\begin{equation}
+\label{eq:aic}
+\mathrm{AIC}(\lambda)=n\ln(2\pi\tilde\sigma^2)+\frac{\mathrm{RSS}(\lambda)}{\tilde\sigma^2}+2\,\mathrm{df}(\lambda),
+\end{equation}
+where RSS is the residual sum of squares and df the number of coefficients that are not zero. Counting coefficients looks too generous to a method that has searched among 107 candidates. For a fixed $\lambda$ it is right on average: the search adds degrees of freedom, the shrinkage removes as many, and the expected number of non-zero coefficients equals the degrees of freedom \citep{zou2007degrees}, also when there are more inputs than observations, provided the kept columns are linearly independent \citep{tibshirani2012degrees}. Both results assume fixed inputs and independent Gaussian errors. Lagged prices with spikes satisfy neither, so here the criterion is a practical rule without a guarantee.
+
+The variance $\tilde\sigma^2$ still has to be supplied. The textbook choice is the residual variance of a regression on all inputs, which does not exist when $n\le p$. This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as older versions of scikit-learn, and through them the reference implementation of LEAR, did without saying so \citep{sklearn2026lassolarsic,epftoolbox2025software}. The choice has a consequence that can be computed.
+
+\begin{proposition}[Price of entry]
+\label{prop:entry}
+Let $\tilde\sigma^2=\frac1n\sum_i(y_i-\bar y)^2$ and let $R^2=1-\mathrm{RSS}/(n\tilde\sigma^2)$. Between two points on the lasso path, the criterion prefers the one with $j$ more non-zero coefficients if and only if its $R^2$ is higher by more than $2j/n$.
+\end{proposition}
+
+\begin{proof}
+By definition $\mathrm{RSS}/\tilde\sigma^2=n(1-R^2)$. The first term of~\eqref{eq:aic} is the same for every $\lambda$, so the criterion is a constant plus $n(1-R^2)+2\,\mathrm{df}$. Adding $j$ coefficients changes it by $-n\,\Delta R^2+2j$, which is negative exactly when $\Delta R^2>2j/n$.
+\end{proof}
+
+\paragraph{In this project.} One more input has to raise $R^2$ by \ExAicStepFiveSix{} percentage points in the window of 56 days, by \ExAicStepEightFour{} with 84 days, \ExAicStepThreeSixFour{} with 364 and \ExAicStepSevenTwoEight{} with 728. That is a high bar in the short windows. It is also higher than Akaike's criterion intends. If the best possible model explains a share $R_0^2$ of the variance, the noise variance is $(1-R_0^2)\var(y)$, and with that value in~\eqref{eq:aic} the bar would be $2(1-R_0^2)/n$. For $R_0^2=0.8$ the rule in use is five times as strict. This agrees with what the backtest shows: the window of 56 days keeps \BtLearKeptFiveSix{} of 107 inputs on average in the backtest, the window of 728 days \BtLearKeptSevenTwoEight. LEAR's short windows are sparse because of a rule, and the rule was inherited rather than chosen for Swedish prices.
+
+\subsection*{Averaging over calibration windows}
+
+A long window gives stable coefficients, a short one adapts when the market changes, and which is best is not known in advance. Averaging forecasts from a few short and a few long windows avoids the choice and has worked well for electricity prices, in studies that include the Nordic system price \citep{marcjasz2018selection,hubicka2019note}. LEAR averages up to four windows. Section~\ref{sec:combining} explains why averaging helps.
+
+\section{Trees and gradient boosting}
+\label{sec:gbm}
+
+\subsection*{From one tree to many}
+
+A regression tree splits the days by questions such as ``is the wind above 7 m/s?'' until it reaches a group, a leaf, and predicts one number for the whole leaf. Interactions come for free: the wind can matter more on cold days, because the question about wind can be asked after the question about temperature. A single tree is crude and unstable.
+
+Boosting adds many small trees, each correcting the sum of the ones before \citep{friedman2001greedy}. The idea is gradient descent, with the forecasts at the training points in the role of parameters. Start from a constant $F_0$. At step $m$ compute for every training row the direction in which its forecast should move to reduce the loss,
+\[
+g_i=-\left.\frac{\partial\rho_a(y_i-F)}{\partial F}\right|_{F=F_{m-1}(x_i)}=
+\begin{cases}\ \ a & \text{if } y_i>F_{m-1}(x_i),\\ a-1 & \text{if } y_i<F_{m-1}(x_i),\end{cases}
+\]
+fit a small tree $f_m$ to these values, and take a short step: $F_m=F_{m-1}+\nu f_m$ with a learning rate $\nu$. For the pinball loss the direction takes only two values. A row says ``up'' or ``down'' but not how far. The distance is put back in afterwards: once the shape of the tree is fixed, the value in each leaf is replaced by the $a$-quantile of the current residuals $y_i-F_{m-1}(x_i)$ in that leaf. By Theorem~\ref{thm:pinball} no other constant reduces the leaf's loss more. \citet{friedman2001greedy} does this for the median, and LightGBM for any quantile \citep{lightgbm2026parameters}.
+
+\begin{example}
+\label{ex:boosting}
+Take the five prices 20, 30, 35, 40 and 125 with winds of 9, 8, 6, 5 and 2 m/s, and $a=\tfrac12$. The start value is the median, 35. The prices 40 and 125 say up ($+\tfrac12$), 20 and 30 say down ($-\tfrac12$), and LightGBM counts the tie at 35 as down. The split between 5 and 6 m/s separates the two groups perfectly. The residuals are 5 and 90 in the windless leaf, with median 47.5, and $-15$, $-5$ and 0 in the other, with median $-5$. With $\nu=0.02$ the forecasts move from 35 to 35.95 and 34.9. The next tree starts from there.
+\end{example}
+
+The example also shows why hundreds of trees are needed, and why few trees combined with a small $\nu$ keep the model close to its starting value.
+
+LightGBM \citep{ke2017lightgbm} makes the search for splits fast by sorting each input into at most 255 bins, and grows trees leaf by leaf: it always splits the leaf with the largest gain, where a leaf with $n_\ell$ rows contributes $(\sum g_i)^2/n_\ell$. The settings used here can be read in those terms. The number of trees and $\nu$ decide how far the fit may travel. The number of leaves limits how many questions one tree may combine. The minimum number of rows per leaf keeps a leaf value from resting on a handful of hours. Drawing a random 80\% of the inputs for each tree makes the trees differ, so that their errors partly cancel. The values are in Table~\ref{tab:gbm-params}.
+
+\subsection*{No extrapolation}
+
+Each tree is a step function: beyond its outermost split it is constant. A sum of trees is constant beyond the outermost split of all of them. If yesterday's price is higher than anything in the training data, the forecast is the same as for the highest price seen (Figure~\ref{fig:tree-extrapolation}). A linear model continues along its line, for better or worse.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{tree-extrapolation}
+\caption[A tree cannot extrapolate]{A regression tree and a straight line fitted to the same sixty made-up points. To the right of the data the tree repeats its last value.}
+\label{fig:tree-extrapolation}
+\end{figure}
+
+This is a general property, and it is tempting to blame it whenever a tree model forecasts too low. In November 2026 \code{gbm\_v1} did forecast far too low in the backtest, but the property was not the reason. The highest price in its training data was between 398 and 708 \eurmwh{} depending on the zone, and its highest P50 that month was between 115 and 183 in the backtest. It never came near its ceiling. A more likely reason is the next topic.
+
+\subsection*{Old days and new days}
+
+\code{gbm\_v1} gives each day since March 2024 the same weight. When prices have risen, most of its training data come from a cheaper period. The adaptive version gives a day that is $i$ days old the weight $w_i=0.5^{\,i/\eta}$ with a half-life of $\eta=60$ days. The price of forgetting is a smaller sample. How much smaller can be measured by the variance of a weighted mean. If the daily values were uncorrelated with variance $\sigma^2$, the variance of $\sum w_iy_i/\sum w_i$ would be $\sigma^2\sum w_i^2/(\sum w_i)^2$, the same as for an ordinary mean of
+\begin{equation}
+\label{eq:neff}
+n_{\text{eff}}=\frac{(\sum_iw_i)^2}{\sum_iw_i^2}
+\end{equation}
+days. This is Kish's effective sample size \citep{kish1965survey}.
+
+\begin{proposition}
+\label{prop:neff}
+For the ages $i=0,1,\dots,n-1$ and $r=2^{-1/\eta}$,
+\[
+n_{\text{eff}}=\frac{1+r}{1-r}\cdot\frac{1-r^n}{1+r^n}\ \longrightarrow\ \frac{1+r}{1-r}\approx\frac{2\eta}{\ln2}\qquad(n\to\infty).
+\]
+\end{proposition}
+
+\begin{proof}
+With $w_i=r^i$ the sums are geometric: $\sum w_i=(1-r^n)/(1-r)$ and $\sum w_i^2=(1-r^{2n})/(1-r^2)$. Hence
+\[
+n_{\text{eff}}=\frac{(1-r^n)^2}{(1-r)^2}\cdot\frac{(1-r)(1+r)}{(1-r^n)(1+r^n)} ,
+\]
+which simplifies to the stated expression, and $r^n\to0$. For the approximation write $c=\ln2/\eta$, so that $r=e^{-c}$. Then $(1+r)/(1-r)=\coth(c/2)=2/c+c/6-\dots$, and $2/c=2\eta/\ln2$. For $\eta=60$ the next term, $c/6$, is about 0.002.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\figurefile{effective-sample}
+\caption[Recency weights and effective sample size]{Left: the weight of a training day by age with a half-life of 60 days. Right: the effective number of days. With equal weights it grows with the history. With the half-life it levels off at \ExEffectiveLimit.}
+\label{fig:effective-sample}
+\end{figure}
+
+\paragraph{In this project.} The adaptive model learns from the equivalent of at most \ExEffectiveLimit{} days, however long the history becomes (Figure~\ref{fig:effective-sample}). It follows a change of level sooner and it estimates everything else less precisely. The two effects pull in opposite directions, and theory does not say which wins. That is the reason why H7 has no predicted direction. The count is a comparison between weighting schemes. It is not a number of independent observations, because neighbouring days resemble each other.
+
+\subsection*{Quantiles that cross}
+
+P10, P50 and P90 come from three separate models, and nothing forces them to be in order. When they are not, they are sorted. This is more than cosmetic.
+
+\begin{proposition}
+\label{prop:sorting}
+Let $a<b$ and suppose the forecast for level $a$ is $x$ and the forecast for level $b$ is $x'$ with $x>x'$. Exchanging them lowers the sum of the two pinball losses by exactly $(b-a)(x-x')$, whatever the price turns out to be.
+\end{proposition}
+
+\begin{proof}
+From the definition, $\rho_a(u)=a\,u+\max(0,-u)$, so $\rho_b(u)-\rho_a(u)=(b-a)u$ for every $u$. The loss before the exchange minus the loss after it is
+\[
+\bigl[\rho_a(y-x)-\rho_b(y-x)\bigr]+\bigl[\rho_b(y-x')-\rho_a(y-x')\bigr]
+=-(b-a)(y-x)+(b-a)(y-x'),
+\]
+and this equals $(b-a)(x-x')>0$.
+\end{proof}
+
+Sorting three numbers can be done by exchanging neighbours that are in the wrong order, and each exchange lowers the total. The mean pinball loss over the three levels therefore never rises. A single level can still lose. \citet{chernozhukov2010quantile} prove a related result for whole quantile curves.
+
+\section{Combining forecasts}
+\label{sec:combining}
+
+Let $e_1$ and $e_2$ be the errors of two forecasts of the same price and $\bar e=(e_1+e_2)/2$ the error of their average.
+
+\begin{proposition}
+\label{prop:average}
+For all $e_1,e_2$:
+\begin{align*}
+\text{(i)}\quad&\bar e^2=\tfrac12(e_1^2+e_2^2)-\tfrac14(e_1-e_2)^2,\\
+\text{(ii)}\quad&|\bar e|=\tfrac12(|e_1|+|e_2|)-g,
+\end{align*}
+where $g=\min(|e_1|,|e_2|)$ if $e_1$ and $e_2$ have opposite signs and $g=0$ otherwise.
+\end{proposition}
+
+\begin{proof}
+(i) Expand both sides; each equals $\tfrac14(e_1^2+2e_1e_2+e_2^2)$. (ii) With equal signs, or if one of them is zero, $|e_1+e_2|=|e_1|+|e_2|$. With opposite signs $|e_1+e_2|=\max(|e_1|,|e_2|)-\min(|e_1|,|e_2|)=|e_1|+|e_2|-2\min(|e_1|,|e_2|)$. Halve both sides.
+\end{proof}
+
+The average is never worse than the average of the two errors, in every single hour. It gains exactly when one forecast is too high and the other too low. Two models with nearly the same errors gain nothing from being averaged, and a weaker model can improve a stronger one if it errs in the other direction often enough. In terms of variances, for unbiased forecasts with equal error variance $\sigma^2$ and correlation $\varrho$, the average has variance $\sigma^2(1+\varrho)/2$. Note what the proposition does not say: the average may still have a larger error than the better of the two.
+
+One could do better with unequal weights if the variances $\sigma_1^2,\sigma_2^2$ and the covariance $\sigma_{12}$ were known. The best weight on the first forecast is $(\sigma_2^2-\sigma_{12})/(\sigma_1^2+\sigma_2^2-2\sigma_{12})$ \citep{timmermann2006forecast}. They have to be estimated, and the estimation error enters the forecast. It can cost more than the optimal weights gain, which is one explanation of why plain averages are hard to beat in practice \citep{claeskens2016forecast}.
+
+\paragraph{In this project.} \code{ensemble\_v1} is the plain average of the P50 of \code{lear\_v1} and \code{gbm\_v1}, a linear and a non-linear model. It has no weight to tune, so it could not be tuned on the past.
+
+\section{Language models as forecasters}
+\label{sec:llm}
+
+A language model is a function with a very large number of parameters $\theta$ that turns a text into a probability distribution over the next piece of text. An answer is produced by drawing one piece at a time. The parameters are fitted to a large collection of text gathered up to some date, and then adjusted further so that the model follows instructions. \code{claude\_v1} receives two weeks of prices, tomorrow's weather forecast and the calendar as text, reasons in hidden intermediate text, and writes 288 numbers: three quantiles for 24 hours in four zones. How it gets from the one to the other cannot be observed. It has no fitted relation between wind and Swedish prices that I can inspect, and the reasons it states are more text, not a record of a calculation.
+
+\subsection*{Why a backtest would prove nothing}
+
+Write the forecast for a past day $t$ as $f(x_t;\theta)$, where the prompt $x_t$ contains only information from $\F_t$. The parameters were estimated from text up to a cutoff date $c$. If $t<c$, that text may contain the price of day $t$, or articles about it. The forecast is then a function of $\F_t$ \emph{and} of $\theta$, and $\theta$ carries information from after $s_t$. It is not a forecast in the sense of Section~\ref{sec:loss}. Instructing the model to ignore what it knows does not solve the problem \citep{sarkar2024lookahead}, and for a period covered by the training data, skill and memory cannot be told apart from the answers alone \citep{lopezlira2025memorization}.
+
+According to its provider, the model used here was trained on data up to June 2026 and released on 28 September 2026 \citep{anthropic2026sonnet}. The cutoff cannot be checked from outside. The release date can, and it is an upper bound: a model cannot contain what happened after it was published, as long as it is not changed \citep{paleka2025pitfalls}. All delivery days in this experiment are later. For the same reason \citet{karger2025forecastbench} test language models only on questions whose answers do not exist yet.
+
+\subsection*{One draw per day}
+
+The answer is random. Write it as $f(x_t,U_t)$ with $U_t$ for the draw, and let $\ell_t=\E(L_t\mid x_t,y_t)$ be the expected loss over all answers the model could have given. The observed loss is $L_t=\ell_t+\xi_t$ with $\E(\xi_t\mid x_t,y_t)=0$. The mean of $L_t$ over many days therefore estimates the mean of $\ell_t$ without bias, with extra noise that shrinks as days accumulate. On a single day, however, luck and skill cannot be separated. Since the absolute value is convex, Jensen's inequality gives $\E|y-f(x,U)|\ge|y-\E f(x,U)|$, so averaging several answers would on average have a smaller loss than one answer.
+
+\paragraph{In this project.} The experiment measures the model with one draw per day, because that is what was registered and what the budget allows. It does not measure the best that the model can do.
+
+\section{Conformal prediction}
+\label{sec:conformal}
+
+A model that promises 80\% intervals and covers 70\% of the prices can be corrected by looking at its own recent misses. Conformal prediction is the theory of how far to move the interval. It goes back to Vovk and co-authors \citep{vovk2005algorithmic}. The version used here is conformalised quantile regression, CQR \citep{romano2019conformalized}.
+
+\begin{definition}
+Random variables $E_1,\dots,E_{m+1}$ are \emph{exchangeable} if their joint distribution is the same for every order in which they are listed.
+\end{definition}
+
+Independent draws from one distribution are exchangeable. A series with a trend is not: its last value tends to be larger than its first.
+
+\begin{lemma}
+\label{lem:rank}
+Let $E_1,\dots,E_{m+1}$ be exchangeable, $1\le k\le m$, and let $E_{(k)}$ be the $k$-th smallest of the \emph{first $m$}. Then $\Pr(E_{m+1}\le E_{(k)})\ge k/(m+1)$, with equality if ties have probability zero.
+\end{lemma}
+
+\begin{proof}
+Let $S$ be the $k$-th smallest of all $m+1$ values. First, $E_{m+1}\le E_{(k)}$ if and only if $E_{m+1}\le S$. Adding a value to a list cannot raise its $k$-th smallest value, so $S\le E_{(k)}$, and $E_{m+1}\le S$ implies $E_{m+1}\le E_{(k)}$. If instead $E_{m+1}>S$, then the values that are at most $S$, of which there are at least $k$, are all among the first $m$. Hence $E_{(k)}\le S<E_{m+1}$.
+
+Now $S$ does not depend on the order of the values, so by exchangeability $\Pr(E_i\le S)$ is the same for every $i$. It is therefore equal to the average
+\[
+\Pr(E_{m+1}\le S)=\frac1{m+1}\,\E\bigl[\#\{i:E_i\le S\}\bigr]\ge\frac{k}{m+1},
+\]
+because at least $k$ of the values are no larger than the $k$-th smallest. Without ties the number is exactly $k$.
+\end{proof}
+
+\begin{theorem}[Split conformal prediction and CQR]
+\label{thm:cqr}
+Let interval forecasts $[l(x),u(x)]$ be given by a model fitted on other data. Let $(X_1,Y_1),\dots,(X_m,Y_m)$ and the new pair $(X,Y)$ be exchangeable, given the fitted model. Define the scores $E_i=\max\{l(X_i)-Y_i,\ Y_i-u(X_i)\}$ and let $Q$ be the $k$-th smallest of them with $k=\lceil(m+1)(1-\alpha)\rceil\le m$. Then
+\[
+\Pr\bigl(l(X)-Q\le Y\le u(X)+Q\bigr)\ge1-\alpha,
+\]
+and if ties have probability zero the probability is at most $1-\alpha+\frac1{m+1}$.
+\end{theorem}
+
+\begin{proof}
+Let $E=\max\{l(X)-Y,Y-u(X)\}$. The maximum of two numbers is at most $Q$ exactly when both are, so $E\le Q$ if and only if $l(X)-Q\le Y\le u(X)+Q$. The scores $E_1,\dots,E_m,E$ are exchangeable because each is the same function of its pair. By Lemma~\ref{lem:rank} the probability is at least $k/(m+1)$, with equality if there are no ties. Finally, $(m+1)(1-\alpha)\le k<(m+1)(1-\alpha)+1$.
+\end{proof}
+
+The proof never uses the form of the score. With $E_i=|Y_i-\hat y(X_i)|$ the same argument gives an interval of constant width around a point forecast. The score in CQR is negative when the price is inside the interval, so $Q$ can be negative and the interval can shrink.
+
+\begin{example}
+\label{ex:cqr}
+A model gives the same 80\% interval, 30 to 60, for ten hours. The prices are 45, 28, 66, 58, 75, 33, 61, 50, 40 and 64, so \ExCqrBefore{} of ten are covered. The scores are $-15$, 2, 6, $-2$, 15, $-3$, 1, $-10$, $-10$ and 4. With $m=10$ and $\alpha=0.2$, $k=\lceil8.8\rceil=\ExCqrK$, and the ninth smallest score is $Q=\ExCqrQ$. The next interval of 30 to 60 is widened to \ExCqrLow{} to \ExCqrHigh{} (Figure~\ref{fig:cqr}). It would have covered \ExCqrAfter{} of the ten.
+\end{example}
+
+\begin{figure}[htbp]
+\centering
+\figurefile{cqr}
+\caption[Conformal calibration in the worked example]{Example~\ref{ex:cqr}: ten made-up prices, the model's interval and the interval after calibration. Both ends move by the same amount.}
+\label{fig:cqr}
+\end{figure}
+
+\subsection*{What the theorem does not give}
+
+The guarantee is an average over everything that is random, including the calibration data. It does not hold hour by hour, and it says nothing about intervals on cold days as opposed to mild ones. Those limits are accepted in all applications. For prices there is a worse one: the assumption fails. Prices drift, so yesterday's misses are not exchangeable with tomorrow's. The 24 scores of a day rise and fall together, so 28 days are far from 672 independent observations. The model is fitted again every morning, so the scores in the window come from different models. When exchangeability fails, the coverage can fall below $1-\alpha$ by an amount that depends on how different the days are \citep{barber2023conformal}, and that amount is unknown.
+
+Variants for drifting data exist. \citet{gibbs2021adaptive} adjust the level after every outcome so that the long-run miss rate is right whatever the data do, and \citet{zaffran2022adaptive} apply the idea to French electricity prices. \citet{kath2021conformal} find that a conformal method covered close to its target on the Nordic system price of 2013, but not on every market. Neither removes the need to check coverage on the data at hand.
+
+\paragraph{In this project.} The calibration window holds the model's own live forecasts of the last 56 days, all hours together, with $\alpha=0.2$. Nothing is adjusted until 28 days exist. The theorem motivates the rule and does not vouch for it. Whether the calibrated intervals cover between 75\% and 85\% is hypothesis H6, an empirical question.
+
+There is also a weakness that is visible in advance. Both ends move by the same $Q$. In the backtest, \BtBelowLowGbmSEthree{} of the prices in SE3 fell below \code{gbm\_v1}'s P10 and \BtAboveHighGbmSEthree{} rose above its P90. A symmetric shift can bring the total to 20\% while the split stays uneven. \citet{romano2019conformalized} also give a version with one adjustment per side, at the price of wider intervals. It would be a new model version under the rules in Section~\ref{sec:frozen}.
+
+\section{Comparing forecasts}
+\label{sec:dm}
+
+\subsection*{One number per day}
+
+Model A has a lower average error than model B over some days. Would that hold over other days, or was it luck? All 24 prices of a day are forecast at once, from the same information, and an unexpected cold front spoils all of them together. The hours are therefore not 24 pieces of evidence. The multivariate version of the Diebold--Mariano test \citep{ziel2018dayahead,lago2021forecasting} reduces each day to one number, the loss differential
+\[
+d_t=L_t^A-L_t^B ,
+\]
+where $L_t$ is the mean absolute error over the hours of day $t$. A negative $d_t$ is a day that A won. The null hypothesis is $\E d_t=0$.
+
+\begin{theorem}[Diebold--Mariano]
+\label{thm:dm}
+Let $(d_t)$ be covariance stationary with mean $\mu$ and autocovariances $\gamma_k$ with $\sum_k|\gamma_k|<\infty$, let $\omega^2=\sum_{k=-\infty}^\infty\gamma_k>0$, and suppose that $\sqrt n(\bar d-\mu)$ converges in distribution to $N(0,\omega^2)$. If $\hat\omega^2\to\omega^2$ in probability, then
+\[
+\mathrm{DM}=\frac{\bar d}{\sqrt{\hat\omega^2/n}}
+\]
+is asymptotically standard normal under $\mu=0$, and tends to $-\infty$ in probability if $\mu<0$.
+\end{theorem}
+
+\noindent The proof, and the reason why $\omega^2$ is the sum of all autocovariances, are in Appendix~\ref{app:proofs}. The test is due to \citet{diebold1995comparing}. Its assumption concerns the \emph{differential}. Both models may have large errors in winter, and the difference can still have a constant mean \citep{diebold2015comparing}.
+
+For a one-sided hypothesis ``A is more accurate'', the p-value is $\Phi(\mathrm{DM})$, the probability of a value this low or lower when there is no difference. For a two-sided one it is $2(1-\Phi(|\mathrm{DM}|))$.
+
+\subsection*{Which variance}
+
+The simplest estimator is $\hat\omega^2=\hat\gamma_0$, the ordinary variance of the $d_t$. It is right if days are uncorrelated. If good days for A come in runs, neighbouring $d_t$ are positively correlated, $\hat\gamma_0$ is too small and the test finds differences too easily. The estimator of \citet{newey1987simple} adds the first $K$ autocovariances with falling weights,
+\begin{equation}
+\label{eq:hac}
+\hat\omega^2=\hat\gamma_0+2\sum_{k=1}^{K}\Bigl(1-\frac{k}{K+1}\Bigr)\hat\gamma_k,
+\qquad \hat\gamma_k=\frac1n\sum_{t=k+1}^n(d_t-\bar d)(d_{t-k}-\bar d).
+\end{equation}
+The weights keep the estimate from becoming negative. Such estimators are called HAC, for heteroskedasticity and autocorrelation consistent. I use $K=\lfloor4(n/100)^{2/9}\rfloor$, which is 3, 4 and 5 for 90, 180 and 365 days. The rule is often attributed to Newey and West, but in \citet{newey1994automatic} the expression is a preliminary parameter in a longer procedure. Its direct use as a lag is a textbook simplification, and with so few lags the test can still reject too often \citep{lazarus2018har}.
+
+\begin{example}
+\label{ex:dm}
+Let the daily differences be $-5,-4,-1,1,-1,-2$. Their mean is \ExDmMean. The deviations from it are $-3,-2,1,3,1,0$, so $\hat\gamma_0=24/6=4$ and $\mathrm{DM}=-2/\sqrt{4/6}=\ExDmStat$, with a one-sided p-value of \ExDmP. With two lags, $\hat\gamma_1=10/6$ and $\hat\gamma_2=-8/6$, so $\hat\omega^2=4+2\bigl(\tfrac23\cdot\tfrac{10}6-\tfrac13\cdot\tfrac86\bigr)=5.33$. The statistic becomes \ExDmStatHac{} and the p-value \ExDmPHac. Six days are of course far too few for a normal approximation.
+\end{example}
+
+\paragraph{In this project.} Conclusions follow the version with $\hat\gamma_0$, as in \citet{lago2021forecasting}. The HAC version is always printed next to it, and if the two disagree the report must say that the result is not robust. This was fixed in an amendment before any test had been computed. The weakness is known: the backtest suggests that the registered version rejects a true null hypothesis in about \PowerSizeHOne{} to \PowerSizeHThree{} of cases instead of 5\%, judging by the autocorrelation in the backtest differences (Table~\ref{tab:power}). The small-sample correction of \citet{harvey1997testing} multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days. It was not registered and is not used.
+
+\subsection*{Models that change every day}
+
+Every model here is fitted again each morning on more data, so ``the model'' is a moving object. \citet{giacomini2006tests} test whole forecasting \emph{methods}, including how they are estimated, and allow estimation error that does not vanish, but their theory requires that the estimation window does not grow. \code{gbm\_v1} trains on an expanding window and falls outside it. The Diebold--Mariano test avoids the issue by asking only about the forecasts that were made. A rejection means that A's forecasts had a lower expected loss than B's over this period and under these conditions. It does not mean that A's method is better in general, and if A improves relative to B as its history grows, the assumption of a constant mean is violated.
+
+\subsection*{Several hypotheses}
+
+Five hypotheses tested at 5\% each give more than a 5\% chance of at least one false discovery. Holm's procedure \citep{holm1979simple} keeps the family-wise error rate, the probability of rejecting at least one true null hypothesis, at $\alpha$. Order the p-values, $p_{(1)}\le\dots\le p_{(m)}$. Reject the first hypothesis if $p_{(1)}\le\alpha/m$, then the second if $p_{(2)}\le\alpha/(m-1)$, and so on. Stop at the first that fails.
+
+\begin{theorem}[Holm]
+\label{thm:holm}
+If each true null hypothesis has a p-value with $\Pr(p\le x)\le x$ for all $x\in[0,1]$, the procedure rejects at least one true null hypothesis with probability at most $\alpha$, whatever the dependence between the p-values.
+\end{theorem}
+
+\begin{proof}
+Let $m_0\ge1$ of the hypotheses be true. Suppose at least one true one is rejected and let the first such rejection happen at step $j$. The $j-1$ hypotheses rejected before are all false, and there are $m-m_0$ false ones, so $j\le m-m_0+1$. The p-value rejected at step $j$ satisfies
+\[
+p\le\frac{\alpha}{m-j+1}\le\frac{\alpha}{m_0}.
+\]
+So a false rejection requires that some true hypothesis has $p\le\alpha/m_0$. There are $m_0$ of them, each with probability at most $\alpha/m_0$, and the probability of a union is at most the sum of the probabilities, which is $\alpha$.
+\end{proof}
+
+\begin{example}
+\label{ex:holm}
+Let the p-values be 0.004 (H1), 0.030 (H2), 0.011 (H3), 0.200 (H4) and 0.020 (H5). In order they are compared with $0.05/5$, $0.05/4$, $0.05/3$ and so on: $0.004\le0.010$ and $0.011\le0.0125$, but $0.020>0.0167$. H1 and H3 are rejected, H5 is not, although 0.020 is below 0.05, and the procedure stops. The same decision is read off adjusted p-values, which are compared with 0.05 directly: \ExHolmHOne, \ExHolmHThree, \ExHolmHFive, \ExHolmHTwo{} and \ExHolmHFour{} for H1, H3, H5, H2 and H4.
+\end{example}
+
+\subsection*{Looking more than once}
+
+A live record invites a daily look at the p-value. A test that is right 95\% of the time on one occasion is wrong far more often if it is repeated until something turns up. With five equally spaced looks a two-sided 5\% test finds a difference that does not exist in \ExLooksFive{} of cases \citep{armitage1969repeated}. For one-sided tests on days 90, 180 and 365 of an experiment with independent days I compute \ExLooksOneSided.
+
+\paragraph{In this project.} Tests on live data are computed at those three checkpoints only, and conclusions are drawn at one of them, the primary analysis after 180 common days. The other two are labelled and change nothing, so the 5\% belongs to a single look.
+
+\section{Power}
+\label{sec:power}
+
+A test that finds nothing may mean that there is no difference or that there were too few days. Before the data arrive one can ask which true difference would be found with, say, 80\% probability. Suppose the test rejects when $\bar d/\sqrt{\gamma_0/n}<-z_{\alpha}$, where $\Pr(N(0,1)>z_\alpha)=\alpha$, and that $\bar d$ is approximately normal with mean $-\delta$ and variance $\omega^2/n$. The rejection probability equals 80\% when
+\begin{equation}
+\label{eq:power}
+\delta=\frac{z_{\alpha}\sqrt{\gamma_0}+z_{0.2}\,\omega}{\sqrt n},
+\end{equation}
+with $z_{0.05}=1.645$ and $z_{0.2}=0.842$. For a two-sided test $z_{\alpha}$ becomes $z_{\alpha/2}$, and in Holm's strictest step $\alpha$ becomes $\alpha/5$.
+
+The variances must come from somewhere. They may not come from the live data before day 90, so Table~\ref{tab:power} takes them from the backtest. For $n=180$ days the registered test can be expected to find a difference of \PowerRegisteredHOne{} \eurmwh{} between \code{gbm\_v1} and the similar day in SE3 (H1), judging by the backtest. The mean difference in the backtest was \PowerDiffHOne, twice as large. H2 and H3 look the same. For H4, \code{gbm\_v1} against \code{lear\_v1}, the margin is thin: the backtest difference of \PowerDiffHFour{} lies between what is found with 80\% probability without the Holm correction (\PowerRegisteredHFour) and in its strictest step (\PowerStrictestHFour).
+
+\begin{table}[htbp]
+\centering\small
+\caption[Smallest differences that 180 days can detect, from the backtest]{Smallest true difference in \eurmwh{} that is found with 80\% probability in 180 days, computed from \BtDays{} daily differences \emph{in the backtest}. $\bar d$ and SD are the mean and standard deviation of the backtest differences (first model minus second), and $\hat\omega^2/\hat\gamma_0$ shows how much autocorrelation inflates the variance. ``Indep.'' assumes independent days, ``HAC'' a test with the HAC variance, ``Registered'' uses equation~\eqref{eq:power}, and ``Strictest'' adds Holm's first step. ``Range'' repeats ``Registered'' on every stretch of 180 backtest days. ``Size'' estimates how often the registered 5\% test rejects when there is no difference.}
+\label{tab:power}
+\widetable{\input{generated/tab-backtest-power}}
+\end{table}
+
+Two warnings apply. The spread of the differences grows with the price level, and prices in the winter of 2026 are higher than in most of the backtest, so the live experiment may need larger differences than the table says. And there is no such number for H5, which concerns Claude. \code{claude\_v1} was never backtested, for the reason given in Section~\ref{sec:llm}, so nothing is known about the variance of its difference to \code{gbm\_v1} that did not come from live data.

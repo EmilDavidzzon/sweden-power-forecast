@@ -1,0 +1,8 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This report describes a live, pre-registered experiment in forecasting Swedish electricity prices. Every morning since \LaunchDay, seven models have forecast the next day's hourly prices in the four Swedish bidding zones before the day-ahead auction closes at noon. The forecasts are published before the prices exist, cannot be changed afterwards, and are scored in public every afternoon. The models are two naive rules, a linear model with a lasso penalty (LEAR), two versions of gradient-boosted trees, the average of LEAR and the trees, and Claude, a general language model that receives the same information as text.
+
+The hypotheses, the error measure, the statistical tests and the dates on which they may be computed were fixed before the first forecast. The primary question is whether the trees have a smaller mean absolute error than a rule that repeats the price of a similar day. The report derives the methods from first principles, including the pinball loss, the lasso and its penalty, conformal calibration and the comparison of forecasts under multiple testing, and shows what they do and do not guarantee for prices.
+
+\input{generated/text-results} All forecasts, scores and code are public, and past forecasts of the six models other than Claude can be recomputed exactly.

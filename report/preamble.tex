@@ -69,6 +69,11 @@
 \newcommand{\widetable}[1]{\sbox{\tablebox}{#1}%
   \ifdim\wd\tablebox>\textwidth\resizebox{\textwidth}{!}{\usebox{\tablebox}}%
   \else\usebox{\tablebox}\fi}
+% A generated table that may break over pages: \longtablefile{name}{label}{short caption}{caption}
+\newcommand{\longtablecaption}{}
+\newcommand{\longtablefile}[4]{\begingroup\small\setlength{\tabcolsep}{4pt}%
+  \renewcommand{\longtablecaption}{\caption[#3]{#4}\label{#2}\\}%
+  \input{generated/tab-#1}\endgroup}
 \newcommand{\listingfile}[1]{\VerbatimInput[fontsize=\scriptsize,frame=lines,framesep=2mm]{generated/#1.txt}}
 
 \definecolor{ink}{HTML}{1F2933}

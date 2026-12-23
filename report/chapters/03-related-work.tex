@@ -1,0 +1,38 @@
+\chapter{Related work}
+\label{ch:related}
+
+\section{Which models forecast prices well}
+
+The literature on electricity price forecasting is large, and for a long time its results could not be compared: each study used its own market, period and error measure. \citet{weron2014electricity} reviewed the field and called for common datasets, common evaluation and tests of significance. \citet{lago2021forecasting} answered with open data for five markets, open code for two strong benchmarks, one linear (LEAR) and one a deep neural network, and a list of recommended practices: at least a year of test data, daily recalibration, relative errors and statistical tests. This project follows that list where it can and says where it does not.
+
+Whether machine learning beats linear models with many inputs is less settled than one might expect. \citet{lago2018forecasting} compared 27 methods on a year of Belgian prices. A deep network was best, but gradient-boosted trees and regularised linear models were almost level. In the benchmark of \citet{lago2021forecasting}, an average of networks had a lower error than an average of LEAR models in all five markets, by a small margin on the Nordic system price. For linear models, letting the lasso choose among many inputs tends to do better than a short list chosen by experts, though not everywhere: on Nordic data the best expert model of \citet{uniejewski2016automated} was slightly ahead of the lasso. That is the background to H4 having no predicted direction.
+
+Swedish zones are rarely studied on their own. Most Nordic studies use the system price, a reference price for the whole region that is calculated as if there were no bottlenecks. The exceptions I have found are recent. \citet{mascarenhas2026leveraging} forecast SE3 in 2024 with an average of LEAR and neural networks and report a mean absolute error of 11.79 \eurmwh, 0.45 relative to the weekly naive forecast. Adding the result of an earlier German auction the same morning lowered it to 10.89. \citet{marchesi2025assessing} compare a pretrained model for time series with a specialised network on several markets including SE3, and find the specialised network ahead.
+
+\section{Uncertainty}
+
+A point forecast hides how sure the model is, and research on price forecasting was slow to change that \citep{nowotarski2018recent}. The Global Energy Forecasting Competition of 2014 scored quantile forecasts with the pinball loss, and quantile regression was behind most of the best price entries \citep{hong2016probabilistic}. That is the approach of the tree models here.
+
+Intervals from quantile models can be too narrow, as Chapter~\ref{ch:backtest} shows for the trees used here. Conformal methods correct them after the fact with recent errors. \citet{kath2021conformal} brought them to power prices, and \citet{lipiecki2024postprocessing} compared them with other ways of turning point forecasts into distributions for Germany and Spain. In the latter study averaging the methods was in most periods better than any one of them, and the errors of all of them multiplied during the energy crisis. The version used in this project, conformalised quantile regression, comes from \citet{romano2019conformalized}. Section~\ref{sec:conformal} treats the theory and its limits.
+
+\section{Windows, transformations and averages}
+
+Three less glamorous choices have large effects. Prices are transformed to tame the spikes \citep{uniejewski2018variance,ziel2018dayahead}. The length of the calibration window matters, and averaging over short and long windows is safer than picking one \citep{marcjasz2018selection,hubicka2019note}. And averages of different models are hard to beat, in this field and in general \citep{timmermann2006forecast}. In the pandemic forecasts mentioned in Chapter~\ref{ch:introduction}, the plain combination of all models was seldom the best on a given occasion but the most dependable over time \citep{cramer2022evaluation}. LEAR and \code{ensemble\_v1} build on these results.
+
+\section{Language models as forecasters}
+
+\citet{gruver2023large} wrote time series as strings of digits and found that language models continued them about as well as methods built for the purpose. \citet{tan2024language} took three published methods that contain a language model, removed it, and usually got better results. The two papers ask different questions, one about a general model used as it is and the other about its value as a component, and together they give little reason for confidence either way.
+
+On questions about world events, a system built around a language model came close to the average of human forecasters without reaching it \citep{halawi2024approaching}. In a continuously updated benchmark that only asks about the future, expert forecasters remained clearly ahead of the best model \citep{karger2025forecastbench}. Those models date from 2023 and 2024.
+
+For electricity prices, recent work has turned to foundation models trained on many time series. \citet{lipiecki2026foundation} test five families on Germany, Poland and Spain. Only one, a model for tables that was trained on synthetic data, beat the market-specific benchmarks consistently. These are not chat models, and I have not found a published test of a general chat model on day-ahead prices in a live setting. An unsuccessful search does not prove that none exists.
+
+The recurring difficulty is contamination. A model that has read about the test period may recall instead of forecast. \citet{sarkar2024lookahead} and \citet{lopezlira2025memorization} show how strong the effect can be and that instructions do not remove it. \citet{paleka2025pitfalls} conclude that the cleanest test is to ask about open questions and wait. This experiment does that.
+
+\section{Fixing the analysis in advance}
+
+Pre-registration means writing down the hypotheses and the analysis before the data exist, so that a reader can tell a test from an explanation found afterwards \citep{nosek2018preregistration}. I have rarely seen it in forecasting. \citet{hofman2023preregistration} adapt it to predictive modelling and suggest that time-stamped commits in a code repository could serve as a light form of it, which is what I use. They also note that the benefit is smaller where new data arrive every day, since a model fitted to old test data is then soon exposed. I agree as far as the models are concerned. What remains to be fixed in advance is everything else: the zone, the error measure, the benchmark, the number of days and the direction of each test.
+
+\section{The gap}
+
+The individual parts of this project exist elsewhere. What I have not found is a combination of them for electricity prices: a public forecast record made before each auction, with hypotheses registered in advance, that puts a general language model next to established benchmarks under the same rules. The contribution is the record and its verifiability, for one market, and not the methods.

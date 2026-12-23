@@ -51,8 +51,13 @@ def tabular(columns: str, header: list[Row], rows: Iterable[Row], long: bool = F
     body = "\n".join(_line(r) for r in rows)
     if long:
         return (
-            rf"\begin{{longtable}}{{{columns}}}" + "\n\\toprule\n" + head + "\n\\midrule\n"
-            "\\endhead\n\\bottomrule\n\\endfoot\n" + body + "\n\\end{longtable}\n"
+            rf"\begin{{longtable}}{{{columns}}}" + "\n\\longtablecaption\n"
+            "\\toprule\n" + head + "\n\\midrule\n\\endfirsthead\n"
+            "\\toprule\n"
+            + head
+            + "\n\\midrule\n\\endhead\n\\bottomrule\n\\endfoot\n"
+            + body
+            + "\n\\end{longtable}\n"
         )
     return (
         rf"\begin{{tabular}}{{{columns}}}" + "\n\\toprule\n" + head + "\n\\midrule\n" + body + "\n"

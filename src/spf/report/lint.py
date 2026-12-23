@@ -24,7 +24,7 @@ BANNED = (
     "studies show", "not only", "plays a key role", "testament", "seamless", "comprehensive",
     "intricate", "furthermore", "moreover", "notably", "importantly",
 )  # fmt: skip
-AMERICAN = r"\b(behavior\w*|color\w*|center(ed|s)?|favor\w*|model(ing|ed)|label(ing|ed)|\w+ization|" \
+AMERICAN = r"(?<![\\=])\b(behavior\w*|color\w*|center(ed|s)?|favor\w*|model(ing|ed)|label(ing|ed)|\w+ization|" \
     r"(minimi|maximi|optimi|summari|regulari|standardi|normali|generali|recogni|organi|penali)z\w+)\b"  # fmt: skip
 MODEL_NAMES = r"\b(LEAR|GBM|Claude|ensemble|benchmarks?|naive)\b"
 COMPARISON = (
@@ -118,8 +118,10 @@ def check_references(files: dict[str, str], bib: str, audit: str) -> Iterator[Fi
         name: "\n".join(map(_strip_comment, text.splitlines())) for name, text in files.items()
     }
     joined = "\n".join(everything.values())
-    labels = re.findall(r"\\label\{([^}]+)\}|label=\{?([\w:-]+)", joined)
-    known = {a or b for a, b in labels}
+    labels = re.findall(
+        r"\\label\{([^}]+)\}|label=\{?([\w:-]+)|\\longtablefile\{[^}]*\}\{([^}]+)\}", joined
+    )
+    known = {label for group in labels for label in group if label}
     keys = set(re.findall(r"@\w+\{([^,\s]+),", bib))
     for name, text in everything.items():
         for i, line in enumerate(text.splitlines(), 1):
