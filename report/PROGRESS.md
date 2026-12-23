@@ -15,16 +15,16 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 | 7 | First dated note (draft), `docs/report-checkpoints.md` | done |
 | 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | done; proof below |
 | 9 | Reviews: mathematics, numbers, sources, reader | three rounds done, no serious finding open |
-| 10 | Merge gate, merge, check the live addresses and the next live runs | |
+| 10 | Merge gate, merge, check the live addresses and the next live runs | gate passed for a0acb3f on 23 December, 20:32 UTC; merged through [pull request 4](https://github.com/EmilDavidzzon/sweden-power-forecast/pull/4) |
 
 ## Merge gate
 
-- [ ] CI green; `spf verify`, `spf audit`, tests and the report linter pass
+- [x] CI green; `spf verify`, `spf audit`, tests and the report linter pass
 - [x] The diff against `main` touches no frozen file, forecast, ledger row or stored score; `uv.lock` changes no existing package
-- [ ] Two past days, one with and one without AVX-512, replay with no "mismatch"
-- [ ] Dry runs of `forecast.yml` (free models) and `score.yml` succeed on the branch
+- [x] Two past days, one with and one without AVX-512, replay with no "mismatch" ([run 51430963661](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51430963661) on a0acb3f: 22 December without, 23 and 24 December with, 18 of 18 forecasts exact)
+- [x] Dry runs of `forecast.yml` (free models) and `score.yml` succeed on the branch ([forecast](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51430872525), [score](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51430889020), both with the code of a0acb3f)
 - [x] No serious finding open in any review
-- [ ] Merge outside 06:30 to 09:00 and 12:20 to 13:00 UTC
+- [x] Merge outside 06:30 to 09:00 and 12:20 to 13:00 UTC
 
 ## Log
 
