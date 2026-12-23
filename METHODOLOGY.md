@@ -90,20 +90,24 @@ Daily values are averaged, so every scored day counts equally, and every number 
 
 ## 7. Statistical comparisons
 
-Models are compared with the multivariate L1 Diebold-Mariano test of Lago et al. (2021). For models A and B, the daily loss differential is `d_t = mean_h |e_A,t,h| - mean_h |e_B,t,h|`, a mean over the day's hours so that 23- and 25-hour days are comparable. The test is one-sided: the alternative is that A is more accurate than B. The standard statistic uses the sample variance of `d_t`; a robust version uses a Newey-West (HAC) long-run variance with lag `floor(4 (n/100)^(2/9))`. 
+Models are compared with the multivariate L1 Diebold-Mariano test of Lago et al. (2021). For models A and B, the daily loss differential is `d_t = mean_h |e_A,t,h| - mean_h |e_B,t,h|`, a mean over the day's hours so that 23- and 25-hour days are comparable. The test is one-sided: the alternative is that A is more accurate than B. The standard statistic uses the sample variance of `d_t`; a robust version uses a Newey-West (HAC) long-run variance with lag `floor(4 (n/100)^(2/9))`. Conclusions use the standard statistic, and the robust one is always shown next to it: if only one of them is below 0.05 after the Holm correction, the result is called not robust.
+
 What is shown follows the delivery day, counted from the first official one (`spf.eval.phase`):
 
 | Phase | From | What is shown |
 |---|---|---|
 | Start | day 1 | Descriptive numbers, "too early to compare" |
 | Descriptive | day 30 | First descriptive look, no tests |
-| Interim | day 90 | H1 to H7 and descriptive tests, labelled interim |
-| Primary | the 180th day on which both `gbm_v1` and `naive_sd` are scored in SE3 | Primary analysis |
-| Final | day 365 | Final analysis |
+| Interim | day 90 | H1 to H7 and descriptive tests on days 1 to 90, labelled interim |
+| Primary | the 180th day on which both `gbm_v1` and `naive_sd` are scored in SE3 | Primary analysis on the days up to then; the only one that draws conclusions |
+| Final | day 365 | The tests once more on days 1 to 365, next to the primary conclusions, which they do not replace |
 
 - **No test is computed before day 90**, not even in a log. The code refuses (`spf.eval.hypotheses`).
-- **Only H1 to H5 are inferential.** Each is tested in the zone and direction registered (H4 two-sided), with a Holm correction over the five. H6 is the interval's coverage and H7 is exploratory.
+- **Tests are computed at three checkpoints only:** day 90, the primary analysis and day 365. Each has a fixed range of days, for H1 to H7 and for the descriptive tests alike, so its results do not change when later days are scored. A checkpoint waits while a day in its range may still be scored late (up to a week).
+- **Conclusions are drawn once,** in the primary analysis. If days are missing it comes later; it never uses fewer than 180 days. H2 to H5 use every day up to its last day on which both their models are scored.
+- **Only H1 to H5 are inferential.** Each is tested in the zone and direction registered (H4 two-sided), with a Holm correction over the five. H6 is the interval's coverage and H7, in SE3, is exploratory.
 - **All other comparisons are descriptive:** every model against `naive_sd` and `gbm_v1`, per zone and in total, without correction. They support no conclusion.
+- **Clarified after launch.** Nine amendments of 2026-12-23 in [PREREGISTRATION.md](PREREGISTRATION.md) settle these points. They were written after 20 live days had been seen, and each one says what was known.
 - **Deviation from SPEC.md.** SPEC.md and earlier versions of this document allowed tests from 30 common days. The pre-registration is stricter and wins; no test had been computed on live data when this was corrected on 2026-12-23.
 
 ## 8. Integrity of the record

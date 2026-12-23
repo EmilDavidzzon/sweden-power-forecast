@@ -16,7 +16,7 @@ A live, pre-registered forecasting experiment. Every morning before the Nordic d
 6. **Backtest and live never mix.** Backtest output lives only in `backtest/` and is labelled as backtest.
 7. **Claude is live only.** Never backtest `claude_v1`.
 8. **No secrets in git.** Keys live only in GitHub Actions secrets and the local `.env`. Never print, cat or echo `.env` or any key, and never log request headers.
-9. **Honest reporting.** Show every model, report `n` next to every metric, no significance test computed or shown on live data before day 90 (scratch work included), "interim" until the primary analysis (`spf.eval.phase`).
+9. **Honest reporting.** Show every model, report `n` next to every metric, no significance test computed or shown on live data before day 90 (scratch work included), and after that only at the three checkpoints on their fixed days (day 90, primary, day 365; PREREGISTRATION.md, amendment 6). "Interim" until the primary analysis, the only one that draws conclusions (`spf.eval.phase`).
 10. **Failure isolation.** One failing model or source never stops the others; every failure is logged and visible.
 11. **Pre-registration is append-only** after launch (dated "Amendments" section only).
 

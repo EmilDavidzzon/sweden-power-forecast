@@ -4,6 +4,14 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-23: nine amendments to the pre-registration
+
+Approved by Emil and appended to [PREREGISTRATION.md](PREREGISTRATION.md) after 20 live days had been seen; each one says what was known. Nothing above "Amendments" was changed, and no model version, forecast or stored score.
+
+- They settle: no tests before day 90 (1), the formulas for H1 to H5 (2), the deciding statistic (3), an extra analysis without 11 and 12 December (4), which days are used (5), interim and final analysis (6), an early end of `claude_v1` (7), a bootstrap interval for H6 (8) and the zone of H7 (9).
+- **Code changed to match amendment 6.** Tests are computed at three checkpoints, each on a fixed range of days: day 90 (days 1 to 90), the primary analysis and day 365. Before, H1 to H7 and the descriptive tests would have been updated every day from day 90. The day 365 results no longer mark hypotheses as supported; they are labelled as not replacing the primary conclusions.
+- Not built yet, because they belong to the report: 4 and 8.
+
 ## 2026-12-23: audit fixes
 
 No model version changed: same recipes, configurations, prompts and locked packages. No forecast file and no stored score was changed. The audit is in [docs/audit/2026-12.md](docs/audit/2026-12.md).

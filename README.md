@@ -112,9 +112,9 @@ Only on-time forecasts are scored. Every metric is computed per model, zone and 
 
 **Statistical tests.** Models are compared with the multivariate L1 Diebold-Mariano test from Lago et al. (2021). The daily loss differential is the difference in mean absolute error between two models; the test is one-sided (is model A more accurate than B?) and is reported both in its standard form and with a Newey-West (HAC) variance. No test is computed or shown before day 90. Of all comparisons, only the pre-registered H1 to H5 are used for conclusions, with a Holm correction; every other test is labelled descriptive.
 
-**Checkpoints.** Day 30: first descriptive look, no tests. Day 90: interim, labelled as such. Day 180: primary analysis. Day 365: final analysis; the experiment runs at least a year.
+**Checkpoints.** Day 30: first descriptive look, no tests. Day 90: the tests are computed once on days 1 to 90, labelled interim, and not updated. Day 180: primary analysis, the only one that draws conclusions. Day 365: final analysis, shown next to the primary one without replacing it; the experiment runs at least a year.
 
-**Hypotheses**, fixed in [PREREGISTRATION.md](PREREGISTRATION.md) before the first live forecast:
+**Hypotheses**, fixed in [PREREGISTRATION.md](PREREGISTRATION.md) before the first live forecast. Nine amendments of 2026-12-23, written after 20 live days had been seen, clarify how they are evaluated:
 
 | | Statement | Zone |
 |---|---|---|
@@ -124,7 +124,7 @@ Only on-time forecasts are scored. Every metric is computed per model, zone and 
 | H4 | `gbm_v1` and `lear_v1` differ in MAE (no direction predicted) | SE3 |
 | H5 | `claude_v1` has a higher MAE than `gbm_v1` | SE3 |
 | H6 (exploratory) | `gbm_v1`'s 80% interval covers 75% to 85% of hours, from the first calibrated day | SE3 |
-| H7 (exploratory) | `gbm_adaptive_v1` and `gbm_v1` differ in MAE | not stated |
+| H7 (exploratory) | `gbm_adaptive_v1` and `gbm_v1` differ in MAE | SE3 (amendment 9) |
 
 **Backtest.** Before launch the pipeline was replayed on history to find bugs. That backtest is not a result and is kept apart: [backtest/report.md](backtest/report.md). Monthly reports of the live results are in [reports/monthly/](reports/monthly/).
 

@@ -149,6 +149,8 @@ Operations and security
 
 Draft these as dated amendments. Each one says what changes, why, and what was already known when it was written. State openly that they were written after 20 or so live days had been seen. Emil approves, edits or rejects each one.
 
+**Decided 2026-12-23:** 1 to 5, 7 and 8 approved, 6 reworded by Emil, and a ninth added (H7 is evaluated in SE3). The texts in PREREGISTRATION.md apply; the list below is the brief they were drafted from.
+
 1. **No tests before day 90.** The registration already says so. The code and documents are corrected to match it (F2).
 2. **How H4 and H5 are computed.** H4: two-sided p-value. H5: one-sided, alternative "`gbm_v1` is more accurate than `claude_v1`". Give the formulas.
 3. **Main statistic.** SPEC.md section 8, committed before launch, says the standard DM statistic is reported and the Newey-West version is for robustness. Confirm it: conclusions use the standard statistic, the HAC version is always shown next to it, and if the two disagree at 5% the report says that the result is not robust.
@@ -207,11 +209,11 @@ One function gives the phase from the delivery-day count and controls the abstra
 |---|---|---|
 | `start` | 1 to 29 | Descriptive tables. "Too early to compare models." |
 | `descriptive` | 30 to 89 | Adds figures over time and the first dated interpretation. No tests. |
-| `interim` | 90 to 179 | Adds H1 to H7, labelled interim, no conclusions |
-| `primary` | from the 180th common day | The registered analysis, frozen at that day, plus ongoing results shown separately |
-| `final` | from day 365 | Final analysis and final conclusions |
+| `interim` | from day 90 | Adds H1 to H7 and the descriptive tests on days 1 to 90, labelled interim, no conclusions. Not updated before `primary` |
+| `primary` | from the 180th common day | The registered analysis, frozen at that day, with the only conclusions on H1 to H5, plus ongoing averages shown separately |
+| `final` | from day 365 | The tests once more on days 1 to 365, next to the primary conclusions, which they do not replace |
 
-At `primary` and `final` the registered result is computed once, committed as a snapshot and never recomputed with later data. Build the PDF for all five phases with simulated data in the tests and look at each one.
+Tests exist for three fixed ranges of days (`interim`, `primary`, `final`), in `tests` in `scores/summary.json`. At each of the three, the result is committed as a snapshot and never recomputed with later data. No other test statistic is computed on live data, in text, figures or tables. Build the PDF for all five phases with simulated data in the tests and look at each one.
 
 ### 6.4 Build and publish
 
