@@ -1,0 +1,171 @@
+"""Generated sentences, tables and numbers on made-up scores: facts only, right in every corner."""
+
+import re
+from datetime import timedelta
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from spf.config import REPO_ROOT
+from spf.report import markdown, tables, text
+from spf.report.names import MODELS, ZONES
+from spf.report.numbers import as_tex
+
+from .test_hypotheses import LAUNCH
+
+CLAIMS = re.compile(r"signific|prove|outperform|because|p-value|\$p\$|supported", re.I)
+
+
+def scores(maes: dict[str, list[float | None]], zones=ZONES) -> SimpleNamespace:
+    """Daily MAE per model, the same in every zone; None is a day the model was not scored."""
+    rows = [
+        {"model_id": m, "zone": z, "target_day": LAUNCH + timedelta(days=i), "mae": v}
+        for m, values in maes.items()
+        for i, v in enumerate(values)
+        for z in zones
+        if v is not None
+    ]
+    frame = pd.DataFrame(rows)
+    last = frame["target_day"].max()
+    return SimpleNamespace(
+        rows=frame,
+        launch=LAUNCH,
+        last_day=last,
+        day=(last - LAUNCH).days + 1,
+        n_days=frame["target_day"].nunique(),
+    )
+
+
+def constant(n: int, **change: list[float | None]) -> dict[str, list[float | None]]:
+    base = {m: [50.0 - 5 * i] * n for i, m in enumerate(MODELS)}
+    return base | change
+
+
+def test_ranking_and_zones() -> None:
+    out = text.accuracy(scores(constant(3)))
+    assert out.startswith("On the 3 days when all seven models were scored, Claude has the lowest")
+    assert "20.0 EUR/MWh, followed by the ensemble (25.0)" in out
+    assert out.endswith("The lowest error in every zone belongs to Claude.")
+    assert not CLAIMS.search(out)
+
+
+def test_changed_ranking_changes_the_sentence() -> None:
+    out = text.accuracy(scores(constant(3, lear_v1=[1.0] * 3)))
+    assert "LEAR has the lowest mean absolute error" in out and "belongs to LEAR" in out
+
+
+def test_tie_as_printed_is_called_a_tie() -> None:
+    out = text.accuracy(scores(constant(2, claude_v1=[20.01] * 2, ensemble_v1=[19.99] * 2)))
+    assert "the ensemble and Claude share the lowest mean absolute error" in out
+
+
+def test_one_day() -> None:
+    data = scores(constant(1))
+    assert text.accuracy(data).startswith("On the one day when all seven models were scored")
+    assert "delivery days 1 to 1" in text.status(data)
+
+
+def test_only_common_days_are_ranked() -> None:
+    # Claude looks best on its own days, but on the common day it is the worst
+    data = scores(constant(3, claude_v1=[90.0, None, None], naive_d7=[50.0, 99.0, 99.0]))
+    out = text.accuracy(data)
+    assert out.startswith("On the one day") and "Claude (90.0)" in out
+    status = text.status(data)
+    assert "Six models were scored on all of them," in status and "Claude on 1." in status
+
+
+def test_model_that_has_ended_or_never_ran() -> None:
+    ended = {m: [10.0 + i] for i, m in enumerate(MODELS)}
+    ended["claude_v1"] = [None]
+    assert text.accuracy(scores(ended)).startswith("On the one day when all six models")
+    never = constant(2, claude_v1=[5.0, None], lear_v1=[None, 5.0])
+    assert text.accuracy(scores(never)).startswith("There is no day on which every model")
+
+
+def finding(**change) -> str:
+    base = {
+        "id": "H1",
+        "zone": "SE3",
+        "n": 180,
+        "model_a": "gbm_v1",
+        "model_b": "naive_sd",
+        "two_sided": False,
+        "mean_differential": -5.0,
+        "p_value": 0.001,
+        "p_value_holm": 0.005,
+        "supported": True,
+        "robust": True,
+        "confirmatory": True,
+    }
+    return text._finding(base | change)
+
+
+def test_findings_name_the_direction() -> None:
+    assert finding().startswith("H1 is supported: the mean absolute error of GBM was 5.0 EUR/MWh")
+    weak = finding(supported=False, p_value_holm=0.2)
+    assert "in the registered direction, but too little to rule out chance" in weak
+    wrong = finding(supported=False, p_value_holm=1.0, mean_differential=5.0)
+    assert "the error of the similar-day benchmark was 5.0" in wrong
+    assert "opposite of the registered direction" in wrong
+    assert finding(robust=False).endswith("the version with a HAC variance says the opposite.")
+    assert "could not be tested" in text._finding(
+        {"id": "H5", "n": 10, "model_a": "gbm_v1", "model_b": "claude_v1"}
+    )
+
+
+def test_failed_primary_hypothesis_gives_the_registered_headline() -> None:
+    h1 = {
+        "id": "H1", "zone": "SE3", "n": 180, "model_a": "gbm_v1", "model_b": "naive_sd",
+        "two_sided": False, "mean_differential": 1.0, "p_value": 0.7, "p_value_holm": 1.0,
+        "supported": False, "robust": True, "confirmatory": True,
+    }  # fmt: skip
+    assert text.headline({"hypotheses": [h1]}).startswith(text.NEGATIVE_HEADLINE)
+    registered = (REPO_ROOT / "PREREGISTRATION.md").read_text(encoding="utf-8")
+    assert "does not beat a naive benchmark on live Swedish prices" in registered
+
+
+def test_sensitivity_names_the_pairs_that_change() -> None:
+    pairs = [{"id": f"H{i}", "same_order": i not in (2, 5)} for i in range(1, 6)]
+    assert text.sensitivity(SimpleNamespace(sensitivity=pairs)).endswith("pairs of H2 and H5.")
+    same = [p | {"same_order": True} for p in pairs]
+    assert "does not change" in text.sensitivity(SimpleNamespace(sensitivity=same))
+
+
+def test_tables_escape_and_align() -> None:
+    body = tables.tabular("lr", [["Model", "MAE (%)"]], [["a_b", "1.0"], [r"\midrule"]])
+    assert r"\midrule" in body and r"\midrule \\" not in body
+    assert tables.escape("50% of a_b & c") == r"50\% of a\_b \& c"
+
+
+def test_macros_have_letters_only_and_no_missing_values() -> None:
+    assert as_tex({"LiveMaeGbm": "1.0"}).endswith("\\def\\LiveMaeGbm{1.0}\n")
+    with pytest.raises(ValueError):
+        as_tex({"Live1": "1.0"})
+    with pytest.raises(ValueError):
+        as_tex({"LiveMae": str(np.nan)})
+
+
+def _plain(latex: str) -> str:
+    """The words of the converted appendix, without mathematical symbols."""
+    latex = re.sub(r"\\ensuremath\{[^{}]*\}", " ", latex)
+    latex = re.sub(
+        r"\\(begin|end)\{\w+\}(\{[lr]+\})?|\\(toprule|midrule|bottomrule|item)", " ", latex
+    )
+    latex = re.sub(r"\\(sub)*section\*|\\(textbf|emph|code)(?=\{)", " ", latex)
+    return " ".join(re.findall(r"[A-Za-z0-9]+", re.sub(r"\\[a-zA-Z]+", " ", latex)))
+
+
+def test_preregistration_is_printed_word_for_word() -> None:
+    source = (REPO_ROOT / "PREREGISTRATION.md").read_text(encoding="utf-8")
+    without_urls = re.sub(r"\]\([^)]+\)", "]", source)
+    without_urls = without_urls.replace("d\u0304", " ")  # the bar over d is a command in LaTeX
+    printed = _plain(markdown.convert(source)).replace(" d ", " ").split()
+    words = [w for w in re.findall(r"[A-Za-z0-9]+", without_urls) if w != "d"]
+    assert [w for w in printed if w != "d"] == words
+
+
+def test_markdown_refuses_a_character_it_cannot_print() -> None:
+    with pytest.raises(ValueError, match="no LaTeX"):
+        markdown.convert("a \u2603 snowman")

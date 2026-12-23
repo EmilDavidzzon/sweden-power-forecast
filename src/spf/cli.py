@@ -180,6 +180,41 @@ def _cmd_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_report(args: argparse.Namespace) -> int:
+    # imported here: only the report needs matplotlib, which the forecast and score jobs lack
+    from spf.report import build, simulate
+    from spf.report.data import ReportData
+
+    if args.action == "key":
+        print(build.key())
+        return 0
+    if args.action == "lint":
+        findings = build.check()
+        print("\n".join(map(str, findings)) or "report lint: ok")
+        return 1 if findings else 0
+    with tempfile.TemporaryDirectory(prefix="spf-report-") as folder:
+        work = Path(folder)
+        if args.action in ("snapshot", "note"):
+            if args.day is None:
+                raise SystemExit(f"spf report {args.action} needs --day N")
+            today = datetime.now(UTC).date()
+            made = (
+                build.snapshot(args.day, work)
+                if args.action == "snapshot"
+                else build.note(args.day, work, today)
+            )
+            print("\n".join(str(path) for path in made))
+            return 0
+        if args.simulate:
+            simulate.write_record(work, simulate.PHASE_DAYS[args.simulate])
+            built = build.build(ReportData(work, simulated=True), args.out or work / "report")
+        else:
+            built = build.publishable(args.out or build.REPORT_DIR / "out")
+    print("\n".join(built.problems))
+    print(f"report: {built.pages} pages, {len(built.problems)} problem(s), {built.pdf}")
+    return 1 if args.strict and built.problems else 0
+
+
 def _cmd_crosscheck(args: argparse.Namespace) -> int:
     days = (
         [date.fromisoformat(d) for d in args.days.split(",")]
@@ -313,6 +348,20 @@ def build_parser() -> argparse.ArgumentParser:
     site.add_argument("--from", dest="source", type=Path, help="build from a dry-run directory")
     site.add_argument("--port", type=int, default=8000)
     site.set_defaults(handler=_cmd_site)
+
+    writing = commands.add_parser("report", help="the LaTeX report (needs --group report)")
+    writing.add_argument("action", choices=["build", "lint", "key", "snapshot", "note"])
+    writing.add_argument("--day", type=int, help="delivery day of the snapshot or note")
+    writing.add_argument("--out", type=Path, help="folder for the PDF (default: report/out)")
+    writing.add_argument(
+        "--simulate",
+        choices=["start", "descriptive", "interim", "primary", "final"],
+        help="build with made-up data for this phase, marked as simulated; use with --out",
+    )
+    writing.add_argument(
+        "--strict", action="store_true", help="exit 1 on undefined references or overfull lines"
+    )
+    writing.set_defaults(handler=_cmd_report)
 
     cross = commands.add_parser("crosscheck", help="ENTSO-E vs elprisetjustnu.se on fixed days")
     cross.add_argument("--days", help="comma-separated days (default: crosscheck_days in settings)")

@@ -1,0 +1,31 @@
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\LARGE\bfseries\setstretch{1.15}\ReportTitle\par}
+\vspace{1.5cm}
+{\large\ReportAuthor\par}
+\vspace{1.5cm}
+\ifdraft
+  {\large\color{warm}\textbf{\DraftLabel}\par}
+  \vspace{1.2cm}
+\fi
+\ifsimulated
+  {\large\textbf{Simulated data. Nothing in this copy is a result.}\par}
+  \vspace{1.2cm}
+\fi
+\renewcommand{\arraystretch}{1.25}
+\fcolorbox{accent}{white}{\begin{minipage}{0.86\textwidth}\centering\vspace{6pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+Delivery day & \Day{} of the experiment, which runs for at least 365 days \\ % static-ok
+Last scored day & \LastDay \\
+Phase & \PhaseName \\
+How to read it & \input{generated/text-phase} \\
+This version & commit \code{\BuildCommit}, built on \BuildTime \\
+\end{tabular}\vspace{6pt}
+\end{minipage}}
+\vfill
+{\small The report rebuilds itself when a new day has been scored.\\
+Newest version: \url{https://emildavidzzon.github.io/sweden-power-forecast/report.pdf}\\
+Code, forecasts and scores: \url{https://github.com/EmilDavidzzon/sweden-power-forecast}\par}
+\vspace*{0.5cm}
+\end{titlepage}

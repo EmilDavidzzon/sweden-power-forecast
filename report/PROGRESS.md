@@ -6,12 +6,12 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 
 | Step | What | State |
 |---|---|---|
-| 1 | Full replay on GitHub (`audit.yml`, `replay=all`) for appendix F | running: [run 51409667428](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51409667428) |
-| 2 | Infrastructure: `report` dependency group, `src/spf/report/`, linter, build, figures, tables, simulated data for five phases | started |
-| 3 | Amendments 4 and 8 (`spf.eval`), tested on simulated data | |
-| 4 | Dashboard: test checkpoints, link to the report with the draft label | |
-| 5 | Sources verified, `report/citation_audit.md` | four agents are reading |
-| 6 | Chapters 1 to 11, appendices A to I | |
+| 1 | Full replay on GitHub (`audit.yml`, `replay=all`) for appendix F | done: [run 51409667428](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51409667428), 120 of 120 forecasts exact, stored in `reports/audit/2026-12-23-replay-all.*` |
+| 2 | Infrastructure: `report` dependency group, `src/spf/report/`, linter, build, figures, tables, simulated data for five phases | done; `spf report build --simulate PHASE --out DIR` |
+| 3 | Amendments 4 and 8 (`spf.eval`), tested on simulated data | done |
+| 4 | Dashboard: test checkpoints, link to the report with the draft label | done; the link appears when the site has a `report.json` |
+| 5 | Sources verified, `report/citation_audit.md` | sources read; the audit file is written with the chapters |
+| 6 | Chapters 1 to 11, appendices A to I | chapter 9 done; the others are stubs that say `Stub` |
 | 7 | First dated note (draft), `docs/report-checkpoints.md` | |
 | 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | |
 | 9 | Reviews: mathematics, numbers, sources, reader | |
@@ -29,3 +29,4 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 ## Log
 
 - 2026-12-23: branch created, `matplotlib` added in the group `report` (no existing package changed version).
+- 2026-12-23: report builds in all five phases from simulated data; pages looked at as images. Local TinyTeX was updated for this (`tlmgr update --self`, plus the packages the preamble needs).

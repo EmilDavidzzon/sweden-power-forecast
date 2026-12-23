@@ -10,6 +10,7 @@ in separate attributes and never pooled (hard rule 6).
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import cached_property
@@ -112,6 +113,19 @@ class ReportData:
     def calibrated_days(self) -> set[date]:
         return hypotheses.calibrated_days(self._path("forecasts"))
 
+    @property
+    def calibration_sample(self) -> tuple[bool, set[date]]:
+        """The GBMs' days for the quantile calibration figure, and whether they are calibrated.
+
+        Days before and after calibration are never blended: the warm-up is
+        shown until there are as many calibrated days as calibration needs.
+        """
+        scored = set(self.rows["target_day"])
+        calibrated = self.calibrated_days & scored
+        if len(calibrated) >= self.conformal.min_days:
+            return True, calibrated
+        return False, scored - calibrated
+
     @cached_property
     def forecasts(self) -> pd.DataFrame:
         """One row per forecast file: status, time, weather and trigger."""
@@ -192,3 +206,37 @@ def frozen_tests(checkpoint: str) -> dict[str, Any] | None:
     """The committed test results of a checkpoint, once ``spf report snapshot`` has saved them."""
     path = SNAPSHOT_DIR / f"tests-{checkpoint}.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def daily_means(hours: pd.DataFrame) -> pd.DataFrame:
+    """Bias, misses and width per model and zone: first over the hours of a day, then over days.
+
+    The same order as every score, so that a day with 23 or 25 hours counts as one day.
+    """
+    columns = ["error", "above_p50", "below_p10", "above_p90", "width"]
+    keys = ["model_id", "zone"]
+    daily = hours.assign(width=hours["p90"] - hours["p10"]).groupby([*keys, "target_day"])
+    by_zone = daily[columns].mean().groupby(keys)
+    return by_zone.mean().assign(days=by_zone.size())
+
+
+def record_until(last_day: date, out: Path, root: Path = REPO_ROOT) -> ReportData:
+    """The record as it stood after ``last_day`` was scored, copied into ``out``.
+
+    A checkpoint's snapshot shows that day and nothing later, whenever it is made.
+    """
+    paths = settings()["paths"]
+    for folder in ("scores/daily", f"{paths['logs']}/claude"):
+        (out / folder).mkdir(parents=True, exist_ok=True)
+        for path in (root / folder).glob("*.json"):
+            if path.stem <= last_day.isoformat():
+                shutil.copy(path, out / folder / path.name)
+    for path in (root / paths["forecasts"]).iterdir():
+        if path.is_dir() and path.name <= last_day.isoformat():
+            shutil.copytree(path, out / paths["forecasts"] / path.name, dirs_exist_ok=True)
+    header, *rows = (root / paths["ledger"]).read_text(encoding="utf-8").splitlines()
+    column = header.split(",").index("target_date")
+    kept = [row for row in rows if row.split(",")[column] <= last_day.isoformat()]
+    (out / paths["ledger"]).parent.mkdir(parents=True, exist_ok=True)
+    (out / paths["ledger"]).write_text("\n".join([header, *kept]) + "\n", encoding="utf-8")
+    return ReportData(out)

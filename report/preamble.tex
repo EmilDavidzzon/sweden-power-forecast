@@ -1,0 +1,89 @@
+% Packages and commands of the report. Every package is in TeX Live's "recommended" and
+% "extra" sets, so that GitHub's runner and a local TeX Live build the same document.
+\documentclass[11pt,a4paper,openany]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{textcomp}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[authoryear,round]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+
+% The same inputs give the same file, as far as LaTeX allows.
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=-1
+
+\graphicspath{{generated/}}
+\onehalfspacing
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=*}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\LTcapwidth}{\textwidth}
+\renewcommand{\arraystretch}{1.05}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\E}{E}
+\DeclareMathOperator{\var}{var}
+\DeclareMathOperator{\cov}{cov}
+\DeclareMathOperator{\asinh}{asinh}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\median}{median}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\renewcommand{\Pr}{\operatorname{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\ind}[1]{\mathbf{1}\{#1\}}
+\newcommand{\eurmwh}{EUR/MWh}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+% A figure made by spf.report.figures: \figurefile{rolling-mae}
+\newcommand{\figurefile}[1]{\includegraphics{fig-#1.pdf}}
+% A table shrunk to the text width if it is wider, and left alone if it is not.
+\newsavebox{\tablebox}
+\newcommand{\widetable}[1]{\sbox{\tablebox}{#1}%
+  \ifdim\wd\tablebox>\textwidth\resizebox{\textwidth}{!}{\usebox{\tablebox}}%
+  \else\usebox{\tablebox}\fi}
+\newcommand{\listingfile}[1]{\VerbatimInput[fontsize=\scriptsize,frame=lines,framesep=2mm]{generated/#1.txt}}
+
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{accent}{HTML}{1F5FBF}
+\definecolor{pale}{HTML}{DBE7F6}
+\definecolor{warm}{HTML}{A26F0C}
+\newcommand{\notedraft}{\noindent\fcolorbox{warm}{white}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{%
+  \textbf{Draft, to be rewritten by the author.} This text was drafted by Claude Code and is not yet the
+  author's own reading of the results.}}\par\medskip}
+
+\input{generated/phase}
+\input{generated/numbers}
+
+\ifsimulated
+  \usepackage{eso-pic}
+  \AddToShipoutPictureFG{\AtPageCenter{\makebox[0pt]{\rotatebox{55}{%
+    \textcolor{black!12}{\fontsize{80}{80}\selectfont SIMULATED}}}}}
+\fi
