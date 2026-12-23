@@ -4,7 +4,7 @@
 
 **Why it is here.** It answers the experiment's third question: does adapting faster to recent data help or hurt? (Exploratory hypothesis H7.)
 
-**Training rule.** As `gbm_v1`, with the recency weights. A test enforces that the two configs differ only in `half_life_days`.
+**Training rule.** As `gbm_v1`, with the recency weights and the same conformal calibration, from its own live forecasts. A test enforces that the two configs differ only in `half_life_days`.
 
 **Known weaknesses.** Forgets seasonal patterns it saw a year ago; more variance after unusual weeks.
 

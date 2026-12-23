@@ -16,7 +16,7 @@ A live, pre-registered forecasting experiment. Every morning before the Nordic d
 6. **Backtest and live never mix.** Backtest output lives only in `backtest/` and is labelled as backtest.
 7. **Claude is live only.** Never backtest `claude_v1`.
 8. **No secrets in git.** Keys live only in GitHub Actions secrets and the local `.env`. Never print, cat or echo `.env` or any key, and never log request headers.
-9. **Honest reporting.** Show every model, report `n` next to every metric, no significance tests before 30 common days, "interim" until the pre-registered checkpoints.
+9. **Honest reporting.** Show every model, report `n` next to every metric, no significance test computed or shown on live data before day 90 (scratch work included), "interim" until the primary analysis (`spf.eval.phase`).
 10. **Failure isolation.** One failing model or source never stops the others; every failure is logged and visible.
 11. **Pre-registration is append-only** after launch (dated "Amendments" section only).
 
@@ -29,7 +29,7 @@ If a request conflicts with these rules, stop and say so.
 - `data/raw/` (gzip JSON, append-only) is committed; `data/processed/` is gitignored and rebuilt from raw.
 - Only `forecast.yml` and `score.yml` share the `pipeline` concurrency group (they push). `site.yml` uses its own `pages` group and checks out `main`.
 - Pushes made with `GITHUB_TOKEN` do not trigger CI, so the forecast and score jobs run `spf verify` and the immutability check before every push.
-- Live runs (scheduled, manual or from the prepared backup trigger `ops/dispatch-worker/`) only happen when the repository variable `SPF_LIVE` is `true` (set at launch); dry runs always may. The backup trigger, a Cloudflare Worker calling `workflow_dispatch`, is prepared but not deployed; deploying it is decided at STOP 2.
+- Live runs (scheduled, manual or from the prepared backup trigger `ops/dispatch-worker/`) only happen when the repository variable `SPF_LIVE` is `true` (set at launch); dry runs always may. The backup trigger, a Cloudflare Worker calling `workflow_dispatch`, is deployed and is the main scheduler.
 - `main` is protected by repository ruleset 28566672: no force pushes and no branch deletion, with no bypass, owner included (2026-12-02). Fast-forward pushes, including the bot's, work. Never plan around rewriting history.
 - `CLAUDE_MAX_MONTHLY_USD` is a repository variable (15); the code default is 10 for forks. It counts every real Claude API call, live or dry run, from the spend ledger `logs/claude_spend.jsonl` (each line flagged `dry_run`); dry runs on GitHub commit only that file (decided 2026-12-02).
 - elprisetjustnu.se is the only source of truth and of model inputs, and the committed price history (backfilled from 2024-01-01). ENTSO-E day-ahead prices are not on ENTSO-E's open-data list (checked 2026-12-02, list of 18 Oct 2023), so ENTSO-E is a cross-check only: `data/raw/entsoe/` is gitignored and never committed, and no ENTSO-E price is ever written to a committed file (decided 2026-12-02, replacing the earlier ENTSO-E backfill).
@@ -37,6 +37,7 @@ If a request conflicts with these rules, stop and say so.
 - An official forecast is the first on-time forecast per model and T, whatever triggered the run (GitHub cron, the backup Worker, by hand); validity never depends on the trigger. First write wins: a model with a file for T is never rerun. Non-`ok` files are written only by the last attempt (`schedule.final_attempt_from_utc`, 08:45 UTC); earlier attempts log them in `logs/runs/` and leave them to be retried. Every forecast file records `trigger` (event, actor, source, slot) (decided 2026-12-03).
 - GitHub's scheduler fired no run in the repository's first day (STOP 2), so the Cloudflare Worker is the primary scheduler and GitHub cron the second; forecast and score check out the tip of `main` so a queued run sees the previous run's push (decided 2026-12-03).
 - STOP 3 (approved 2026-12-03): both GBMs use conformal (CQR) intervals with option A, live forecasts only, no adjustment before 28 live days (`conformal:` in their configs, `spf.pipeline.calibration`); files keep `p10_raw`/`p90_raw` and a `calibration` block. `claude_v1` stays uncalibrated. H6 uses days 29 to 180. The score job also requires GitHub's `completed_at` of the forecast job to be before gate closure (`spf.sources.github_actions`); if GitHub cannot be asked, the day waits. The dashboard shows direction as n/a for naive models. Daily backtest refit kept despite the 60-minute guide.
+- Audit (2026-12-23, `docs/audit/2026-12.md`): numpy rounds `wind3` differently with and without AVX-512, so the tree models replay exactly only with the live run's processor setting (`spf.audit.replay` picks it per day). Never change `wind3` or force a CPU setting for v1. Never backfill the 00 UTC runs of 2026-12-10 and 2026-12-11. One stored score breaks the tie rule and stays (`KNOWN_SCORES` in `spf.audit.checks`).
 - ENTSO-E A44 uses curve type A03: omitted points repeat the previous price and must be filled forward (`spf.sources.entsoe.parse_day_ahead`).
 
 ## Layout
@@ -44,11 +45,13 @@ If a request conflicts with these rules, stop and say so.
 ```
 src/spf/            Python package (CLI: `uv run spf <command>`)
   timeutil.py       delivery days, gate closure, DST, canonical hours
+  processor.py      processor and numpy features, recorded in forecast files
   sources/          one module per external API
   data/             storage, validation, point-in-time features
   models/           naive, LEAR, GBM, ensemble, Claude
   pipeline/         forecast, score, backfill, backtest
-  eval/             metrics, Diebold-Mariano tests, reports
+  eval/             metrics, phase, hypotheses H1 to H7, Diebold-Mariano tests, reports
+  audit/            spf audit: checks that do not use spf.eval, exact replay
   site/             dashboard data builder
 config/             settings.yaml, locations.yaml, models/*.yaml
 models/             registry.yaml and model cards
@@ -74,6 +77,7 @@ uv run spf score [--date T] [--dry-run [--out DIR]]                     # aftern
 uv run spf verify [--since REV]   # ledger chain, hashes, schemas, registry, forecasts only added
 uv run spf health [--sync-issue]  # tomorrow's forecasts and truth; GitHub issue
 uv run spf site build [--from DIR] && uv run spf site serve             # dashboard
+uv run spf audit [--replay N|all]  # check the whole record; exit 1 if it does not hold
 uv run spf tune-gbm               # one-off, data up to 2025-06-30 only
 uv run spf stop2                  # STOP 2 report: coverage, gaps, probe timings, GitHub dry run
 uv run spf backtest --end <day before launch> [--workers N] [--report-only]   # backtest/ only, never claude_v1
@@ -87,7 +91,7 @@ owner's go-ahead: every call costs money.
 Workflows: `forecast.yml` and `score.yml` run on schedule only when the repository
 variable `SPF_LIVE` is `true`; manual runs default to dry runs. `site.yml` deploys
 the dashboard; `keepalive.yml` re-enables schedules; `ci.yml` runs lint, tests and
-`spf verify`. The backup trigger `ops/dispatch-worker/` dispatches forecast and score
+`spf verify`; `audit.yml` runs `spf audit` monthly and pushes nothing. The backup trigger `ops/dispatch-worker/` dispatches forecast and score
 on its own cron, with inputs `source: cf-cron` and `slot`.
 
 ```text

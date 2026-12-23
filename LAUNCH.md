@@ -6,7 +6,7 @@ Launch day, step by step: SPEC.md build step 14. Run the commands from the repos
 
 Launch plan: E = 2026-12-03, D0 = 2026-12-04, T0 = 2026-12-05 (first official delivery day).
 
-- [x] 0. Before launch day: run 2026-12-03. Still open: the README TODOs for STOP 2 to 4 (hidden comments; they don't block launch).
+- [x] 0. Before launch day: run 2026-12-03.
 - [x] 1. Evening E (2026-12-03, after 12:00 UTC): flip the switch
 - [x] 2. Morning D0 (2026-12-04): check the first forecasts
 - [x] 3. Morning D0, before 12:30 UTC: record the first official delivery day
@@ -36,7 +36,7 @@ Times are GitHub's own schedule / the backup trigger (`ops/dispatch-worker/`). B
 
 ## 0. Before launch day
 
-**Status: done 2026-12-03** (run by Emil). Open item: the README TODOs for STOP 2 to 4.
+**Status: done 2026-12-03** (run by Emil).
 
 All of these must be true. Each was a checkpoint; this is the final check.
 

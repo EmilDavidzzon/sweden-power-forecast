@@ -44,10 +44,12 @@ These were checked from a fresh public clone. Do not redo them by hand. Turn the
 | Frozen recipes | One `config_sha256` per model over all 20 days |
 | Scores | MAE recomputed from the raw price files for every model, zone and day. Largest difference 3e-14 |
 | Summary | `scores/summary.json` MAE equals the mean of the recomputed daily values |
-| Replay | 2026-12-17 and 2026-12-24 re-run from the repo alone on another machine (`spf rebuild`, then `spf forecast --date T --dry-run` with the six free models): P10, P50 and P90 identical to the committed files, difference exactly 0 |
+| Replay | 2026-12-17 and 2026-12-24 re-run from the repo alone on another x86 machine with AVX-512, like the live runs of those days (`spf rebuild`, then `spf forecast --date T --dry-run` with the six free models): P10, P50 and P90 identical to the committed files, difference exactly 0 |
 | Quantile order | P10 <= P50 <= P90 in every row |
 
-The replay result matters for the report: anyone can clone the repo and get the same forecasts to the last digit. Verify it for all days before claiming it for all days.
+The replay result matters for the report. Use this claim: "Every deterministic forecast can be reproduced exactly from the repository on an x86 machine with the same processor setting. On other processors, single hours of the tree models can differ by several EUR/MWh."
+
+Corrected on 2026-12-23, after all 20 days were replayed: numpy rounds `** 3` in the `wind3` feature differently with and without AVX-512, and GitHub's runners have both kinds of processor. Recomputing `wind3` from each committed `inputs.parquet` shows which setting the live run had. AVX-512 on: 5, 7, 9, 11, 13, 14, 15, 17, 18, 19, 21, 23 and 24 December. Off: 6, 8, 10, 16, 20 and 22 December. The tree models had no weather on 12 December, so it has no fingerprint; it replays with AVX-512 off. With the right setting, all six models match on all 20 days.
 
 ---
 

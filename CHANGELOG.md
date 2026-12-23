@@ -4,6 +4,28 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-23: audit fixes
+
+No model version changed: same recipes, configurations, prompts and locked packages. No forecast file and no stored score was changed. The audit is in [docs/audit/2026-12.md](docs/audit/2026-12.md).
+
+**Statistics**
+
+- No test is computed or shown before day 90, as pre-registered. The code would have shown tests from 30 common days, first on 2027-01-02. None had been computed on live data.
+- H1 to H7 are evaluated exactly as registered: H4 two-sided, H5 in the direction "`claude_v1` is worse", Holm over H1 to H5. Before, only one-sided tests against two references existed, without correction. All other comparisons are now labelled descriptive.
+- One function sets the phase (start, descriptive, interim, primary, final) for scoring, dashboard, README and reports. Before, the scores said "interim" for ever and the dashboard's label would have disappeared at day 30.
+
+**Scores**
+
+- When two blocks of three hours have the same forecast mean, the earliest is now picked, as documented. A rounding error could pick the later one. **Known exception:** `claude_v1`, SE1, 2026-12-11 is stored with regret 0.00 and a hit; the rule gives 1.93 and a miss. It is left as stored.
+
+**Operations**
+
+- A score run that finds nothing new no longer commits or redeploys the site.
+- The monthly report waits until every day of the month is scored or past the retry window, and lists all missing days and days with weaker inputs.
+- Dated reminder issues: Claude's model may be retired (from 2027-08-01), and the backup trigger's token expires (from 2027-11-01). Issues no longer close each other.
+- New forecast files record the processor and the CPU features numpy used. Files of naive models no longer say `weather_fallback: true`.
+- `spf audit` and a monthly `audit.yml` check the whole record and repeat past forecasts.
+
 ## 2026-12-11: pipeline fix after forecasts issued too early
 
 No model version changed: same recipes, configurations and prompts. No forecast file was changed.
@@ -26,9 +48,7 @@ Prices were complete in all of them. **They stay in the official record**: they 
 - The fallback now works. The Forecast API response was always stamped later than the run's issue time, so the point-in-time check rejected it in the run that fetched it; the issue time now moves to the fetch. The Previous Runs fallback is now fetched live, and a failing weather source no longer stops the job.
 - Health check: no more false alarms from runs between midnight in Stockholm and midnight UTC, and a GitHub API error is retried instead of failing the score run and blocking the dashboard.
 
-<!-- DRAFT (build step 13). TODO at launch (step 14): set the date, the first official delivery day, the tag and the code commit. -->
-
-## v1.0.0: launch (unreleased)
+## 2026-12-03: v1.0.0, launch
 
 - **Date:** 2026-12-03
 - **First official delivery day:** 2026-12-05

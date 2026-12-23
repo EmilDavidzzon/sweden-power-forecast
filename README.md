@@ -49,7 +49,7 @@ flowchart LR
 | Gate closure (the auction stops taking bids) | 11:00 or 10:00 | 12:00 | 12:00 |
 | Scoring attempts (truth is usually public around 13:00 Stockholm) | 12:30, 14:18, 17:44, 21:14 | 13:30, 15:18, 18:44, 22:14 | 14:30, 16:18, 19:44, 23:14 |
 
-All three forecast attempts run before the earliest gate closure (10:00 UTC in summer). A backup trigger ([`ops/dispatch-worker/`](ops/dispatch-worker/)) starts the same jobs at 06:50, 07:50 and 08:50 and at 12:35, 14:35, 17:35 and 21:35 UTC, in case GitHub's scheduler does not fire. The official forecast is the first on-time one per model and day, whatever started the run: a model that already has a forecast is never run again, so a rerun cannot replace it. A forecast issued after gate closure is still stored, flagged `on_time: false`, and never counted.
+All three forecast attempts run before the earliest gate closure (10:00 UTC in summer). A backup trigger ([`ops/dispatch-worker/`](ops/dispatch-worker/)) starts the same jobs at 06:50, 07:50 and 08:50 and at 12:35, 14:35, 17:35 and 21:35 UTC. In practice it is the main one, because GitHub's scheduler is often hours late. The official forecast is the first on-time one per model and day, whatever started the run: a model that already has a forecast is never run again, so a rerun cannot replace it. A forecast issued after gate closure is still stored, flagged `on_time: false`, and never counted.
 
 ## The competitors
 
@@ -60,7 +60,7 @@ A **bidding zone** is one of Sweden's four price areas (SE1 Luleå, SE2 Sundsval
 | [`naive_d7`](models/naive_d7/README.md) | naive | Same hour one week earlier. The denominator of rMAE. | no | None |
 | [`naive_sd`](models/naive_sd/README.md) | naive | Similar-day rule (Lago et al. 2021): yesterday for Tuesday to Friday, one week earlier for Saturday to Monday. | no | None |
 | [`lear_v1`](models/lear_v1/README.md) | statistical | LEAR: a lasso regression per hour on the zone's prices of the last 1, 2, 3 and 7 days (96 inputs), temperature and wind (4) and weekday (7), with prices normalised and passed through `asinh`. | no | Refit for every forecast. Mean over calibration windows of 56, 84, 364 and 728 days; a window is used once 90% of its days have complete data. |
-| [`gbm_v1`](models/gbm_v1/README.md) | machine learning | LightGBM quantile regression for P10, P50 and P90, one model per zone and quantile, 32 features (calendar, recent prices, weather). | yes | Refit for every forecast on all data since 2024-03-15. Hyperparameters chosen once by a fixed rule (see the model card). <!-- TODO STOP3: state the final settings and the conformal calibration decision. --> |
+| [`gbm_v1`](models/gbm_v1/README.md) | machine learning | LightGBM quantile regression for P10, P50 and P90, one model per zone and quantile, 32 features (calendar, recent prices, weather). | yes | Refit for every forecast on all data since 2024-03-15. Hyperparameters chosen once by a fixed rule (see the model card). 300 trees, learning rate 0.02, 15 leaves. The interval is conformally calibrated from the model's own live forecasts once 28 of them exist. |
 | [`gbm_adaptive_v1`](models/gbm_adaptive_v1/README.md) | machine learning | Identical to `gbm_v1`, except that older training days count less: weight `0.5 ** (age_days / 60)`. | yes | As `gbm_v1` |
 | [`ensemble_v1`](models/ensemble_v1/README.md) | combination | Hour-by-hour mean of the `lear_v1` and `gbm_v1` medians. | no | Missing whenever either member is missing |
 | [`claude_v1`](models/claude_v1/README.md) | large language model | Claude Sonnet 5.5 (`claude-sonnet-5-5`) with a frozen, data-only [prompt](prompts/claude_v1.md): 14 days of prices in all zones, the weather forecast and the calendar. The JSON answer is checked in code. | yes | No training. Live only: never backtested, because its training data may contain historical prices. |
@@ -79,7 +79,7 @@ Every model's recipe (code path, configuration, features, prompt) is frozen. The
 
 **Do the two price sources agree?** [`reports/crosscheck.md`](reports/crosscheck.md) compares them period by period on seven fixed days (hourly days, the first 15-minute day and both 2026 daylight-saving days) in all four zones: 1824 periods in 28 of 28 zone-days, largest difference 0.0000 EUR/MWh. Re-run it with `uv run spf crosscheck`. After launch, every scored day is cross-checked again and flagged if the sources differ by more than 0.01 EUR/MWh.
 
-<!-- TODO STOP2: link data/COVERAGE.md (coverage table and gaps) once data/raw is committed. -->
+The history up to launch, month by month and with its gaps, is in [data/COVERAGE.md](data/COVERAGE.md).
 
 ## Why you can trust the track record
 
@@ -91,7 +91,8 @@ Every model's recipe (code path, configuration, features, prompt) is frozen. The
 - **Checked before every push.** `spf verify` re-checks the hash chain, every file and input-snapshot hash, the JSON schemas and the registry. The pipeline runs it with `--since origin/main` before every bot push, which fails if any forecast file was modified or deleted. CI runs the same check on every push and pull request.
 - **Frozen recipes.** Configurations and the Claude prompt are pinned by SHA-256 in the registry. A change means a new version (for example `gbm_v2`) that runs next to the old one, at most one per model family every 28 days, announced in advance.
 - **No early runs.** Live runs, scheduled or started by hand, only happen when the repository variable `SPF_LIVE` is `true`, which is set at launch. Manual runs default to dry runs that commit nothing.
-- **Pre-registration.** The hypotheses and the analysis plan are fixed before the first official forecast. <!-- TODO STOP4: link PREREGISTRATION.md and summarise H1 to H7. -->
+- **Pre-registration.** The hypotheses and the analysis plan are fixed before the first official forecast. See [PREREGISTRATION.md](PREREGISTRATION.md) and the summary under [Evaluation](#evaluation).
+- **Audited every month.** `spf audit` recomputes every score with separate code, makes past forecasts again and compares them. Every deterministic forecast can be reproduced exactly from the repository on an x86 machine with the same processor setting. On other processors, single hours of the tree models can differ by several EUR/MWh. The first audit is in [docs/audit/2026-12.md](docs/audit/2026-12.md).
 - **Backtest and live never mix.** Backtest output lives only in `backtest/` and is never shown as a live result. `claude_v1` is never backtested.
 
 ## Evaluation
@@ -109,11 +110,23 @@ Only on-time forecasts are scored. Every metric is computed per model, zone and 
 | Direction | Whether the forecast got the sign of the change in daily mean price from today to tomorrow right |
 | rMAE | Relative MAE: a model's MAE divided by `naive_d7`'s MAE over the same days. Below 1 beats the benchmark. |
 
-**Statistical tests.** Models are compared with the multivariate L1 Diebold-Mariano test from Lago et al. (2021). The daily loss differential is the difference in mean absolute error between two models; the test is one-sided (is model A more accurate than B?) and is reported both in its standard form and with a Newey-West (HAC) variance. Tests are shown only from 30 common scored days, and the pre-registered hypotheses are corrected for multiple testing with the Holm method.
+**Statistical tests.** Models are compared with the multivariate L1 Diebold-Mariano test from Lago et al. (2021). The daily loss differential is the difference in mean absolute error between two models; the test is one-sided (is model A more accurate than B?) and is reported both in its standard form and with a Newey-West (HAC) variance. No test is computed or shown before day 90. Of all comparisons, only the pre-registered H1 to H5 are used for conclusions, with a Holm correction; every other test is labelled descriptive.
 
-**Checkpoints.** Day 30: first descriptive look, no tests. Day 90: interim, labelled as such. Day 180: primary analysis. Day 365: final analysis; the experiment runs at least a year. <!-- TODO STOP4: confirm against PREREGISTRATION.md. -->
+**Checkpoints.** Day 30: first descriptive look, no tests. Day 90: interim, labelled as such. Day 180: primary analysis. Day 365: final analysis; the experiment runs at least a year.
 
-<!-- TODO STOP3: link the backtest report (backtest/report.md), clearly separated from live results. -->
+**Hypotheses**, fixed in [PREREGISTRATION.md](PREREGISTRATION.md) before the first live forecast:
+
+| | Statement | Zone |
+|---|---|---|
+| H1 (primary) | `gbm_v1` has a lower MAE than `naive_sd` | SE3 |
+| H2 | `gbm_v1` has a lower MAE than `naive_sd` | SE4 |
+| H3 | `lear_v1` has a lower MAE than `naive_sd` | SE3 |
+| H4 | `gbm_v1` and `lear_v1` differ in MAE (no direction predicted) | SE3 |
+| H5 | `claude_v1` has a higher MAE than `gbm_v1` | SE3 |
+| H6 (exploratory) | `gbm_v1`'s 80% interval covers 75% to 85% of hours, from the first calibrated day | SE3 |
+| H7 (exploratory) | `gbm_adaptive_v1` and `gbm_v1` differ in MAE | not stated |
+
+**Backtest.** Before launch the pipeline was replayed on history to find bugs. That backtest is not a result and is kept apart: [backtest/report.md](backtest/report.md). Monthly reports of the live results are in [reports/monthly/](reports/monthly/).
 
 The full method, in plain language: [METHODOLOGY.md](METHODOLOGY.md).
 
@@ -124,11 +137,13 @@ Reference: Lago, J., Marcjasz, G., De Schutter, B., and Weron, R. (2021). Foreca
 ```
 src/spf/            Python package, CLI entry point `spf`
   timeutil.py       delivery days, gate closure, DST, canonical hours
+  processor.py      processor and numpy features, recorded in every forecast
   sources/          elprisetjustnu, ENTSO-E, Open-Meteo, external feed
   data/             raw store, validation, processed tables, point-in-time features
   models/           naive, LEAR, GBM, ensemble, Claude, registry, tuning
-  pipeline/         backfill, forecast, score
-  eval/             metrics, Diebold-Mariano, reports, cross-check
+  pipeline/         backfill, forecast, score, calibration, backtest
+  eval/             metrics, phases, hypotheses, Diebold-Mariano, reports, cross-check
+  audit/            independent checks and the exact replay
   site/             dashboard data builder
 config/             settings, weather locations, frozen model configs
 models/             registry and model cards
@@ -136,7 +151,9 @@ prompts/            frozen Claude prompt
 schemas/            JSON schemas for forecast and score files
 site/               static dashboard (HTML, CSS, JS, vendored uPlot)
 tests/              unit and end-to-end tests on recorded data
-.github/workflows/  forecast, score, site, keepalive, CI
+.github/workflows/  forecast, score, site, audit, keepalive, CI
+backtest/           the pre-launch backtest, never mixed with live results
+docs/               audits, backlog, setup
 data/raw/           raw API responses, compressed and append-only (data/processed/ is rebuilt)
 forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 ```
@@ -148,7 +165,9 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 | `forecast [--date T] [--dry-run]` | The morning job: fetch missing data, build point-in-time features, run every model in isolation, write forecast files and ledger rows |
 | `score [--date T] [--dry-run]` | The afternoon job: fetch and validate the truth, score every forecast, update the summary, README leaderboard and monthly report |
 | `verify [--since REV]` | Hash chain, file and snapshot hashes, schemas, registry, and (with `--since`) that forecasts were only added |
-| `health [--sync-issue]` | Checks tomorrow's forecasts and truth; opens, updates or closes the `pipeline-health` issue |
+| `health [--sync-issue]` | Checks tomorrow's forecasts and truth; opens, updates or closes the `pipeline-health` issue, and dated reminder issues |
+| `audit [--replay N\|all]` | Checks the whole record with separate code; with `--replay`, makes past forecasts again and compares them |
+| `backtest --end DAY` | The pre-launch backtest; writes only to `backtest/` |
 | `backfill --start --end [--only prices\|weather]` | Fetches raw history; resumable, with a saved call budget for Open-Meteo |
 | `rebuild`, `coverage` | Rebuild `data/processed/` from `data/raw/`; write the coverage report |
 | `crosscheck` | ENTSO-E vs elprisetjustnu.se on fixed days |
@@ -162,6 +181,7 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 | [`forecast.yml`](.github/workflows/forecast.yml) | 06:42, 07:54, 08:48 daily, when `SPF_LIVE` is `true` | Morning job; verify; commit and push; deploy | `contents: write` |
 | [`score.yml`](.github/workflows/score.yml) | 12:30, 14:18, 17:44, 21:14 daily, when `SPF_LIVE` is `true` | Afternoon job; verify; push; health issue; deploy | `contents: write`, `issues: write` |
 | [`site.yml`](.github/workflows/site.yml) | After a forecast or score push, or manually | Builds the data files and deploys to GitHub Pages | `pages: write`, `id-token: write` |
+| [`audit.yml`](.github/workflows/audit.yml) | 03:26 on the 4th | `spf audit` with a replay of the last 31 delivery days; opens an issue if the record does not hold; pushes nothing | `contents: read`, `issues: write` |
 | [`keepalive.yml`](.github/workflows/keepalive.yml) | 06:23 on the 1st and 15th | Re-enables the scheduled workflows (GitHub pauses them after 60 inactive days) | `actions: write` |
 | [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request, and 05:38 daily | Lint, tests, `spf verify` with the add-only check | `contents: read` |
 
@@ -187,7 +207,6 @@ uv run pytest
 Optional keys go in `.env` (copy [`.env.example`](.env.example)). Without them the pipeline still runs: Claude skips itself and the ENTSO-E cross-check is switched off.
 
 ```bash
-uv run spf backfill --start 2024-01-01 --end 2026-12-02   # skips anything already in data/raw/
 uv run spf rebuild
 uv run spf forecast --dry-run --models naive_d7,naive_sd,lear_v1,gbm_v1,gbm_adaptive_v1,ensemble_v1
 uv run spf site build && uv run spf site serve
@@ -195,7 +214,7 @@ uv run spf site build && uv run spf site serve
 
 A dry run writes to a temporary directory and commits nothing. Leave `claude_v1` out of dry runs unless you mean to spend money on API calls.
 
-<!-- TODO STOP2: note that data/raw/ is committed, so a fresh clone only needs `spf rebuild`. -->
+The raw data is committed, so a fresh clone needs only `spf rebuild`. To make past forecasts again and compare them with the committed ones: `uv run spf audit --replay 2`.
 
 ## Design decisions
 

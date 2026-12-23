@@ -2,8 +2,6 @@
 
 Every external source this project uses, what it is used for, its terms and the attribution it asks for. Terms were read on the sources' own pages on 2026-12-02; links point to them, and the pages themselves are authoritative if they change. The code that calls each source is in `src/spf/sources/`, and raw responses are kept compressed and append-only in `data/raw/`.
 
-<!-- DRAFT (build step 13). -->
-
 ## Where attribution appears
 
 - Dashboard footer (`site/index.html`), on every page that shows data.

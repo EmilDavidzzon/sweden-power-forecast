@@ -1,4 +1,4 @@
-# Backup trigger (prepared; Emil deploys it before launch)
+# Backup trigger (deployed 2026-12-03)
 
 A Cloudflare Worker that starts `forecast.yml` and `score.yml` through GitHub's `workflow_dispatch` API on its own cron schedule. GitHub's scheduler fired no run at all in the repository's first day (0 of 36 probe slots on 2026-12-03), so at STOP 2 this became the primary scheduler, with GitHub's own cron kept as a second, independent trigger.
 
@@ -29,7 +29,7 @@ Every forecast dispatch is before the earliest gate closure (10:00 UTC in summer
 1. Open <https://github.com/settings/personal-access-tokens/new> (Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token).
 2. **Token name:** `spf-dispatch`. **Description:** `Cloudflare backup trigger: workflow_dispatch for forecast.yml and score.yml`.
 3. **Resource owner:** `EmilDavidzzon`.
-4. **Expiration:** Custom, `2027-12-02` (one year; the experiment runs at least until then). Add a calendar reminder for 2027-11-15 to replace it: when it expires, the backup stops without telling anyone.
+4. **Expiration:** Custom, `2027-12-02` (one year; the experiment runs at least until then). Add a calendar reminder for 2027-11-15 to replace it: when it expires, the backup stops without telling anyone. `spf health` also opens a reminder issue from 2027-11-01.
 5. **Repository access:** Only select repositories, then pick `EmilDavidzzon/sweden-power-forecast`.
 6. **Permissions, Repository permissions:** set **Actions** to **Read and write**. Leave every other permission at No access. GitHub adds **Metadata: Read-only** by itself; it is required. **Account permissions:** none.
 7. **Generate token.** GitHub shows it once: keep the page open until step B6, and paste it nowhere else.

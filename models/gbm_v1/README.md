@@ -96,8 +96,8 @@ Round 2:
 | 100 | 0.0100 | 15 | 20 | 5.7030 | +19.5% |  |
 <!-- TUNING:END -->
 
-**Option under evaluation: conformal calibration (not enabled).** `spf.models.conformal` implements conformalized quantile regression: P10/P90 move by the conformal quantile of the model's own interval misses over the trailing 56 days, using only days whose truth was public at issue time. The backtest reports its coverage and pinball loss next to the uncalibrated model; whether it becomes part of the recipe is decided before launch, never after.
+**Conformal calibration (part of the recipe, decided before launch).** P10 and P90 move apart or together by the conformal quantile of the model's own interval misses over the trailing 56 days (CQR, `spf.pipeline.calibration`), using only its on-time live forecasts whose truth was public at issue time. P50 never changes. With fewer than 28 such days nothing is adjusted, so the first calibrated delivery day is normally day 29. Each file keeps the raw interval (`p10_raw`, `p90_raw`) and the adjustment.
 
-**Known weaknesses.** Trees cannot extrapolate beyond prices seen in training; extreme spikes will be underestimated. Interval calibration is checked live (hypothesis H6).
+**Known weaknesses.** Trees cannot extrapolate beyond prices seen in training; extreme spikes will be underestimated. Old, cheaper days count as much as new ones, so forecasts are too low when prices rise. The last digits of the wind feature depend on the processor, which can move single hours by several EUR/MWh (METHODOLOGY.md, section 8). Interval calibration is checked live (hypothesis H6).
 
 **Recipe.** `config/models/gbm_v1.yaml`, pinned by hash in `models/registry.yaml`.
