@@ -82,3 +82,14 @@ Choice: **A**, the working title. It says what was done and can be searched for.
 Objection: "language-model forecasts" can sound like several language models. Outcome: kept; the abstract says that there is one model with one prompt.
 
 Reverse: `title` in `report/settings.yaml`.
+
+## D7. More references than planned
+
+The specification expects 35 to 55 references. There are 78.
+
+- **A.** Cut to 55 by dropping sources for single facts.
+- **B.** Keep one source per claim that is not my own derivation, and drop only sources that repeat another.
+
+Choice: **B**. About twenty of them are official documents behind single facts about the market or the software (rules, dates, documentation), which the specification's estimate did not count. A fact without a source could not be checked.
+
+Reverse: remove a citation and run `spf report lint`, which names keys that are no longer used.

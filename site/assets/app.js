@@ -401,19 +401,18 @@
     }
     box.append(el("p", {}, el("span", { class: "badge", text: result.checkpoint }), ` Covers delivery days ${longDate(data.checkpoints.launch_day)} to ${longDate(result.last_day)}. ${result.label}`));
     const primary = result.checkpoint === "primary";
-    const heads = ["", "Hypothesis", "n days", "MAE", "MAE of the other", "p (Holm)", "p, HAC (Holm)", ...(primary ? ["Conclusion"] : [])];
+    const heads = ["", "Hypothesis", "n days", "MAE by model", "p (Holm)", "p, HAC (Holm)", ...(primary ? ["Conclusion"] : [])];
     const rows = result.hypotheses.filter((h) => h.id !== "H6").map((h) => el("tr", {},
       el("td", { text: h.id }),
       el("td", { text: h.statement + (h.confirmatory ? "" : " (exploratory, not corrected)") }),
       el("td", { class: "num", text: String(h.n) }),
-      el("td", { class: "num", text: fmt(h.mae_a, 2) }),
-      el("td", { class: "num", text: fmt(h.mae_b, 2) }),
+      el("td", {}, `${h.model_a} ${fmt(h.mae_a, 2)}`, el("br"), `${h.model_b} ${fmt(h.mae_b, 2)}`),
       el("td", { class: "num", text: pValue(h.confirmatory ? h.p_value_holm : h.p_value) }),
       el("td", { class: "num", text: pValue(h.confirmatory ? h.p_value_hac_holm : h.p_value_hac) }),
       ...(primary ? [el("td", { text: h.confirmatory ? conclusion(h) : "-" })] : [])));
     box.append(el("div", { class: "table-wrap" }, el("table", { class: "data" },
       el("caption", { class: "sr-only", text: `Registered hypotheses, ${CHECKPOINTS[result.checkpoint]}` }),
-      el("thead", {}, el("tr", {}, ...heads.map((text, i) => el("th", { scope: "col", text, ...(i > 1 && i < 7 ? { class: "num" } : {}) })))),
+      el("thead", {}, el("tr", {}, ...heads.map((text, i) => el("th", { scope: "col", text, ...([2, 4, 5].includes(i) ? { class: "num" } : {}) })))),
       el("tbody", {}, ...rows))));
     const h6 = result.hypotheses.find((h) => h.id === "H6");
     if (h6 && h6.coverage != null) {
