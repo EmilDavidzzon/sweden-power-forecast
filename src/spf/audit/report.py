@@ -14,37 +14,34 @@ from typing import Any
 
 import pandas as pd
 
+from spf import processor
 from spf.audit import behaviour, replay
 from spf.audit.checks import Check, run_checks
 from spf.config import REPO_ROOT, settings
 from spf.data import processed
 
 ISSUE_TITLE = "Audit: an integrity check failed"
-LIVE_MACHINE = "Linux x86_64"  # what GitHub's runners are, and so what made the forecasts
 
 
 def replay_check(results: list[dict[str, Any]]) -> Check:
-    """The replay as one check; only the live runs' own kind of machine can fail it.
-
-    LightGBM trains on features whose last binary digit depends on the
-    processor, so another kind of machine can legitimately get other trees.
-    """
-    machine = results[0]["machine"]
-    problems = [
-        f"{r['target_date']} {model_id} ({m.get('error') or format(m['max_abs_diff'], '.3g')})"
-        for r in results
-        for model_id, m in r["models"].items()
-        if not m["identical"]
-    ]
-    n = sum(len(r["models"]) for r in results)
-    name = f"Replay of {len(results)} delivery days on {machine}"
-    if not problems:
-        return Check("forecasts", name, True, f"{n} forecasts identical to the last digit")
-    detail = f"{len(problems)} of {n} forecasts differ: {'; '.join(problems[:5])}"
-    detail += "; ..." if len(problems) > 5 else ""
-    if machine != LIVE_MACHINE:
-        detail += f". The live forecasts were made on {LIVE_MACHINE}: repeat it there"
-    return Check("forecasts", name, False, detail, integrity=machine == LIVE_MACHINE)
+    """The replay as one check. Only a mismatch fails it; an untestable forecast is a note."""
+    found: dict[str, list[str]] = {replay.EXACT: [], replay.NOT_TESTABLE: [], replay.MISMATCH: []}
+    for r in results:
+        for model_id, m in r["models"].items():
+            apart = m.get("error") or format(m["max_abs_diff"], ".3g")
+            found[m["outcome"]].append(f"{r['target_date']} {model_id} ({apart})")
+    detail = ", ".join(f"{len(names)} {outcome}" for outcome, names in found.items())
+    for outcome in (replay.MISMATCH, replay.NOT_TESTABLE):
+        if found[outcome]:
+            more = "; ..." if len(found[outcome]) > 5 else ""
+            detail += f". {outcome.capitalize()}: {'; '.join(found[outcome][:5])}{more}"
+    return Check(
+        "forecasts",
+        f"Replay of {len(results)} delivery days",
+        not found[replay.MISMATCH] and not found[replay.NOT_TESTABLE],
+        detail,
+        integrity=bool(found[replay.MISMATCH]),
+    )
 
 
 def tables(root: Path) -> dict[str, pd.DataFrame]:
@@ -116,7 +113,7 @@ def run(
     checks = run_checks(root)
     results = []
     if replay_days is not None:
-        results = list(replay.replay(replay.forecast_days(root)[-replay_days:], root))
+        results = replay.replay(replay.forecast_days(root)[-replay_days:], root)
         checks.append(replay_check(results))
     frames = tables(root)
     folder = out or root / Path(settings()["paths"]["reports"]).parent / "audit"
@@ -124,6 +121,7 @@ def run(
     (folder / f"{day}.md").write_text(markdown(day, checks, frames), encoding="utf-8")
     document = {
         "date": day.isoformat(),
+        "processor": processor.describe(),
         "checks": [asdict(c) for c in checks],
         "replay": results,
         "tables": {k: json.loads(f.to_json(orient="records")) for k, f in frames.items()},

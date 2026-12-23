@@ -1,6 +1,9 @@
 """The audit: its own recomputation agrees with the pipeline, and it notices tampering."""
 
 import json
+import os
+import subprocess
+import sys
 from datetime import date, timedelta
 
 import numpy as np
@@ -36,17 +39,77 @@ def test_replay_reproduces_a_day_and_notices_a_changed_number(data_root, monkeyp
     assert not changed["identical"] and changed["max_abs_diff"] == pytest.approx(0.001)
 
 
-def result(machine: str, identical: bool) -> dict:
-    model = {"identical": identical, "max_abs_diff": 0.0 if identical else 1.5}
-    return {"target_date": "2026-12-05", "machine": machine, "models": {"gbm_v1": model}}
+def replayed(**model) -> dict:
+    return {"identical": False, "max_abs_diff": 1.5, "same_rounding": True, **model}
 
 
-def test_only_the_live_kind_of_machine_can_fail_the_replay() -> None:
-    assert report.replay_check([result("Linux x86_64", True)]).ok
-    failed = report.replay_check([result("Linux x86_64", False)])
+X86, NO_AVX512, ARM = [[replay.AVX512_ON, replay.AVX512_OFF], [replay.AVX512_OFF], [replay.NOT_X86]]
+
+
+@pytest.mark.parametrize(
+    ("model", "available", "expected"),
+    [
+        (replayed(identical=True), ARM, replay.EXACT),
+        (replayed(), X86, replay.MISMATCH),
+        (replayed(), NO_AVX512, replay.MISMATCH),  # same rounding, other numbers
+        (replayed(same_rounding=False), NO_AVX512, replay.NOT_TESTABLE),  # the live run had AVX-512
+        (replayed(same_rounding=False), X86, replay.MISMATCH),  # neither setting explains it
+        (replayed(same_rounding=None), NO_AVX512, replay.NOT_TESTABLE),  # a day without weather
+        (replayed(same_rounding=None), X86, replay.MISMATCH),  # both settings were tried
+        (replayed(), ARM, replay.NOT_TESTABLE),
+        ({"identical": False, "error": "failed: x"}, ARM, replay.MISMATCH),
+    ],
+)
+def test_a_replayed_forecast_is_judged_by_what_this_processor_can_show(
+    model, available, expected
+) -> None:
+    assert replay.outcome(model, available) == expected
+
+
+def test_only_a_mismatch_fails_the_replay() -> None:
+    def check(outcome: str):
+        model = {"max_abs_diff": 1.5, "outcome": outcome}
+        return report.replay_check([{"target_date": "2026-12-05", "models": {"gbm_v1": model}}])
+
+    assert check(replay.EXACT).ok
+    note = check(replay.NOT_TESTABLE)
+    assert not note.ok and not note.integrity
+    failed = check(replay.MISMATCH)
     assert not failed.ok and failed.integrity and "2026-12-05 gbm_v1 (1.5)" in failed.detail
-    elsewhere = report.replay_check([result("Darwin arm64", False)])
-    assert not elsewhere.ok and not elsewhere.integrity and "repeat it there" in elsewhere.detail
+
+
+def test_the_input_snapshot_shows_the_live_runs_rounding() -> None:
+    wind = pd.Series([3.7, 26.0, 11.3])
+    snapshot = pd.DataFrame({"wind": wind, "wind3": wind.clip(upper=25.0) ** 3})
+    assert replay.same_rounding(snapshot) is True
+    snapshot.loc[2, "wind3"] = np.nextafter(snapshot["wind3"][2], np.inf)  # the last binary digit
+    assert replay.same_rounding(snapshot) is False
+    assert replay.same_rounding(snapshot.assign(wind=np.nan, wind3=np.nan)) is None
+
+
+@pytest.mark.parametrize(
+    ("rounding", "expected"),
+    [(True, [replay.AVX512_ON]), (False, [replay.AVX512_OFF]), (None, X86)],
+)
+def test_a_day_is_replayed_with_the_setting_its_inputs_show(
+    data_root, monkeypatch, rounding, expected
+) -> None:
+    folder = data_root / "forecasts" / str(TARGET)
+    folder.mkdir(parents=True)
+    document = {"model_id": "gbm_v1", "status": "ok", "inputs": {"input_snapshot": "x.parquet"}}
+    (folder / "gbm_v1.json").write_text(json.dumps(document))
+    pd.DataFrame({"wind": [1.0]}).to_parquet(folder / "x.parquet")
+    monkeypatch.setattr(replay, "same_rounding", lambda snapshot: rounding)
+    assert replay.settings_for(TARGET, X86, data_root) == expected
+
+
+def test_a_subprocess_can_run_without_avx512(monkeypatch) -> None:
+    monkeypatch.setenv("NPY_DISABLE_CPU_FEATURES", "")
+    command = [sys.executable, "-c", "from spf import processor; print(processor.uses_avx512())"]
+    with replay._environment(replay.AVX512_OFF):
+        without = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    assert without.strip() == "False"
+    assert os.environ["NPY_DISABLE_CPU_FEATURES"] == ""
 
 
 @pytest.mark.parametrize("n_hours", [23, 24, 25])
