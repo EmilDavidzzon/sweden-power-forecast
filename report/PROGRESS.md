@@ -1,0 +1,31 @@
+# Progress on the report (Part B)
+
+For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_AND_REPORT_SPEC.md` sections 5 to 13. Work happens on the branch `report`. Emil has authorised pushing, the pull request, the merge and the deployment, if the merge gate at the end of this file holds. STOP C, D and E are replaced by the four reviews.
+
+## Plan
+
+| Step | What | State |
+|---|---|---|
+| 1 | Full replay on GitHub (`audit.yml`, `replay=all`) for appendix F | running: [run 51409667428](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51409667428) |
+| 2 | Infrastructure: `report` dependency group, `src/spf/report/`, linter, build, figures, tables, simulated data for five phases | started |
+| 3 | Amendments 4 and 8 (`spf.eval`), tested on simulated data | |
+| 4 | Dashboard: test checkpoints, link to the report with the draft label | |
+| 5 | Sources verified, `report/citation_audit.md` | four agents are reading |
+| 6 | Chapters 1 to 11, appendices A to I | |
+| 7 | First dated note (draft), `docs/report-checkpoints.md` | |
+| 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | |
+| 9 | Reviews: mathematics, numbers, sources, reader | |
+| 10 | Merge gate, merge, check the live addresses and the next live runs | |
+
+## Merge gate
+
+- [ ] CI green; `spf verify`, `spf audit`, tests and the report linter pass
+- [ ] The diff against `main` touches no frozen file, forecast, ledger row or stored score; `uv.lock` changes no existing package
+- [ ] Two past days, one with and one without AVX-512, replay with no "mismatch"
+- [ ] Dry runs of `forecast.yml` (free models) and `score.yml` succeed on the branch
+- [ ] No serious finding open in any review
+- [ ] Merge outside 06:30 to 09:00 and 12:20 to 13:00 UTC
+
+## Log
+
+- 2026-12-23: branch created, `matplotlib` added in the group `report` (no existing package changed version).
