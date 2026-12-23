@@ -5,7 +5,7 @@
 
 Before the launch, the six models other than Claude were run on \BtDays{} past days, from \BtFirst{} to \BtLast{}, in a backtest that uses exactly the same code as the live runs. For each day the program pretends that it is 08:00 UTC the day before, collects what was public then, fits every model again, and forecasts.
 
-The purpose was to find mistakes and to know roughly what to expect. The numbers in this chapter are not results of the experiment. I had seen this period when I designed the models. I chose the inputs, the places for the weather and the half-life in the autumn of 2026, knowing how prices had moved, and no check on the inputs can remove that knowledge. The settings of the trees at least were chosen on earlier data (Chapter~\ref{ch:models}).
+The purpose was to find mistakes and to know roughly what to expect. The numbers in this chapter are not results of the experiment. This period was known when the models were designed. The inputs, the places for the weather and the half-life were chosen in the autumn of 2026, knowing how prices had moved, and no check on the inputs can remove that knowledge. The settings of the trees at least were chosen on earlier data (Chapter~\ref{ch:models}).
 
 \section{Accuracy}
 
@@ -81,6 +81,6 @@ I saw this before the launch and left the model as it was. H1, H2, H4 and H5 the
 
 \citet{lago2021forecasting} report an rMAE of 0.420 for their LEAR ensemble on prices from Nord Pool, which I take to be the Nordic system price. In my backtest LEAR reached \BtRmaeLearAll. For SE3 in 2024, \citet{mascarenhas2026leveraging} report 0.45, and LEAR in SE3 reached \BtRmaeLearSEthree{} in my backtest of a later period. The published errors are lower, as one would expect: both studies had forecasts of demand and wind power, the first also had longer training data, and the second averaged LEAR with neural networks. The figures are only loosely comparable. The system price averages over a region and moves less than a zone price. The Nordic test period in the first study, 2017 and 2018, had no negative prices and few spikes. And rMAE depends on how predictable last week was, which differs between periods (Section~\ref{sec:rmae}).
 
-Before the launch I had also decided to treat a backtest \emph{better} than the published results as a sign of a leak. It was not better.
+The design also said, before the launch, that a backtest \emph{better} than the published results would be treated as a sign of a leak. It was not better.
 
-Before the registration, significance tests were computed on these backtest days for H1 to H4, and I had seen them when I wrote the hypotheses. All four p-values were below 0.0001 in the backtest (Appendix~\ref{app:prereg}, amendment 3). They are no part of the experiment's conclusions. % static-ok
+Before the registration, significance tests were computed on these backtest days for H1 to H4, and I had seen them when I approved the hypotheses. All four p-values were below 0.0001 in the backtest (Appendix~\ref{app:prereg}, amendment 3). They are no part of the experiment's conclusions. % static-ok

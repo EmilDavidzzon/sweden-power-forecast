@@ -108,16 +108,22 @@ Outcome: `src/spf/report/text.py` writes no comparison in the phase `start`, and
 
 Reverse: remove the condition on `Phase.START` in `text.py`.
 
-## D9. A fault in the price check, left as it is
+## D9. A fault in the price check
 
-`src/spf/data/validate.py` rejects a whole zone-day if any price lies outside -500 to 5000 EUR/MWh (`sanity_range_eur_mwh` in `config/settings.yaml`). The auction's lower limit has been -600 since 29 May 2026. A real price between -600 and -500 would therefore make that zone-day count as missing, against the rule that true prices are never removed. It has not happened: no zone-day has failed the check since 1 January 2024.
+`src/spf/data/validate.py` rejected a whole zone-day if any price lay outside -500 to 5000 EUR/MWh (`sanity_range_eur_mwh` in `config/settings.yaml`). The auction's lower limit has been -600 since 29 May 2026. A real price between -600 and -500 would therefore have made that zone-day count as missing, against the rule that true prices are never removed. It never happened: no zone-day has failed the check since 1 January 2024.
 
-- **A.** Change the range now.
+- **A.** Change the range within the work on the report.
 - **B.** Describe the fault in chapter 5 and leave the code to a separate change.
+- **C.** In that separate change, set the lower limit to the auction's own -600.
+- **D.** In that separate change, set it well below the auction's limit.
 
-Choice: **B**. The check is part of the live pipeline and `settings.yaml` is configuration, and this work may not change either. `claude_v1` also reads the same setting to check its answers, so a change could touch a frozen recipe and needs its own decision.
+Choice for the report: **B**, because that work was not allowed to touch the live pipeline or its configuration.
 
-Reverse: not needed. The repair would be a new, separate range for price validation, with the old one kept for `claude_v1`.
+Correction: the first version of this entry also gave as a reason that `claude_v1` reads the same setting. That was wrong. It reads its own copy in `config/models/claude_v1.yaml`, which is frozen and stays at -500 to 5000.
+
+Afterwards, on 23 December 2026, Emil chose **D** with -1000. The auction's lower limit moves in steps of 100, and the check is only there to catch broken data. The upper limit stays at 5000: the auction's maximum is 4000 and moves in steps of 500. All prices stored so far pass both the old and the new range, so no input, forecast or score changes.
+
+Reverse: `sanity_range_eur_mwh` in `config/settings.yaml`.
 
 ## D10. Which days the comparison without 11 and 12 December uses
 

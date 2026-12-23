@@ -4,6 +4,15 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-23: wider price check
+
+No model version, model configuration, prompt, forecast or stored score was changed.
+
+- **A zone-day of prices is now rejected as broken data below -1000 EUR/MWh instead of below -500.** The auction has allowed prices down to -600 since delivery day 2026-05-29, so a real price could have made a day count as missing. It never happened: every stored price passes both the old and the new range, and the processed prices are identical. The upper limit stays at 5000; the auction's maximum is 4000.
+- `claude_v1` still checks its own answers against -500 to 5000. That range is in its frozen configuration.
+- The figures in finding F12 of [docs/AUDIT_AND_REPORT_SPEC.md](docs/AUDIT_AND_REPORT_SPEC.md) are corrected, as in the audit itself.
+- The report says more exactly how the design was made: drafted with Claude, reviewed and approved by Emil before it was registered.
+
 ## 2026-12-23: the report
 
 No model version, configuration, prompt, forecast, stored score or existing package version was changed.

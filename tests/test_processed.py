@@ -131,6 +131,25 @@ def test_invalid_day_is_not_replaced_by_entsoe(tmp_path) -> None:
     assert pd.isna(checks.loc["entsoe", "cross_check_max_abs_diff"])  # periods differ
 
 
+def test_day_with_an_extreme_but_possible_price_is_used_unchanged(tmp_path) -> None:
+    """The auction has allowed -600 EUR/MWh since May 2026; such a day must count."""
+    day = date(2026, 12, 2)
+    body = load_fixture(f"elprisetjustnu/{day}_SE3.json")
+    body[8:12] = [period | {"EUR_per_kWh": -0.55} for period in body[8:12]]  # 02:00 to 03:00
+    put_elpris(tmp_path, day, "SE3", body)
+    tables = processed.rebuild_prices(tmp_path)
+    assert tables.checks["ok"].all() and tables.checks["used"].all()
+    assert tables.hourly["eur_mwh"].min() == -550
+
+
+@pytest.mark.parametrize("price", [-1000.01, 5000.01])
+def test_price_far_beyond_the_auction_limits_is_broken_data(price: float) -> None:
+    day = date(2025, 9, 30)
+    first, *rest = elpris.parse_periods(load_fixture(f"elprisetjustnu/{day}_SE3.json"))
+    broken = type(first)(first.start_utc, first.end_utc, price, 0, 0)
+    assert "outside [-1000, 5000]" in check_day([broken, *rest], day, "SE3", "x").issues[0]
+
+
 def test_check_day_reports_bad_values() -> None:
     day = date(2025, 9, 30)
     periods = elpris.parse_periods(load_fixture(f"elprisetjustnu/{day}_SE3.json"))

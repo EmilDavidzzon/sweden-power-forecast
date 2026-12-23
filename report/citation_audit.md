@@ -2,7 +2,7 @@
 
 Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 23 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
 
-78 sources: 11 full text, 45 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
+79 sources: 11 full text, 46 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
 
 - **Full text**: read from start to finish.
 - **Relevant sections**: the sections named were read in the published or arXiv version.
@@ -19,6 +19,15 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Free on the publisher's site, but closed to automated downloads: `weron2014electricity`, `nosek2018preregistration`, `bailey2014pseudo`.
 
 ## Sources
+
+### `acer2026decision`
+
+- Link: <https://www.acer.europa.eu/sites/default/files/documents/Individual%20Decisions_annex/ACER-Decision-02-2026-AnnexI.pdf>
+- Read: relevant sections. Decision 02/2026 and Annex I (the methodology, 8 pp.), articles 1 to 5. Annex I of ACER Decision 01/2023 was opened for comparison.
+- Used in `05-data.tex`: The upper one is 4000, according to the notices published up to 23 December 2026, and moves in steps of 500 [acer2026decision].
+- Supports: The reference limits for the day-ahead auction are +4000 and -500 EUR/MWh. (Annex I, Art. 3, p. 5)
+- Supports: The maximum rises by 500 EUR/MWh when the price in at least one zone exceeds 70 percent of the maximum in at least two market time units on at least two different days within 30 rolling days. (Annex I, Art. 4(1), p. 5)
+- Supports: The minimum falls by 100 EUR/MWh when the price in at least one zone goes below 70 percent of the minimum under the same counting rule. (Annex I, Art. 4(2)(a), p. 6)
 
 ### `akaike1974new`
 
