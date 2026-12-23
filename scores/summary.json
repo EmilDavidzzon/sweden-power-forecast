@@ -1,9 +1,11 @@
 {
- "generated_at_utc": "2026-12-23T14:35:46Z",
+ "generated_at_utc": "2026-12-23T17:35:46Z",
  "first_scored_day": "2026-12-05",
  "last_scored_day": "2026-12-24",
  "n_days": 20,
- "interim": true,
+ "day_number": 20,
+ "phase": "start",
+ "phase_note": "Results through delivery day 20. Too early to compare models: the first descriptive look is at day 30, and nothing is tested before day 90.",
  "since_launch": [
   {
    "model_id": "claude_v1",
@@ -1691,7 +1693,5 @@
     "n_rmae": 20
    }
   ]
- },
- "tests": [],
- "tests_note": "one-sided Diebold-Mariano (multivariate L1), shown from 30 common days; interim"
+ }
 }

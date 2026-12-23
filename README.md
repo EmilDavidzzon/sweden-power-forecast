@@ -9,11 +9,11 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 **Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)**
 
 <!-- STATUS:START -->
-**Status:** Launching with delivery day 2026-12-05.
+**Status:** Results through delivery day 20. Too early to compare models: the first descriptive look is at day 30, and nothing is tested before day 90. Last scored delivery day: 2026-12-24.
 <!-- STATUS:END -->
 
 <!-- LEADERBOARD:START -->
-Interim results, 2026-12-05 to 2026-12-24, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
+Averages over delivery days 2026-12-05 to 2026-12-24, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
 
 | Model | MAE (EUR/MWh) | rMAE | 80% coverage | Cheapest-3h regret | n days |
 |---|---|---|---|---|---|
