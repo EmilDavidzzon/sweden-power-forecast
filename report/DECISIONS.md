@@ -93,3 +93,28 @@ The specification expects 35 to 55 references. There are 78.
 Choice: **B**. About twenty of them are official documents behind single facts about the market or the software (rules, dates, documentation), which the specification's estimate did not count. A fact without a source could not be checked.
 
 Reverse: remove a citation and run `spf report lint`, which names keys that are no longer used.
+
+## D8. No comparison of the models before day 30
+
+The first review pointed out that chapter 9 ranked the models after 20 days, although the report says that the first descriptive look comes on day 30.
+
+- **A.** Keep the sentences that say which model has the lowest error, with a warning.
+- **B.** Show the tables and figures from the start, but let the text compare no models before day 30.
+- **C.** Hide the tables as well until day 30.
+
+Choice: **B**. The numbers are public on the dashboard anyway, so hiding them would achieve nothing. A sentence that names a leader is a reading of the data, and the plan puts the first reading on day 30.
+
+Outcome: `src/spf/report/text.py` writes no comparison in the phase `start`, and `tests/test_report_text.py` checks that.
+
+Reverse: remove the condition on `Phase.START` in `text.py`.
+
+## D9. A fault in the price check, left as it is
+
+`src/spf/data/validate.py` rejects a whole zone-day if any price lies outside -500 to 5000 EUR/MWh (`sanity_range_eur_mwh` in `config/settings.yaml`). The auction's lower limit has been -600 since 29 May 2026. A real price between -600 and -500 would therefore make that zone-day count as missing, against the rule that true prices are never removed. It has not happened: no zone-day has failed the check since 1 January 2024.
+
+- **A.** Change the range now.
+- **B.** Describe the fault in chapter 5 and leave the code to a separate change.
+
+Choice: **B**. The check is part of the live pipeline and `settings.yaml` is configuration, and this work may not change either. `claude_v1` also reads the same setting to check its answers, so a change could touch a frozen recipe and needs its own decision.
+
+Reverse: not needed. The repair would be a new, separate range for price validation, with the old one kept for `claude_v1`.

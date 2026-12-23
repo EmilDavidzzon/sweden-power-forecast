@@ -11,10 +11,10 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 | 3 | Amendments 4 and 8 (`spf.eval`), tested on simulated data | done |
 | 4 | Dashboard: test checkpoints, link to the report with the draft label | done; the link appears when the site has a `report.json` |
 | 5 | Sources verified, `report/citation_audit.md` | done: 78 sources |
-| 6 | Chapters 1 to 11, appendices A to I | done, before review |
+| 6 | Chapters 1 to 11, appendices A to I | done; corrected after review round 1 |
 | 7 | First dated note (draft), `docs/report-checkpoints.md` | done |
-| 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | `report.yml` and `site.yml` written; proof with the temporary branch `gate-test` remains |
-| 9 | Reviews: mathematics, numbers, sources, reader | |
+| 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | done; proof below |
+| 9 | Reviews: mathematics, numbers, sources, reader | round 1 done, all serious findings corrected; round 2 with new reviewers started |
 | 10 | Merge gate, merge, check the live addresses and the next live runs | |
 
 ## Merge gate
@@ -30,3 +30,17 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 
 - 2026-12-23: branch created, `matplotlib` added in the group `report` (no existing package changed version).
 - 2026-12-23: report builds in all five phases from simulated data; pages looked at as images. Local TinyTeX was updated for this (`tlmgr update --self`, plus the packages the preamble needs).
+- 2026-12-23: review round 1. Mathematics: no error in a theorem or proof, 7 serious findings in the text that applies them. Numbers: 9 serious, all in sentences and captions. Sources: 4 serious. Reader: about a dozen serious. All corrected; the most important are listed in the commit message of 62c2a5b.
+
+## Proof that a broken `.tex` file stops nothing
+
+Done on the temporary branch `gate-test`, where the workflows read that branch instead of `main`, the forecast and score jobs could not push, and nothing was deployed. An unfinished list was added to `chapters/11-conclusion.tex` (commit 205e428).
+
+| Workflow | Result with the broken file |
+|---|---|
+| Forecast, dry run, six free models | [success](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423657984) |
+| Score, dry run | [success](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423663405) |
+| Site | [success](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423652156); the built site contains the last good PDF (101 pages, from the commit before) |
+| Report | [the same error in an earlier commit](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51421585833) stopped this workflow, as intended |
+
+Before a good PDF had ever been stored, the site was also [built without a report](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51421584363).
