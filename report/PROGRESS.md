@@ -10,7 +10,7 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 | 2 | Infrastructure: `report` dependency group, `src/spf/report/`, linter, build, figures, tables, simulated data for five phases | done; `spf report build --simulate PHASE --out DIR` |
 | 3 | Amendments 4 and 8 (`spf.eval`), tested on simulated data | done |
 | 4 | Dashboard: test checkpoints, link to the report with the draft label | done; the link appears when the site has a `report.json` |
-| 5 | Sources verified, `report/citation_audit.md` | done: 78 sources |
+| 5 | Sources verified, `report/citation_audit.md` | done: 79 sources |
 | 6 | Chapters 1 to 11, appendices A to I | done; corrected after review round 1 |
 | 7 | First dated note (draft), `docs/report-checkpoints.md` | done |
 | 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | done; proof below |
@@ -34,6 +34,8 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 
 - 2026-12-23: review round 2, with new reviewers. Mathematics: the proofs hold; 5 serious findings in the text about the program and in sentences that would only have appeared from day 90. Numbers: 1 serious (what the processor column of the replay table means). Sources: 1 serious (gaps against the recommended practices were undercounted). Reader: 2 serious ("rejected" said of the hypothesis instead of its null, and one comparison before day 30). All corrected, with tests for those in code.
 - 2026-12-23: review round 3, the last, with new reviewers. Mathematics, numbers and sources: no serious finding. Reader: 2 serious. The note for day 20 explained the worst day by the lack of a comparable day, although dearer days had occurred ten days earlier, and Section 6.5 promised an error rate of 5% that Section 4.9 says does not hold. Both corrected, with about fifty minor points. The two corrections were checked against the price data and Section 4.9, not by a fourth round of reviewers.
+
+- 2026-12-23, after the merge: the price check rejects a day below -1000 instead of -500 (decision D9), and the text on how AI was used says that the design was drafted with Claude and approved by Emil.
 
 ## Proof that a broken `.tex` file stops nothing
 

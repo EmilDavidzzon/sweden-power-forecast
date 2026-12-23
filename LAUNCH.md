@@ -43,7 +43,7 @@ All of these must be true. Each was a checkpoint; this is the final check.
 - STOP 2 approved: `data/raw/` and `data/COVERAGE.md` committed, `.github/workflows/probe.yml` removed.
 - Backup trigger deployed (`ops/dispatch-worker/README.md`, steps A to C): its dispatches show as skipped `workflow_dispatch` runs while `SPF_LIVE` is off.
 - STOP 3 approved: backtest report committed; the conformal calibration decision made and, if adopted, in the frozen GBM configs and registry hashes.
-- STOP 4 done: `PREREGISTRATION.md` written by Emil and committed to `main`, with no TODO left except the two launch fill-ins (registered commit, first official delivery day). README TODOs for STOP 2 to STOP 4 filled in.
+- STOP 4 done: `PREREGISTRATION.md`, drafted with Claude and reviewed and approved by Emil, committed to `main`, with no TODO left except the two launch fill-ins (registered commit, first official delivery day). README TODOs for STOP 2 to STOP 4 filled in.
 
 Then check the repository and GitHub settings:
 
