@@ -27,6 +27,7 @@ from spf.sources.http import PoliteClient
 
 HISTORY_START = date(2024, 1, 1)  # SPEC.md Section 12
 COVERAGE_REPORT = REPO_ROOT / "data" / "COVERAGE.md"
+REPORT_ISSUE = "Report: the PDF was not updated"
 MODEL_CARD = REPO_ROOT / "models" / "gbm_v1" / "README.md"
 
 log = logging.getLogger("spf")
@@ -181,6 +182,10 @@ def _cmd_site(args: argparse.Namespace) -> int:
 
 
 def _cmd_report(args: argparse.Namespace) -> int:
+    if args.action == "issue":
+        problems = [args.problem] if args.problem else []
+        print(f"issue: {health.sync_issue(problems, datetime.now(UTC), title=REPORT_ISSUE)}")
+        return 0
     # imported here: only the report needs matplotlib, which the forecast and score jobs lack
     from spf.report import build, simulate
     from spf.report.data import ReportData
@@ -350,13 +355,16 @@ def build_parser() -> argparse.ArgumentParser:
     site.set_defaults(handler=_cmd_site)
 
     writing = commands.add_parser("report", help="the LaTeX report (needs --group report)")
-    writing.add_argument("action", choices=["build", "lint", "key", "snapshot", "note"])
+    writing.add_argument("action", choices=["build", "lint", "key", "snapshot", "note", "issue"])
     writing.add_argument("--day", type=int, help="delivery day of the snapshot or note")
     writing.add_argument("--out", type=Path, help="folder for the PDF (default: report/out)")
     writing.add_argument(
         "--simulate",
         choices=["start", "descriptive", "interim", "primary", "final"],
         help="build with made-up data for this phase, marked as simulated; use with --out",
+    )
+    writing.add_argument(
+        "--problem", help="issue: open the report's GitHub issue with this text (default: close it)"
     )
     writing.add_argument(
         "--strict", action="store_true", help="exit 1 on undefined references or overfull lines"

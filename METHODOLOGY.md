@@ -108,6 +108,8 @@ What is shown follows the delivery day, counted from the first official one (`sp
 - **Only H1 to H5 are inferential.** Each is tested in the zone and direction registered (H4 two-sided), with a Holm correction over the five. H6 is the interval's coverage and H7, in SE3, is exploratory.
 - **All other comparisons are descriptive:** every model against `naive_sd` and `gbm_v1`, per zone and in total, without correction. They support no conclusion.
 - **Clarified after launch.** Nine amendments of 2026-12-23 in [PREREGISTRATION.md](PREREGISTRATION.md) settle these points. They were written after 20 live days had been seen, and each one says what was known.
+- **Without the two degraded days (amendment 4).** The report repeats the comparisons of H1 to H5 without 11 and 12 December 2026. Before day 90 it shows errors only. It is descriptive and cannot replace the main analysis.
+- **Bootstrap interval for H6 (amendment 8).** Whole days are drawn with replacement 10,000 times with a fixed seed, and the 2.5% and 97.5% quantiles of the coverage are shown from day 90. The interval ignores dependence between days and decides nothing.
 - **Deviation from SPEC.md.** SPEC.md and earlier versions of this document allowed tests from 30 common days. The pre-registration is stricter and wins; no test had been computed on live data when this was corrected on 2026-12-23.
 
 ## 8. Integrity of the record
@@ -150,6 +152,10 @@ Before launch, the pipeline is replayed on history to find bugs, not to claim pe
 The prices they used were complete. All of them were on time, so under first write wins they stay in the official record and are scored like any other day: nothing was rerun, replaced or excluded. Since 2026-12-11 a run before 06:30 UTC on D issues nothing, and models that use weather wait for it (section 2). Details are in [CHANGELOG.md](CHANGELOG.md).
 
 The 00 UTC weather runs of 2026-12-10 and 2026-12-11 were never stored and must not be fetched afterwards: they would replace the substitute weather in later training data, and the forecasts made since could no longer be reproduced. `spf backfill` and the forecast job skip them, and `spf verify` fails if one appears.
+
+## 12. The report
+
+The [PDF report](https://emildavidzzon.github.io/sweden-power-forecast/report.pdf) derives the methods and shows the results. Every number in it that can change is read from the committed files when the PDF is built (`src/spf/report/`), and a linter stops typed numbers, comparisons of models and p-values where the phase does not allow them. Interpretations are dated notes in `report/notes/`, each with the numbers it was written with. [`report/citation_audit.md`](report/citation_audit.md) says what was read of every source.
 
 ## Reference
 

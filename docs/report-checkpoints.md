@@ -18,7 +18,8 @@ If a day is missed, the primary analysis moves. Days 30, 90 and 365 do not, beca
 3. Write the note in your own words. Use the macros from the numbers file (`\LiveMaeGbmSEthree` and so on). A line with a typed number needs `% static-ok` at the end, and it is your job to check it.
 4. Remove the line `% draft: true` when the note is yours.
 5. `uv run --group report spf report lint` and `uv run --group report spf report build`, then read the PDF.
-6. Commit and push to `main`. The report is built and published by itself.
+6. On days 90, 180 and 365 also run `uv run --group report spf report snapshot --day N`. It stores the PDF, the numbers and the test results of that day in `report/snapshots/`, and refuses to replace an older snapshot.
+7. Commit and push to `main`. The report is built and published by itself.
 
 Never change an old note. If it was wrong, say so in the next one. Never change `PREREGISTRATION.md` except by adding a dated amendment, and never after having seen the test it concerns.
 

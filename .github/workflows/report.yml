@@ -1,0 +1,140 @@
+name: Report
+
+# Builds the PDF report (report/) and publishes it next to the dashboard. This is
+# the only workflow that installs LaTeX or matplotlib. Nothing waits for it: when it
+# fails, forecasts, scores and the dashboard go on, the last good PDF stays online
+# (site.yml), and an issue says so.
+
+on:
+  workflow_run:  # after the afternoon job, whatever its result: there may be new scores
+    workflows: [Score]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ["report/**", "src/spf/report/**", ".github/workflows/report.yml"]
+  pull_request:  # builds and tests only, publishes nothing
+    paths: ["report/**", "src/spf/report/**", ".github/workflows/report.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: report-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      built: ${{ steps.save.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the tip of the branch, i.e. the scores that were just pushed
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked --group report
+
+      - name: Has anything changed since the published report?
+        id: changed
+        run: |
+          key=$(uv run --group report spf report key)
+          url="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/report.json?run=$GITHUB_RUN_ID"
+          published=$(curl -fsS --max-time 30 "$url" | jq -r .key || true)
+          echo "this version: $key, published: ${published:-none}"
+          if [ "$PUBLISH" = "true" ] && [ "$key" = "$published" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install LaTeX
+        if: steps.changed.outputs.build == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends texlive-latex-base \
+            texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
+            texlive-pictures texlive-lang-english lmodern
+
+      - name: Check the text
+        if: steps.changed.outputs.build == 'true'
+        run: uv run --group report spf report lint
+
+      - name: Tests (all five phases, from simulated scores)
+        if: steps.changed.outputs.build == 'true'
+        run: uv run --group report pytest tests/test_report_*.py
+
+      - name: Build
+        if: steps.changed.outputs.build == 'true'
+        run: |
+          uv run spf rebuild
+          # a line that sticks out stops a pull request, not the daily update
+          args=()
+          if [ "$PUBLISH" != "true" ]; then args+=(--strict); fi
+          uv run --group report spf report build "${args[@]}"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.changed.outputs.build == 'true'
+        with:
+          name: report
+          path: report/out
+
+      - name: Keep this PDF for the next deployments
+        id: save
+        if: steps.changed.outputs.build == 'true' && env.PUBLISH == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: report/out
+          key: report-pdf-${{ github.run_id }}-${{ github.run_attempt }}
+
+  site:
+    needs: build
+    if: needs.build.outputs.built == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
+
+  issue:
+    needs: [build, site]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write  # the report's own issue
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ needs.build.result == 'failure' || needs.site.result == 'failure' }}
+        run: |
+          uv sync --locked
+          args=()
+          if [ "$FAILED" = "true" ]; then
+            args+=(--problem "The report was not built or not published. The last good PDF is still online. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          fi
+          uv run spf report issue "${args[@]}"

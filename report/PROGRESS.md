@@ -10,10 +10,10 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 | 2 | Infrastructure: `report` dependency group, `src/spf/report/`, linter, build, figures, tables, simulated data for five phases | done; `spf report build --simulate PHASE --out DIR` |
 | 3 | Amendments 4 and 8 (`spf.eval`), tested on simulated data | done |
 | 4 | Dashboard: test checkpoints, link to the report with the draft label | done; the link appears when the site has a `report.json` |
-| 5 | Sources verified, `report/citation_audit.md` | sources read; the audit file is written with the chapters |
-| 6 | Chapters 1 to 11, appendices A to I | chapter 9 done; the others are stubs that say `Stub` |
-| 7 | First dated note (draft), `docs/report-checkpoints.md` | |
-| 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | |
+| 5 | Sources verified, `report/citation_audit.md` | done: 78 sources |
+| 6 | Chapters 1 to 11, appendices A to I | done, before review |
+| 7 | First dated note (draft), `docs/report-checkpoints.md` | done |
+| 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | `report.yml` and `site.yml` written; proof with the temporary branch `gate-test` remains |
 | 9 | Reviews: mathematics, numbers, sources, reader | |
 | 10 | Merge gate, merge, check the live addresses and the next live runs | |
 
