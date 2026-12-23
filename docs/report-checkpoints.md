@@ -9,7 +9,7 @@ The numbers, tables and figures of the report update themselves after every scor
 | Primary | the 180th day on which `gbm_v1` and `naive_sd` are both scored in SE3, 2 June 2027 if no day is missed | the day before | primary |
 | Day 365 | 4 December 2027 | the day before | final |
 
-If a day is missed, the primary analysis moves. Days 30, 90 and 365 do not, because they count delivery days.
+If a day is missed, the primary analysis moves. Days 30, 90 and 365 do not, because they count delivery days. While a day inside a checkpoint's range may still be scored late, the tests wait for it and the report stays in the phase before.
 
 ## The same every time
 
@@ -29,7 +29,7 @@ Questions for the note:
 
 - Which days had the largest errors, and what was special about them?
 - Do the models forecast too low or too high on average, and is it the same in all zones?
-- Has the calibration of the intervals started (delivery day 2 January 2027), and are the intervals wider?
+- Has the calibration of the intervals started (delivery day 2 January 2027)? Two calibrated days say nothing yet about how well it works.
 - Were days missed or late, and why?
 
 You may give averages and say which is lowest. You may not say that a model is better, that a difference is clear or significant, or how it will end. No test is computed, not even privately.
@@ -40,7 +40,7 @@ Tests are computed for the first time, on delivery days 1 to 90, and are fixed a
 
 Questions for the note:
 
-- What are the differences in MAE, with their confidence intervals, and how do they compare with the backtest?
+- What are the differences in MAE, and how do they compare with the backtest?
 - Do the registered test and the HAC version agree? If not, days are correlated and the result is weaker than it looks.
 - Is anything wrong with the data or the program that must be corrected before the primary analysis?
 
@@ -52,7 +52,7 @@ This is the only analysis that draws conclusions. Chapter 11 and the abstract ch
 
 Questions for the note:
 
-- H1 first, whatever it says: the difference, its confidence interval, the adjusted p-value.
+- H1 first, whatever it says: the difference and the adjusted p-value.
 - Then H2 to H5 in order, each with "supported" or "not supported". "Not supported" does not mean that the opposite is true. Compare with the smallest difference that the experiment could detect (section 4.10).
 - H6: the coverage and the bootstrap interval.
 - Do the conclusions hold without 11 and 12 December, and with the HAC variance? If not, say so in the same paragraph.

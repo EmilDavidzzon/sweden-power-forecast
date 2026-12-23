@@ -118,3 +118,26 @@ Reverse: remove the condition on `Phase.START` in `text.py`.
 Choice: **B**. The check is part of the live pipeline and `settings.yaml` is configuration, and this work may not change either. `claude_v1` also reads the same setting to check its answers, so a change could touch a frozen recipe and needs its own decision.
 
 Reverse: not needed. The repair would be a new, separate range for price validation, with the old one kept for `claude_v1`.
+
+## D10. Which days the comparison without 11 and 12 December uses
+
+Amendment 4 repeats "the MAE comparisons of H1 to H5" without the two days, but does not say which days that covers once tests exist. The second review showed that the report used every day so far, which after a checkpoint is not the sample of the analysis it stands next to.
+
+- **A.** Every day so far, at all times.
+- **B.** Every day so far before day 90, then the days of the interim analysis, then those of the primary analysis, also after day 365.
+- **C.** One table per checkpoint.
+
+Choice: **B**. The comparison exists to show whether a conclusion depends on the two days, so it must use the days on which the conclusion rests. C adds tables that decide nothing.
+
+Reverse: remove the cutoff in `ReportData.sensitivity`.
+
+## D11. What the report shows while a checkpoint waits
+
+A checkpoint's tests wait if a day in its range may still be scored late. The report could not be built in that state.
+
+- **A.** Stop the build and keep the last PDF until the day has been scored.
+- **B.** Build the report as it looked in the phase before.
+
+Choice: **B**. With A the live tables would stand still too, and an issue would report an error where there is none.
+
+Reverse: `ReportData.phase`.
