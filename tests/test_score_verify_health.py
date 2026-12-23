@@ -298,8 +298,9 @@ def test_monthly_report_lists_everything_that_does_not_count(tmp_path) -> None:
     assert "- 2026-12-21, every model: no forecasts were made" in report
     assert "- 2026-12-22 `claude_v1`: status failed" in report
     assert "- 2026-12-06 `ensemble_v1`: no forecast file" in report
-    assert "- 2026-12-12, `gbm_v1`: no weather" in report and "`naive_d7`: no weather" not in report
-    assert "- 2026-12-11, `lear_v1`: single_run weather, run 2026-12-09T00:00Z" in report
+    assert "- 2026-12-12, `gbm_v1`: no weather at all" in report
+    assert "- 2026-12-11, `lear_v1`: an older ECMWF run, run of 2026-12-09T00:00Z" in report
+    assert "nan" not in report  # these made-up scores have no intervals
 
 
 def test_monthly_report_waits_for_days_that_may_still_be_scored(tmp_path) -> None:

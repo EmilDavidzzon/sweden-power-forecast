@@ -16,12 +16,18 @@ from spf.pipeline.forecast import uses_weather
 
 STATUS_START = "<!-- STATUS:START -->"
 STATUS_END = "<!-- STATUS:END -->"
+WEATHER_TEXT = {
+    "single_run": "an older ECMWF run",
+    "previous_runs_day2": "Previous Runs values (made two days ahead)",
+    "forecast_api": "the latest Forecast API run",
+    "missing": "no weather at all",
+}
 LEADERBOARD_START = "<!-- LEADERBOARD:START -->"
 LEADERBOARD_END = "<!-- LEADERBOARD:END -->"
 
 
 def _fmt(value: Any, digits: int = 2, percent: bool = False) -> str:
-    if value is None:
+    if value is None or pd.isna(value):  # no interval, so no coverage or pinball loss
         return "-"
     return f"{value * 100:.0f}%" if percent else f"{value:.{digits}f}"
 
@@ -130,8 +136,8 @@ def weaker_inputs(month: str, forecasts_dir: Path) -> list[str]:
             if document["model_id"] not in needs_weather or document["status"] != "ok":
                 continue
             if run != planned:
-                source = document["inputs"]["weather_source"]
-                text = "no weather" if source == "missing" else f"{source} weather, run {run}"
+                text = WEATHER_TEXT[document["inputs"]["weather_source"]]
+                text += f", run of {run}" if run else ""
                 used.setdefault(text, []).append(f"`{document['model_id']}`")
         out += [f"- {day}, {', '.join(models)}: {text}" for text, models in used.items()]
     return out

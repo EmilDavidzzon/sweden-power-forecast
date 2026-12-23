@@ -102,4 +102,4 @@ def describe(phase: Phase, day: int) -> str:
         Phase.FINAL: "The final analysis covers the first 365 delivery days. "
         "Averages here include later days.",
     }[phase]
-    return f"Day {day} of the experiment. {text}"
+    return f"Results through delivery day {day}. {text}"
