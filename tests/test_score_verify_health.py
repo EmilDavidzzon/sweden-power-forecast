@@ -4,6 +4,7 @@ import json
 import subprocess
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -53,8 +54,8 @@ def test_scoring_dry_run(data_root, tmp_path, target, monkeypatch) -> None:
     assert not claude["scored"] and claude["reason"] == "status skipped_no_key"
     assert verify.schema_problems(out) == []
     summary = json.loads((out / "scores" / "summary.json").read_text())
-    assert summary["n_days"] == 1 and summary["interim"] is True
-    assert summary["tests"] == []  # fewer than 30 common days
+    assert summary["n_days"] == 1 and summary["phase"] == "start"
+    assert "hypotheses" not in summary and "descriptive_tests" not in summary
 
 
 @pytest.mark.usefixtures("small_gbm")
@@ -184,35 +185,121 @@ def write_scores(scores_dir, days, maes):
         path.write_text(json.dumps({"target_date": str(day), "models": models}))
 
 
-def test_summary_runs_dm_tests_from_30_common_days(tmp_path) -> None:
+LAUNCH = date(2026, 12, 5)
+NO_FORECASTS = Path("no-forecasts")  # only read for H6's calibrated days
+
+
+def simulated_scores(scores_dir, n_days):
     rng = np.random.default_rng(0)
-    days = [date(2027, 1, 1) + timedelta(days=i) for i in range(31)]
-    naive = 20 + rng.normal(size=31)
-    better = naive - 3 + rng.normal(size=31)
-    write_scores(tmp_path, days, {"naive_sd": naive, "naive_d7": naive, "gbm_v1": better})
-    summary = score.build_summary(tmp_path)
-    tests = [
+    naive = 20 + rng.normal(size=n_days)
+    maes = {
+        "naive_sd": naive,
+        "naive_d7": naive + 1,
+        "gbm_v1": naive - 3 + rng.normal(size=n_days),
+        "lear_v1": naive - 2 + rng.normal(size=n_days),
+        "gbm_adaptive_v1": naive - 3 + rng.normal(size=n_days),
+        "claude_v1": naive + rng.normal(size=n_days),
+    }
+    write_scores(scores_dir, [LAUNCH + timedelta(days=i) for i in range(n_days)], maes)
+    return maes
+
+
+@pytest.mark.parametrize(
+    ("n_days", "phase"), [(29, "start"), (30, "descriptive"), (89, "descriptive")]
+)
+def test_nothing_shows_a_test_before_day_90(tmp_path, monkeypatch, n_days, phase) -> None:
+    def forbidden(*args, **kwargs):
+        raise AssertionError("a test statistic was computed too early")
+
+    monkeypatch.setattr(dm_test, "dm_test", forbidden)
+    simulated_scores(tmp_path, n_days)
+    summary = score.build_summary(tmp_path, NO_FORECASTS)
+    assert summary["phase"] == phase and summary["day_number"] == n_days
+    month = reports.monthly_report("2026-12", tmp_path, NO_FORECASTS)
+    everything = json.dumps(summary) + reports.leaderboard_markdown(summary)
+    everything += reports.status_markdown(summary) + month
+    for word in ("p_value", "p-value", "statistic", "Diebold", "hypotheses"):
+        assert word not in everything
+    expected = "Too early to compare models" if phase == "start" else "First descriptive look"
+    assert expected in reports.status_markdown(summary)
+
+
+def test_tests_appear_from_day_90_labelled(tmp_path) -> None:
+    maes = simulated_scores(tmp_path, 90)
+    summary = score.build_summary(tmp_path, NO_FORECASTS)
+    assert summary["phase"] == "interim" and "no conclusions" in summary["phase_note"]
+    assert [h["checkpoint"] for h in summary["hypotheses"]] == ["interim"]
+    assert summary["descriptive_tests_note"].startswith("Descriptive only")
+    found = [
         t
-        for t in summary["tests"]
+        for t in summary["descriptive_tests"]
         if t["model_id"] == "gbm_v1" and t["versus"] == "naive_sd" and t["zone"] == "SE3"
     ]
-    assert len(tests) == 1
-    expected = dm_test.dm_test(better - naive)
-    assert tests[0]["statistic"] == pytest.approx(expected.statistic)
-    assert tests[0]["p_value"] < 0.001
-    write_scores(tmp_path / "short", days[:29], {"naive_sd": naive[:29], "gbm_v1": better[:29]})
-    assert score.build_summary(tmp_path / "short")["tests"] == []
+    expected = dm_test.dm_test(maes["gbm_v1"] - maes["naive_sd"])
+    assert len(found) == 1 and found[0]["statistic"] == pytest.approx(expected.statistic)
+
+
+def test_an_unchanged_summary_is_not_rewritten(tmp_path) -> None:
+    simulated_scores(tmp_path, 3)
+    path = tmp_path / "summary.json"
+    assert score.write_summary(path, score.build_summary(tmp_path, NO_FORECASTS))
+    before = path.read_bytes()
+    later = score.build_summary(tmp_path, NO_FORECASTS) | {
+        "generated_at_utc": "2030-01-01T00:00:00Z"
+    }
+    assert not score.write_summary(path, later) and path.read_bytes() == before
+    simulated_scores(tmp_path, 4)
+    assert score.write_summary(path, score.build_summary(tmp_path, NO_FORECASTS))
+
+
+def test_monthly_report_lists_everything_that_does_not_count(tmp_path) -> None:
+    scores, forecasts = tmp_path / "scores", tmp_path / "forecasts"
+    simulated_scores(scores, 27)  # 5 to 31 December
+    (scores / "daily" / "2026-12-20.json").unlink()  # forecast, never scored
+    (scores / "daily" / "2026-12-21.json").unlink()  # nothing at all
+    path = scores / "daily" / "2026-12-22.json"
+    document = json.loads(path.read_text())
+    document["models"]["claude_v1"] |= {"scored": False, "reason": "status failed"}
+    path.write_text(json.dumps(document))
+    for day, model_id, source, run in (
+        ("2026-12-20", "gbm_v1", "single_run", "2026-12-19T00:00Z"),
+        ("2026-12-12", "gbm_v1", "missing", None),
+        ("2026-12-12", "naive_d7", "missing", None),
+        ("2026-12-11", "lear_v1", "single_run", "2026-12-09T00:00Z"),
+    ):
+        inputs = {"weather_source": source, "weather_run_init_utc": run}
+        folder = forecasts / day
+        folder.mkdir(parents=True, exist_ok=True)
+        text = json.dumps({"model_id": model_id, "status": "ok", "inputs": inputs})
+        (folder / f"{model_id}.json").write_text(text)
+    report = reports.monthly_report("2026-12", scores, forecasts)
+    assert "(25 of 27)" in report
+    assert "- 2026-12-20, every model: never scored" in report
+    assert "- 2026-12-21, every model: no forecasts were made" in report
+    assert "- 2026-12-22 `claude_v1`: status failed" in report
+    assert "- 2026-12-06 `ensemble_v1`: no forecast file" in report
+    assert "- 2026-12-12, `gbm_v1`: no weather" in report and "`naive_d7`: no weather" not in report
+    assert "- 2026-12-11, `lear_v1`: single_run weather, run 2026-12-09T00:00Z" in report
+
+
+def test_monthly_report_waits_for_days_that_may_still_be_scored(tmp_path) -> None:
+    simulated_scores(tmp_path, 26)  # 31 December is not scored yet
+    assert score._unsettled_days("2026-12", tmp_path, date(2027, 1, 1)) == [date(2026, 12, 31)]
+    # after the lookback no run will score it any more: the report is written without it
+    assert score._unsettled_days("2026-12", tmp_path, date(2027, 1, 8)) == []
 
 
 def test_readme_leaderboard(tmp_path) -> None:
     readme = tmp_path / "README.md"
     readme.write_text(
-        f"# Title\n\n{reports.LEADERBOARD_START}\nold\n{reports.LEADERBOARD_END}\n\nEnd\n"
+        f"# Title\n\n{reports.STATUS_START}\nold\n{reports.STATUS_END}\n\n"
+        f"{reports.LEADERBOARD_START}\nold\n{reports.LEADERBOARD_END}\n\nEnd\n"
     )
     summary = {
         "n_days": 3,
         "first_scored_day": "2027-01-01",
         "last_scored_day": "2027-01-03",
+        "phase_note": "Day 30 of the experiment.",
         "since_launch": [
             {
                 "model_id": "gbm_v1",
@@ -225,13 +312,14 @@ def test_readme_leaderboard(tmp_path) -> None:
             }
         ],
     }
-    assert reports.update_readme(readme, reports.leaderboard_markdown(summary))
+    assert reports.update_readme(readme, summary)
     text = readme.read_text()
     assert "old" not in text and "| `gbm_v1` | 10.00 | 0.80 | 79% | 2.50 | 3 |" in text
+    assert "**Status:** Day 30 of the experiment. Last scored delivery day: 2027-01-03." in text
     assert text.endswith("End\n")
     plain = tmp_path / "plain.md"
     plain.write_text("no markers")
-    assert not reports.update_readme(plain, "x")
+    assert not reports.update_readme(plain, summary)
 
 
 def test_official_rows_skip_unscored(tmp_path) -> None:

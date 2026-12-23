@@ -18,7 +18,9 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.stats import norm
 
-MIN_COMMON_DAYS = 30  # no tests are shown with fewer common scored days (hard rule 9)
+# A pair with fewer common scored days is never tested, whatever the phase. When tests
+# may be computed at all is decided by the pre-registration (spf.eval.phase): from day 90.
+MIN_COMMON_DAYS = 30
 
 
 @dataclass(frozen=True)

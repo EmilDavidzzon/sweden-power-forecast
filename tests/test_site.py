@@ -43,7 +43,9 @@ def test_site_data_from_a_dry_run(data_root, tmp_path, monkeypatch) -> None:
     assert latest["models"]["naive_d7"]["status"] == "ok"
     assert len(latest["truth"]["SE3"]) == 24
     assert data["status.json"]["dry_run"] is True
-    assert data["leaderboard.json"]["n_days"] == 1 and data["leaderboard.json"]["interim"] is True
+    board = data["leaderboard.json"]
+    assert board["n_days"] == 1 and board["phase"] == "start" and "Too early" in board["phase_note"]
+    assert "tests" not in board
     assert set(data["timeseries.json"]["daily_average_price"]) == {"SE1", "SE2", "SE3", "SE4"}
 
 

@@ -310,7 +310,8 @@
 
   function renderLeaderboard() {
     const board = data.leaderboard;
-    $("#interim-badge").hidden = !board.interim;
+    $("#phase-note").textContent = board.phase_note || "";
+    $("#interim-badge").hidden = !["start", "descriptive", "interim"].includes(board.phase);
     document.querySelectorAll("#period-buttons button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.period === state.period));
       b.onclick = () => { state.period = b.dataset.period; renderLeaderboard(); };

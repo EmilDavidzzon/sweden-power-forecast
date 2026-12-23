@@ -2,7 +2,7 @@
 
 - ``registry.json``: every model with its colour, line style and description;
 - ``latest.json``: the newest delivery day with forecasts, and its truth once known;
-- ``leaderboard.json``: since launch and last 30 days, per zone and all zones;
+- ``leaderboard.json``: since launch and last 30 days, per zone and all zones, and the phase;
 - ``timeseries.json``: rolling 30-day MAE per model, version markers, and daily
   average prices per zone;
 - ``status.json``: last runs, failures, missed days, Claude's cost this month,
@@ -115,10 +115,10 @@ def leaderboard_data(root: Path) -> dict[str, Any]:
         "n_days": summary.get("n_days", 0),
         "first_scored_day": summary.get("first_scored_day"),
         "last_scored_day": summary.get("last_scored_day"),
-        "interim": summary.get("n_days", 0) < 30,  # first pre-registered checkpoint: day 30
+        "phase": summary.get("phase"),  # decided once, in the scoring job (spf.eval.phase)
+        "phase_note": summary.get("phase_note"),
         "since_launch": summary.get("since_launch", []),
         "last_30_days": summary.get("last_30_days", []),
-        "tests": summary.get("tests", []),
     }
 
 

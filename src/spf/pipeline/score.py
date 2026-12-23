@@ -3,9 +3,10 @@
 For every delivery day of the last week that has forecasts but no score yet:
 fetch the truth (elprisetjustnu.se; ENTSO-E only as a cross-check),
 validate it, score every forecast file and write ``scores/daily/{T}.json``.
-Then rebuild ``scores/summary.json`` (since launch, last 30 days, per month,
-Diebold-Mariano tests from 30 common days) and, when a month has ended, its
-report. Only on-time forecasts of models effective for that day count.
+Then rebuild ``scores/summary.json`` (since launch, last 30 days, per month, the
+phase of the experiment and, from day 90, tests) and, when a month has ended and
+its days are settled, its report. A run that changes nothing writes nothing.
+Only on-time forecasts of models effective for that day count.
 
 On time is checked twice: the forecast file's issue time (the runner's clock)
 and GitHub's own record. The job that wrote the forecast must have completed
@@ -32,7 +33,7 @@ from spf.config import REPO_ROOT, settings, zones
 from spf.data import processed
 from spf.data.store import raw_path, save_raw
 from spf.data.validate import CROSS_CHECK_TOLERANCE
-from spf.eval import dm_test, metrics, reports
+from spf.eval import dm_test, hypotheses, metrics, phase, reports
 from spf.models import registry
 from spf.pipeline.forecast import provenance
 from spf.sources import elpris, entsoe, github_actions
@@ -288,18 +289,21 @@ def run_score(
                     f"{day}: truth differs from ENTSO-E by > 0.01 EUR/MWh in {flagged}"
                 )
 
-    summary = build_summary(scores_dir)
-    (scores_dir / "summary.json").parent.mkdir(parents=True, exist_ok=True)
-    (scores_dir / "summary.json").write_text(
-        json.dumps(summary, indent=1, default=str) + "\n", encoding="utf-8"
-    )
+    summary = build_summary(scores_dir, forecasts_dir)
+    write_summary(scores_dir / "summary.json", summary)
     if not dry_run and run.out_root == root:
-        reports.update_readme(root / "README.md", reports.leaderboard_markdown(summary))
+        reports.update_readme(root / "README.md", summary)
     month = _month_just_ended(today)
     report = run.out_root / settings()["paths"]["reports"] / f"{month}.md"
     if summary["n_days"] and not report.exists() and _has_scores_in(scores_dir, month):
+        unsettled = _unsettled_days(month, scores_dir, today)
+        if unsettled:  # written once, so it waits for days that may still be scored
+            run.notes.append(f"monthly report {month} waits for {', '.join(map(str, unsettled))}")
+            return run
         report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(reports.monthly_report(month, scores_dir), encoding="utf-8")
+        report.write_text(
+            reports.monthly_report(month, scores_dir, forecasts_dir), encoding="utf-8"
+        )
         run.notes.append(f"monthly report {month} written")
     return run
 
@@ -312,7 +316,12 @@ def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
 
 
 def dm_tests(rows: pd.DataFrame) -> list[dict[str, Any]]:
-    """DM tests of every model against the references, per zone and all zones (>= 30 common days)."""
+    """Uncorrected DM tests of every model against the references, per zone and for all zones.
+
+    Descriptive only: about 60 tests without a correction for their number. The
+    pre-registered hypotheses are in ``spf.eval.hypotheses``. The caller checks
+    that the phase allows tests.
+    """
     daily = rows.pivot_table(index=["zone", "target_day"], columns="model_id", values="mae")
     all_zones = rows.groupby(["model_id", "target_day"])["mae"].agg(["mean", "count"]).reset_index()
     all_zones = all_zones[all_zones["count"] == 4].pivot(
@@ -339,18 +348,38 @@ def dm_tests(rows: pd.DataFrame) -> list[dict[str, Any]]:
     return results
 
 
-def build_summary(scores_dir: Path) -> dict[str, Any]:
+def write_summary(path: Path, summary: dict[str, Any]) -> bool:
+    """Write the summary unless only its timestamp would change; whether it was written.
+
+    An unchanged file means no commit and no new deployment of the dashboard.
+    """
+    new = json.loads(json.dumps(summary, default=str))
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        if old | {"generated_at_utc": None} == new | {"generated_at_utc": None}:
+            return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(new, indent=1) + "\n", encoding="utf-8")
+    return True
+
+
+def build_summary(scores_dir: Path, forecasts_dir: Path) -> dict[str, Any]:
+    """Averages for every model and, only when the phase allows them, tests."""
     rows = reports.official_rows(scores_dir)
     if rows.empty:
         return {"generated_at_utc": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}", "n_days": 0}
     first, last = rows["target_day"].min(), rows["target_day"].max()
     months = sorted({f"{d:%Y-%m}" for d in rows["target_day"]})
-    return {
+    launch = phase.launch_day() or first
+    now, day = phase.current(rows, launch)
+    summary = {
         "generated_at_utc": f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ}",
         "first_scored_day": first.isoformat(),
         "last_scored_day": last.isoformat(),
         "n_days": int(rows["target_day"].nunique()),
-        "interim": True,  # until the pre-registered checkpoints (PREREGISTRATION.md)
+        "day_number": day,  # of the last scored day
+        "phase": str(now),
+        "phase_note": phase.describe(now, day),
         "since_launch": _records(metrics.summarize(rows)),
         "last_30_days": _records(metrics.summarize(rows, last - timedelta(days=29), last)),
         "by_month": {
@@ -361,13 +390,33 @@ def build_summary(scores_dir: Path) -> dict[str, Any]:
             )
             for month in months
         },
-        "tests": dm_tests(rows),
-        "tests_note": f"one-sided Diebold-Mariano (multivariate L1), shown from {dm_test.MIN_COMMON_DAYS} common days; interim",
     }
+    if now.tests_allowed:
+        calibrated = hypotheses.calibrated_days(forecasts_dir)
+        summary["hypotheses"] = [
+            hypotheses.evaluate(rows, launch, calibrated, checkpoint)
+            for checkpoint in now.checkpoints
+        ]
+        summary["descriptive_tests"] = dm_tests(rows)
+        summary["descriptive_tests_note"] = (
+            "Descriptive only: one-sided Diebold-Mariano tests (multivariate L1), not corrected "
+            "for their number. Only the hypotheses H1 to H5 are inferential."
+        )
+    return summary
 
 
 def _month_just_ended(today: date) -> str:
     return f"{today.replace(day=1) - timedelta(days=1):%Y-%m}"
+
+
+def _unsettled_days(month: str, scores_dir: Path, today: date) -> list[date]:
+    """Delivery days of ``month`` without a score that a later run may still score."""
+    return [
+        day
+        for day in reports.delivery_days(month, phase.launch_day())
+        if not (scores_dir / "daily" / f"{day}.json").exists()
+        and day >= today - timedelta(days=LOOKBACK_DAYS)
+    ]
 
 
 def _has_scores_in(scores_dir: Path, month: str) -> bool:

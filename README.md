@@ -8,7 +8,9 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 
 **Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)**
 
+<!-- STATUS:START -->
 **Status:** Launching with delivery day 2026-12-05.
+<!-- STATUS:END -->
 
 <!-- LEADERBOARD:START -->
 Interim results, 2026-12-05 to 2026-12-24, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
