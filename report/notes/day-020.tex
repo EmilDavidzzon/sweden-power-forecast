@@ -1,0 +1,15 @@
+% written: 2026-12-23
+% day: 20
+% draft: true
+
+Twenty days are too few to say which model is better, and I do not try. What the first three weeks do show is what kind of period the experiment started in. % static-ok
+
+The north changed character within days. In the first four days the daily mean price in SE1 lay between 4 and 14 \eurmwh, with forecast winds of 10 to 12 m/s. On 14 December it was 199. In SE1 and SE2 nearly all models forecast too low on average, and for \code{gbm\_v1} the mean error was \LiveBiasGbmSEone{} and \LiveBiasGbmSEtwo{} \eurmwh. In SE3 its mean error was close to zero. So the tendency to forecast too low, which the backtest showed in every zone, has so far appeared only in the north. A fall in prices in the south during these weeks may explain why it is absent there. That is a guess. % static-ok
+
+The worst day in SE3 for LEAR, \code{gbm\_v1}, the ensemble and Claude was the same: Monday 14 December. The mean price was 231 \eurmwh{} and the highest hour 357. The weather forecast for SE3 that day had the lowest wind of the twenty days, 3.1 m/s, and the lowest temperature, $-3.5$~$^\circ$C, and it was the first weekday after a weekend. All four models forecast far too low. Each of these conditions was known to them in the morning before. What they did not have was a comparable day in the recent past, and nothing in their inputs says how much capacity was available. I have not looked up what else happened in the market that day. % static-ok
+
+The two days with degraded inputs, 11 and 12 December, were not among the worst in SE3 for the models that learn from data or for Claude. Leaving them out changes no ordering in Section~\ref{sec:sensitivity}. % static-ok
+
+The intervals of \code{gbm\_v1} covered \LiveCoverageGbmSEthree{} of the hours in SE3 and \LiveCoverageGbmSEtwo{} in SE2, without calibration. Hours within a day go together, so this is closer to twenty observations than to several hundred. Calibration starts with delivery day \FirstCalibratedDate, and until then H6 has no data. % static-ok
+
+What I will look at on day 30: whether the errors in the north are still on the low side, whether the calibrated intervals are wider, as they were in the backtest, and whether any day has been missed. % static-ok
