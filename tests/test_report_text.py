@@ -39,6 +39,8 @@ def scores(
         day=(last - LAUNCH).days + 1,
         n_days=frame["target_day"].nunique(),
         phase=now,
+        waiting_days=[],
+        primary_day=LAUNCH + timedelta(days=179),
     )
 
 
@@ -168,13 +170,26 @@ def test_rounding_never_contradicts_the_verdict_on_h6() -> None:
     assert "80.0\\% of the hours" in text.tests(checkpoint_result())
     out = text.tests(checkpoint_result(H6={"coverage": 0.85004, "in_range": False}))
     assert "85.004\\% of the hours over 100 days, outside" in out
+    assert text._coverage_percent(0.853, False) == "85.3\\%"
+    assert text._coverage_percent(0.80, True) == "80\\%"
+
+
+def test_rounding_never_hides_the_side_of_the_significance_level() -> None:
+    assert text._p(0.04996) == "0.04996"
+    assert text._p(0.05004) == "0.05004"
+    assert text._p(0.0312) == "0.0312"
 
 
 def test_sensitivity_names_the_pairs_that_change() -> None:
-    pairs = [{"id": f"H{i}", "same_order": i not in (2, 5)} for i in range(1, 6)]
+    def pair(i: int, after: float) -> dict:
+        every, without = ({"n": 90, "mae_a": a, "mae_b": 17.0} for a in (16.0, after))
+        return {"id": f"H{i}", "all_days": every, "without_degraded_days": without}
+
+    # in H4 the order changes too, but not in the numbers the table prints
+    pairs = [pair(i, {2: 18.0, 5: 17.1, 4: 17.04}.get(i, 16.5)) for i in range(1, 6)]
     changed = SimpleNamespace(sensitivity=pairs, phase=Phase.INTERIM)
     assert text.sensitivity(changed).endswith("pairs of H2 and H5.")
-    same = [p | {"same_order": True} for p in pairs]
+    same = [pair(i, 16.9) for i in range(1, 6)]
     unchanged = text.sensitivity(SimpleNamespace(sensitivity=same, phase=Phase.PRIMARY))
     assert "does not change" in unchanged and "days of the primary analysis" in unchanged
 

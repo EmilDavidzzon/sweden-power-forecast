@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import timedelta
 
 import pytest
 
@@ -73,7 +74,17 @@ def test_report_stays_one_step_back_while_a_checkpoint_waits(tmp_path) -> None:
     data.__dict__["summary"] = data.summary | {"tests": [waiting]}
     assert data.phase is Phase.INTERIM
     assert list(data.tests) == ["interim"]
-    assert "Interim look" in build.hypotheses_tex(data)
+    shown = build.hypotheses_tex(data)
+    assert "Interim look" in shown and "waits for the scores of 1 May 2027" in shown
+    assert "waits for the scores of 1 May 2027" in text.results(data)
+
+
+def test_a_lost_day_moves_the_primary_analysis(simulated) -> None:
+    """The simulated record lacks one day, for good once the scoring job no longer looks for it."""
+    lost = 0 if simulated.phase is Phase.START else 1
+    assert simulated.primary_day == simulated.launch + timedelta(days=179 + lost)
+    if simulated.phase in (Phase.DESCRIPTIVE, Phase.INTERIM):
+        assert "3 June 2027" in text.conclusion(simulated)
 
 
 @pytest.mark.skipif(shutil.which("pdflatex") is None, reason="needs pdfLaTeX")

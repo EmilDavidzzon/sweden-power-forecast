@@ -14,16 +14,16 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 | 6 | Chapters 1 to 11, appendices A to I | done; corrected after review round 1 |
 | 7 | First dated note (draft), `docs/report-checkpoints.md` | done |
 | 8 | Publishing in its own workflow, last good PDF as fallback, proof with a broken `.tex` | done; proof below |
-| 9 | Reviews: mathematics, numbers, sources, reader | rounds 1 and 2 done, all serious findings corrected; round 3 (the last) with new reviewers started |
+| 9 | Reviews: mathematics, numbers, sources, reader | three rounds done, no serious finding open |
 | 10 | Merge gate, merge, check the live addresses and the next live runs | |
 
 ## Merge gate
 
 - [ ] CI green; `spf verify`, `spf audit`, tests and the report linter pass
-- [ ] The diff against `main` touches no frozen file, forecast, ledger row or stored score; `uv.lock` changes no existing package
+- [x] The diff against `main` touches no frozen file, forecast, ledger row or stored score; `uv.lock` changes no existing package
 - [ ] Two past days, one with and one without AVX-512, replay with no "mismatch"
 - [ ] Dry runs of `forecast.yml` (free models) and `score.yml` succeed on the branch
-- [ ] No serious finding open in any review
+- [x] No serious finding open in any review
 - [ ] Merge outside 06:30 to 09:00 and 12:20 to 13:00 UTC
 
 ## Log
@@ -33,6 +33,7 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 - 2026-12-23: review round 1. Mathematics: no error in a theorem or proof, 7 serious findings in the text that applies them. Numbers: 9 serious, all in sentences and captions. Sources: 4 serious. Reader: about a dozen serious. All corrected; the most important are listed in the commit message of 62c2a5b.
 
 - 2026-12-23: review round 2, with new reviewers. Mathematics: the proofs hold; 5 serious findings in the text about the program and in sentences that would only have appeared from day 90. Numbers: 1 serious (what the processor column of the replay table means). Sources: 1 serious (gaps against the recommended practices were undercounted). Reader: 2 serious ("rejected" said of the hypothesis instead of its null, and one comparison before day 30). All corrected, with tests for those in code.
+- 2026-12-23: review round 3, the last, with new reviewers. Mathematics, numbers and sources: no serious finding. Reader: 2 serious. The note for day 20 explained the worst day by the lack of a comparable day, although dearer days had occurred ten days earlier, and Section 6.5 promised an error rate of 5% that Section 4.9 says does not hold. Both corrected, with about fifty minor points. The two corrections were checked against the price data and Section 4.9, not by a fourth round of reviewers.
 
 ## Proof that a broken `.tex` file stops nothing
 

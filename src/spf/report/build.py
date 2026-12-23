@@ -88,7 +88,7 @@ def phase_tex(data: ReportData, built_at: datetime) -> str:
         "ReportAuthor": escape(config["author"]),
         "DraftLabel": escape(config["draft_label"]),
         "PhaseName": str(phase),
-        "BuildCommit": _git("rev-parse", "--short", "HEAD"),
+        "BuildCommit": _git("describe", "--always", "--dirty", "--exclude=*"),
         "BuildTime": f"{built_at.day} {built_at:%B %Y, %H:%M} UTC",
     }
     switches = {
@@ -112,11 +112,12 @@ CHECKPOINT_TITLE = {
 
 def hypotheses_tex(data: ReportData) -> str:
     """The section on H1 to H7: a sentence before day 90, one subsection per checkpoint after."""
+    waiting = f"\n{text.waiting(data)}\n" if data.waiting_days else ""
     if not data.phase.checkpoints:
         when = numbers.meta(data)["DayNinetyDate"]
         return (
             "No test has been computed. The first look at the hypotheses covers delivery days 1 to "
-            f"90 and is made when day 90, {when}, has been scored.\n"
+            f"90, the last of which is {when}.\n{waiting}"
         )
     out = []
     for checkpoint in data.phase.checkpoints:
@@ -124,7 +125,7 @@ def hypotheses_tex(data: ReportData) -> str:
         last = numbers.day_text(date.fromisoformat(result["last_day"]))
         out.append(
             rf"""\subsection*{{{CHECKPOINT_TITLE[checkpoint]}}}
-{escape(result["label"])} The last delivery day used is {last}.
+{escape(result["label"])} The analysis covers delivery days up to {last}.
 
 \begin{{table}}[htbp]
 \centering\small
@@ -139,7 +140,7 @@ the HAC version is shown next to it.}}
 \input{{generated/text-tests-{checkpoint}}}
 """
         )
-    return "\n".join(out)
+    return "\n".join(out) + waiting
 
 
 def _header(path: Path) -> dict[str, str]:

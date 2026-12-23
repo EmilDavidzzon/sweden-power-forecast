@@ -97,7 +97,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://pmc.ncbi.nlm.nih.gov/articles/PMC9169655/>
 - Read: full text. Published text through Europe PMC (main text and methods; not the SI appendix).
-- Used in `01-introduction.tex`: During the pandemic, dozens of models submitted weekly forecasts of deaths in the United States to a public repository, and the 28 that had taken part often enough were compared with a simple baseline [cramer2022evaluation].
+- Used in `01-introduction.tex`: During the pandemic, dozens of models submitted weekly forecasts of deaths in the United States to a public repository, and the 28 that had taken part often enough, a simple baseline among them, were compared [cramer2022evaluation].
 - Used in `03-related-work.tex`: In the pandemic forecasts mentioned in Chapter \ref{ch:introduction}, the plain combination of all models was seldom the best on a given occasion but the most dependable over time [cramer2022evaluation].
 - Supports: Forecasts were collected in real time in a public repository from April 2020 and scored later. 28 models met the fixed eligibility rule (at least 60% of the weeks), the baseline and the ensemble among them; more models had submitted. (introduction; methods, eligibility)
 - Supports: The ensemble was rarely the single best model for a given forecast but the most consistent one. (results, fig. 2)
@@ -138,7 +138,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://ei.se/download/18.3f4d315019a0f5489b07296/1761916461843/Sveriges-el-och-naturgasmarknad-2024-Ei-R2025-12.pdf>
 - Read: relevant sections. Pages 7, 13-14, 37-46 and 53.
 - Used in `02-market.tex`: The Swedish regulator links the growing number of negative hours to more wind and solar power, and to thermal plants that bid below zero to avoid the cost of stopping and starting [ei2025sveriges].
-- Supports: Negative prices are explained by more wind and solar power, together with thermal plants that keep running to avoid the cost of stopping and starting. (p. 45)
+- Supports: The regulator names more wind and solar power as a possible explanation of the negative prices, and thermal plants that keep running to avoid the cost of stopping and starting as a further one. (p. 45)
 
 ### `ei2026sveriges`
 
@@ -168,7 +168,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://faculty.cc.gatech.edu/~zha/CS8803WST/boosting.pdf>
 - Read: working paper version. Technical report dated 24 February 1999. Read sections 1, 4.2 and 5. The published version could not be opened (bot protection at Project Euclid), so equation and algorithm numbers are those of the report.
 - Used in `04-theory.tex`: Boosting adds many small trees, each correcting the sum of the ones before [friedman2001greedy].
-- Used in `04-theory.tex`: [friedman2001greedy] does this for the median, and LightGBM for any quantile [lightgbm2026parameters].
+- Used in `04-theory.tex`: [friedman2001greedy] does this for the median, and LightGBM, the software library used here, for any quantile [lightgbm2026parameters].
 - Supports: Boosting as gradient descent in function space: each step fits a small tree to the negative gradient (pseudo-responses) of the loss at the current fit, then adds it. (sections 1-4 (1999 report))
 - Supports: For absolute loss the pseudo-response is sign(y_i - F(x_i)); the tree is grown by least squares on these signs, and the value in each leaf is then replaced by the MEDIAN of the residuals in the leaf (LAD_TreeBoost). The start value is the median of y. (section 4.2, eq. (12), Algorithm 3 (1999 report))
 
@@ -176,7 +176,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <http://fmwww.bc.edu/EC-P/wp572.pdf>
 - Read: working paper version. Boston College Working Paper 572, April 2003. Read sections 1-3.
-- Used in `04-theory.tex`: [giacomini2006tests] test whole forecasting methods, including how they are estimated, and allow estimation error that does not vanish, but their theory requires that the estimation window does not grow.
+- Used in `04-theory.tex`: [giacomini2006tests] test whole forecasting methods, including how they are estimated, and allow estimation error that does not vanish, but their theory requires that the estimation window stays below a fixed length.
 - Supports: Null: E[ L(Y_{t+tau}, f_hat) - L(Y_{t+tau}, g_hat) | F_t ] = 0, with the ESTIMATED parameters. The object compared is a forecasting method: model, estimation procedure and window together. (sections 1-2, eqs (2)-(3) (2003 WP))
 - Supports: Estimation error does not vanish because the window stays finite (rolling window). An expanding estimation scheme is explicitly ruled out. (section 3, comments after Theorem 1 (2003 WP))
 
@@ -325,10 +325,13 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `04-theory.tex`: Conclusions follow the version with $\hat\gamma_0$, as in [lago2021forecasting].
 - Used in `07-models.tex`: Differences from [lago2021forecasting].
 - Used in `08-backtest.tex`: [lago2021forecasting] report an rMAE of 0.420 for their LEAR ensemble on prices from Nord Pool, which I take to be the Nordic system price.
-- Supports: Recommended practice: a test period of at least one year, comparison with open state-of-the-art benchmarks, open data, rMAE as main metric, statistical tests, daily recalibration, hyperparameters fixed on a validation set, a test set that is the last segment of the data, full reporting of data split and inputs, and reported computation time. (Section 5 and checklist in section 7)
+- Supports: Recommended practice: several markets, a test period of at least one year, comparison with open state-of-the-art benchmarks, open data, rMAE as main metric, statistical tests, daily recalibration, hyperparameters fixed on a validation set, a test set that is the last segment of the data, full reporting of data split and inputs, and reported computation time. (Section 5 and checklist in section 7 (item 5 for the markets))
 - Supports: Nord Pool, ensembles (rMAE): LEAR ensemble 0.420 in both versions; DNN ensemble 0.407 in the published article and 0.403 in arXiv v2. The DNN ensemble has the lower rMAE in all five markets. (Table 3; published version p. 15)
+- Supports: In Table 3 the ensembles have a lower rMAE than the single models of Table 2 that they consist of. (Tables 2 and 3)
 - Supports: In the multivariate GW test the DNN ensemble is significantly better than the other models, with one exception: against the LEAR ensemble on Nord Pool the difference is not statistically significant. (arXiv v2 did not make this exception.) (published version, p. 16)
 - Supports: LEAR is 24 separate linear models, one per delivery hour, each with 247 inputs: 96 lagged prices (all 24 hours of days d-1, d-2, d-3 and d-7), 144 exogenous inputs (two series, 24 hours, days d, d-1 and d-7) and 7 weekday dummies. The coefficients are estimated with the lasso. (Section 4.2, eqs (2) and (3))
+- Supports: LEAR is recalibrated every day on four window lengths: 8 weeks, 12 weeks, 3 years and 4 years (56, 84, 1092 and 1456 days). The ensemble is the arithmetic mean of the four forecasts. (Sections 4.2 and 4.4)
+- Supports: The Nord Pool data run from 1 Jan 2013 to 24 Dec 2018 and carry two exogenous series: day-ahead load forecast and wind generation forecast. In this period the prices are always positive, zero prices are rare and spikes seldom occur. (Section 3.2)
 
 ### `laio2007verification`
 
@@ -349,7 +352,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://raw.githubusercontent.com/microsoft/LightGBM/v4.7.0/src/objective/regression_objective.hpp>
 - Read: relevant sections. Files at tag v4.7.0 (base https://raw.githubusercontent.com/microsoft/LightGBM/v4.7.0/): docs/Parameters.rst, docs/Features.rst, src/objective/regression_objective.hpp, src/boosting/gbdt.cpp, src/treelearner/serial_tree_learner.cpp, src/treelearner/feature_histogram.hpp. The quantile class was compared with tags 4.5.0 and 4.6.0: identical.
-- Used in `04-theory.tex`: [friedman2001greedy] does this for the median, and LightGBM for any quantile [lightgbm2026parameters].
+- Used in `04-theory.tex`: [friedman2001greedy] does this for the median, and LightGBM, the software library used here, for any quantile [lightgbm2026parameters].
 - Used in `04-theory.tex`: LightGBM [ke2017lightgbm] makes the search for splits fast by sorting each input into bins, at most 255 by default [lightgbm2026parameters], and grows trees leaf by leaf: it always splits the leaf with the largest gain, where a leaf with $n_\ell$ rows contributes $(\sum g_i)^2/n_\ell$, the amount by which the squared error in the leaf falls when the leaf predicts the mean of its $g_i$ instead of zero.
 - Supports: num_leaves (default 31) is the maximum number of leaves of one tree; growth is leaf-wise (best-first): split the leaf with the largest loss reduction. This can overfit small data sets. (Parameters.rst l. 227; Features.rst)
 - Supports: Quantile objective at level a: gradient = 1 - a if prediction >= label, else -a; hessian = 1 (both multiplied by the row weight if weights are given). This is the (sub)gradient of the pinball loss with a constant in place of the second derivative. (regression_objective.hpp l. 494-519)
@@ -362,6 +365,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `03-related-work.tex`: [kath2021conformal] brought them to power prices, and [lipiecki2024postprocessing] compared them with other ways of turning point forecasts into distributions for Germany and Spain.
 - Supports: Three ways of turning point forecasts into distributions are compared for Germany and Spain over 4.5 years (27 Jun 2019 to 31 Dec 2023): quantile regression averaging, conformal prediction and isotonic distributional regression. (Abstract, sections 2 and 4)
 - Supports: CRPS for Germany, LEAR with conformal prediction against LEAR with quantile regression: 1.369 against 1.350 (mid-2019 to 2020), 4.399 against 4.189 (2021), 10.864 against 10.651 (2022), 4.582 against 4.422 (2023). (Table 2)
+- Supports: The average of the methods has the lowest CRPS in all four German periods and in three of the four Spanish ones. (Table 2)
 
 ### `lipiecki2026foundation`
 
@@ -411,11 +415,12 @@ These should be fetched through a library, to replace an abstract, a working pap
 ### `mascarenhas2026leveraging`
 
 - Link: <https://arxiv.org/abs/2507.13250>
-- Read: relevant sections. arXiv v1 (July 2025): abstract, sections 2.2.4, 3.1.2 to 3.2, 4 and 5 in full, parts of 1 and 2, Tables 5, 7 and 9.
+- Read: relevant sections. arXiv v1 (July 2025): abstract, sections 2.2.4, 3.1.2 to 3.2, 4 and 5 in full, parts of 1 and 2, Tables 1, 5, 7 and 9.
 - Used in `03-related-work.tex`: [mascarenhas2026leveraging] forecast SE3 in 2024 with an average of LEAR and neural networks and report a mean absolute error of 11.79 EUR/MWh, 0.45 relative to the weekly naive forecast.
-- Used in `08-backtest.tex`: For SE3 in 2024, [mascarenhas2026leveraging] report 0.45, and my backtest gives \BtRmaeLearSEthree{} in a later period.
+- Used in `08-backtest.tex`: For SE3 in 2024, [mascarenhas2026leveraging] report 0.45, and LEAR in SE3 reached \BtRmaeLearSEthree{} in my backtest of a later period.
 - Supports: Directly relevant to Sweden: bidding zone SE3 (and Belgium), test year 2024, forecasts from an average of LEAR and DNN models over windows of 56, 112, 365 and 730 days with daily recalibration. (Section 2, in particular 2.2.4)
 - Supports: SE3 in 2024: weekly naive MAE 26.41 EUR/MWh; ensemble without foreign prices 11.79 (rMAE 0.45); with the German-Luxembourg price of the earlier 10:15 auction 10.89 (rMAE 0.41), the best result. A later version (September 2026) prints 10.98 and 0.42 for the last pair in its Table 5 and 10.89 in the text, so the report says "about 11". (Table 5)
+- Supports: The inputs for SE3 include day-ahead forecasts of demand and onshore wind power. (Table 1)
 
 ### `nemo2025euphemia`
 
@@ -500,7 +505,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://regeringen.se/contentassets/dceecfa5b9b84eea87c9fc89ec775443/andring-av-uppdraget-till-affarsverket-svenska-kraftnat-om-att-analysera-forutsattningarna-for-att-andra-den-svenska-elomradesindelningen.pdf>
 - Read: full text. The decision (pp. 1-2 hold the substance).
-- Used in `02-market.tex`: Svenska kraftnät is to report on structural bottlenecks by 29 January 2027, and the government has said that it wants a change to fewer zones to be easier [regeringen2026andring].
+- Used in `02-market.tex`: Svenska kraftnät is to report on structural bottlenecks by 29 January 2027, and the government has said that it wants to make it easier to reduce the number of zones [regeringen2026andring].
 - Supports: Svenska kraftnat shall report on structural congestion under Article 14(7) of Regulation 2019/943 by 29 January 2027, as an extension of its assignment from May 2025. (p. 1)
 - Supports: The government's stated aim is to make a possible change to fewer zones easier. (pp. 1-2)
 
@@ -545,7 +550,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://raw.githubusercontent.com/scikit-learn/scikit-learn/1.9.0/sklearn/linear_model/_least_angle.py>
 - Read: relevant sections. Source file at tag 1.9.0 (class LassoLarsIC, lines 2033-2353), user guide https://raw.githubusercontent.com/scikit-learn/scikit-learn/1.9.0/doc/modules/linear_model.rst (lines 398-497), and the same class at tags 1.0.1, 1.0.2, 1.1.0, 1.7.2, 1.8.0, 1.9.1, 1.10.0 (compared by diff), plus the 1.0 and 1.1 change logs.
-- Used in `04-theory.tex`: This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as scikit-learn did up to version 1.0.1 without documenting it [sklearn2026lassolarsic].
+- Used in `04-theory.tex`: This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as scikit-learn did for years, up to version 1.0.1, without documenting it [sklearn2026lassolarsic].
 - Supports: Default noise_variance = None: sigma2 is the residual variance of an OLS fit on ALL features, RSS_ols/(n - p - 1) with an intercept. (l. 2300-2305 and 2319-2353)
 - Supports: Up to 1.0.1 the criterion used var(y) as noise variance, which the documentation did not say. The corrected criterion came with pull request 21481, in version 1.0.2. (tag 1.0.1 l. 2188-2204; change log)
 

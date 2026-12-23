@@ -89,7 +89,8 @@ def status(data: ReportData) -> str:
             f"{IN_SENTENCE[m]} on {number(scored.get(m, 0), 0)}" for m in MODELS if m not in full
         ]
         if full:
-            out.append(f"{capital(count(len(full), 'model'))} were scored on all of them,")
+            verb = "was" if len(full) == 1 else "were"
+            out.append(f"{capital(count(len(full), 'model'))} {verb} scored on all of them,")
             out.append(f"{listing(rest)}.")
         else:
             out.append(f"{capital(listing(rest))} were scored.")
@@ -138,6 +139,27 @@ def _lower(text: str) -> str:
     return text[0].lower() + text[1:] if text.startswith("The ") else text
 
 
+def waiting(data: ReportData) -> str:
+    """Why a checkpoint that has been reached is not shown yet."""
+    days = listing(day_text(d) for d in data.waiting_days)
+    return f"The next analysis waits for the scores of {days}, which may still come."
+
+
+def _primary_when(data: ReportData) -> str:
+    """When the primary analysis can be made, given the days lost so far."""
+    if data.waiting_days and data.phase is Phase.INTERIM:
+        return waiting(data)
+    return f"It can be made when delivery day {day_text(data.primary_day)} has been scored, at the earliest."
+
+
+def _coverage_percent(share: float, in_range: bool, digits: int = 0) -> str:
+    """The coverage with enough decimals not to contradict the verdict on the registered range."""
+    low, high = (100 * x for x in hypotheses.H6_RANGE)
+    while digits < 4 and (low <= rounded(100 * share, digits) <= high) != in_range:
+        digits += 1
+    return percent(share, digits)
+
+
 def coverage(data: ReportData) -> str:
     """Coverage of GBM's interval in SE3, warm-up and calibrated days apart."""
     rows = data.rows[(data.rows["model_id"] == "gbm_v1") & (data.rows["zone"] == "SE3")]
@@ -155,7 +177,8 @@ def coverage(data: ReportData) -> str:
         side = "inside" if h6["in_range"] else "outside"
         out.append(
             f"Over {_days(h6['n'])} with a calibrated interval, up to day "
-            f"{hypotheses.H6_LAST_DAY} at the latest, it contained {percent(h6['coverage'])}. "
+            f"{hypotheses.H6_LAST_DAY} at the latest, it contained "
+            f"{_coverage_percent(h6['coverage'], h6['in_range'])}. "
             f"That is {side} the range of {low} to {high} registered in H6."
         )
         if data.phase not in (Phase.PRIMARY, Phase.FINAL):
@@ -176,14 +199,20 @@ def cheapest(data: ReportData) -> str:
             "Table~\\ref{tab:live-cheapest} gives this extra cost for every model. It is shown "
             "without comment until day 30."
         )
-    regret = data.averages["cheapest_window_regret"].xs("SE3", level="zone").astype(float)
-    hit = data.averages["cheapest_window_hit"].xs("SE3", level="zone").astype(float)
-    n = int(data.averages.loc[("gbm_v1", "SE3"), "n"])
+    pair = ["gbm_v1", "naive_sd"]
+    rows = data.rows[(data.rows["zone"] == "SE3") & data.rows["model_id"].isin(pair)]
+    rows = rows[rows.groupby("target_day")["model_id"].transform("nunique") == len(pair)]
+    n = rows["target_day"].nunique()
+    if n == 0:
+        return "GBM and the similar-day benchmark have not been scored on the same day in SE3."
+    columns = ["cheapest_window_regret", "cheapest_window_hit"]
+    means = rows.astype(dict.fromkeys(columns, float)).groupby("model_id")[columns].mean()
+    regret, hit = means[columns[0]], means[columns[1]]
     extra = [
         f"{number(regret[m] / 10, 2)} euro cents per kWh with {IN_SENTENCE[m]}'s forecast"
-        for m in ("gbm_v1", "naive_sd")
+        for m in pair
     ]
-    exact = [f"{percent(hit[m])} of the days" for m in ("gbm_v1", "naive_sd")]
+    exact = [f"{percent(hit[m])} of the days" for m in pair]
     return (
         "Take a household in SE3 that charges a car for three hours in a row and lets a forecast "
         f"choose when. Over {_days(n)} it would on average have paid {' and '.join(extra)} more than "
@@ -207,9 +236,20 @@ def claude(data: ReportData) -> str:
         )
     out += [
         f"A second answer was needed in {number(retried, 0)} of {number(len(calls), 0)} runs.",
-        f"The calls have cost {number(calls['cost_usd'].sum(), 2)} US dollars in total.",
+        f"The live calls have cost {number(calls['cost_usd'].sum(), 2)} US dollars in total.",
     ]
     return " ".join(out)
+
+
+def _order_changes(r: dict[str, Any]) -> bool:
+    """Whether the lower error belongs to the other model without the two days, as printed."""
+    if not (r["all_days"]["n"] and r["without_degraded_days"]["n"]):
+        return False
+    signs = [
+        rounded(m["mae_a"], 1) - rounded(m["mae_b"], 1)
+        for m in (r["all_days"], r["without_degraded_days"])
+    ]
+    return signs[0] * signs[1] < 0
 
 
 def sensitivity(data: ReportData) -> str:
@@ -224,7 +264,7 @@ def sensitivity(data: ReportData) -> str:
         return (
             f"{sample} The models are not compared before day 30, so it is shown without comment."
         )
-    changed = [r["id"] for r in data.sensitivity if r["same_order"] is False]
+    changed = [r["id"] for r in data.sensitivity if _order_changes(r)]
     if changed:
         noun = "pair" if len(changed) == 1 else "pairs"
         return (
@@ -240,8 +280,14 @@ def sensitivity(data: ReportData) -> str:
 # --- the registered hypotheses, only when the phase allows them --------------------
 
 
-def _p(value: float) -> str:
-    return "below 0.0001" if value < 0.0001 else number(value, 4)
+def _p(value: float, alpha: float = 0.05) -> str:
+    """A p-value with four decimals, or more where rounding would hide the side of ``alpha``."""
+    if value < 0.0001:
+        return "below 0.0001"
+    digits = 4
+    while digits < 10 and value != alpha and rounded(value, digits) == alpha:
+        digits += 1
+    return number(value, digits)
 
 
 def _finding(r: dict[str, Any]) -> str:
@@ -251,7 +297,7 @@ def _finding(r: dict[str, Any]) -> str:
     a, b = IN_SENTENCE[r["model_a"]], IN_SENTENCE[r["model_b"]]
     d = r["mean_differential"]
     lower, higher = (a, b) if d < 0 else (b, a)
-    size = f"{number(abs(d))} {UNIT}"
+    size = f"{number(abs(d), 1 if rounded(abs(d), 1) else 3)} {UNIT}"
     p = _p(r["p_value_holm"])
     where = f"in {r['zone']} over {_days(r['n'])}"
     if r["supported"]:
@@ -289,13 +335,9 @@ def _h6(result: dict[str, Any]) -> str:
         return "H6 has no calibrated days."
     side = "inside" if r["in_range"] else "outside"
     low, high = (percent(x) for x in hypotheses.H6_RANGE)
-    # one decimal, or up to four where rounding would move the coverage across a limit of the range
-    digits = next(
-        (d for d in (1, 2, 3) if (75 <= rounded(100 * r["coverage"], d) <= 85) == r["in_range"]), 4
-    )
     text = (
-        f"H6: GBM's interval in SE3 contained {percent(r['coverage'], digits)} of the hours over "
-        f"{_days(r['n'])}, {side} the registered range of {low} to {high}"
+        f"H6: GBM's interval in SE3 contained {_coverage_percent(r['coverage'], r['in_range'], 1)} "
+        f"of the hours over {_days(r['n'])}, {side} the registered range of {low} to {high}"
     )
     if r["bootstrap_interval"]:
         ends = " to ".join(percent(x, 1) for x in r["bootstrap_interval"])
@@ -369,7 +411,6 @@ def results(data: ReportData) -> str:
             f"mean absolute errors over the four zones lie between {number(errors.iloc[0])} and "
             f"{number(errors.iloc[-1])} {UNIT}"
         )
-    primary_day = day_text(data.launch + pd.Timedelta(days=phase.PRIMARY_COMMON_DAYS - 1))
     caution = {
         Phase.START: "It is too early to compare the models",
         Phase.DESCRIPTIVE: "These are averages only, and nothing has been tested",
@@ -377,15 +418,13 @@ def results(data: ReportData) -> str:
     }[data.phase]
     return (
         f"After {_days(n)} on which every model was scored, {spread}. {caution}. The registered analysis "
-        f"comes after 180 common days, when delivery day {primary_day} has been scored at the "
-        "earliest."
+        f"comes after 180 common days. {_primary_when(data)}"
     )
 
 
 def conclusion(data: ReportData) -> str:
     """The whole of chapter 11 that depends on the phase."""
     if not data.phase.checkpoints or data.phase is Phase.INTERIM:
-        date = day_text(data.launch + pd.Timedelta(days=phase.PRIMARY_COMMON_DAYS - 1))
         looked = (
             " The interim look in Section~\\ref{sec:hypotheses} does not change that."
             if data.phase is Phase.INTERIM
@@ -393,9 +432,9 @@ def conclusion(data: ReportData) -> str:
         )
         return (
             f"There is no conclusion yet.{looked} The registered analysis uses the first 180 days on "
-            f"which both GBM and the similar-day benchmark are scored in SE3. It can be made when delivery "
-            f"day {date} has been scored, and later if a day is missed. Until then the tables in "
-            "Chapter~\\ref{ch:live} describe what has happened and nothing more."
+            f"which both GBM and the similar-day benchmark are scored in SE3. "
+            f"{_primary_when(data)} Until then the tables in "
+            "Chapter~\\ref{ch:live} are descriptive."
         )
     primary = data.tests["primary"]
     family = [r for r in primary["hypotheses"] if r["confirmatory"]]

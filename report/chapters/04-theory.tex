@@ -1,7 +1,7 @@
 \chapter{Theory}
 \label{ch:theory}
 
-This chapter contains the mathematics that the experiment rests on. Most sections start from the question the method answers, give the result with a proof, and then say what it means for this project under the heading ``In this project''. Proofs that would interrupt the text are in Appendix~\ref{app:proofs}. The symbols are listed from page~\pageref{ch:notation}.
+This chapter contains the mathematics that the experiment rests on. Most sections start from the question the method answers, give the result with a proof, and then say what it means for this project under the heading ``In this project''. Proofs that would interrupt the text are in Appendix~\ref{app:proofs}. The symbols are listed from page~\pageref{sec:symbols}.
 
 \section{Forecasting as a decision under loss}
 \label{sec:loss}
@@ -59,7 +59,7 @@ The theorem is applied to the distribution of the price given $\F_T$. The foreca
 Suppose five prices are equally likely: 20, 30, 35, 40 and 125. The mean is \ExMean{} and the median \ExMedian. Reporting the mean gives an expected absolute error of \ExMaeMean, reporting the median \ExMaeMedian. Under the root of the squared error the order is reversed: \ExRmseMean{} for the mean and \ExRmseMedian{} for the median.
 \end{example}
 
-\paragraph{In this project.} P50 is judged with the mean absolute error, so the models are asked for a median. In the example the median forecast is on average 15 too low, since $35-50=-15$, and it is still the best possible answer. Electricity prices have a long upper tail, so a good P50 \emph{should} have a negative mean error. What a good P50 cannot have, over many days, is a share of prices above it that differs much from one half. That share is the test of whether a median forecast is biased. Section~\ref{sec:bt-bias} uses it.
+\paragraph{In this project.} P50 is judged with the mean absolute error, so the models are asked for a median. In the example the median forecast is on average 15 too low, since $35-50=-15$, and it is still the best possible answer. Electricity prices have a long upper tail, and if that also holds given what is known the day before, a good P50 \emph{should} have a negative mean error. What a good P50 cannot have, over many days, is a share of prices above it that differs much from one half. That share is the test of whether a median forecast is biased. Section~\ref{sec:bt-bias} uses it.
 
 \subsection*{Judging a whole distribution}
 
@@ -118,7 +118,7 @@ Let $Y=c+s\sinh Z$ with $s>0$. (i) If $\zeta$ is an $a$-quantile of $Z$, then $c
 (i) The function $g(z)=c+s\sinh z$ is strictly increasing, so $\{Z\le\zeta\}=\{Y\le g(\zeta)\}$ and $\{Z<\zeta\}=\{Y<g(\zeta)\}$. The probabilities in the definition of a quantile are unchanged. (ii) For a normal variable $\E e^{Z}=e^{\mu+\sigma^2/2}$ and $\E e^{-Z}=e^{-\mu+\sigma^2/2}$. Half their difference is $e^{\sigma^2/2}(e^\mu-e^{-\mu})/2$.
 \end{proof}
 
-Quantiles survive the way back and means do not. If one takes the forecasts 60 and 240 from the example, averages them on the transformed scale and transforms back, the result is \ExAsinhBack, not \ExAsinhMean.
+The way back preserves quantiles but not means. If one takes the forecasts 60 and 240 from the example, averages them on the transformed scale and transforms back, the result is \ExAsinhBack, not \ExAsinhMean.
 
 \paragraph{In this project.} LEAR's regression estimates a mean on the transformed scale and then applies $\sinh$ without a correction. If the errors on the transformed scale are roughly symmetric, mean and median coincide there, and by part (i) the result is a forecast of the \emph{median} price. That is what the mean absolute error asks for. The same step would be wrong if the models were judged by squared error. The boosted trees work on untransformed prices. Only the order of an input matters to a split, so transforming the inputs would change nothing essential. The price to be forecast could have been transformed. I left it as it is, since the pinball loss is less dominated by spikes than the squared error.
 
@@ -208,7 +208,7 @@ As $\lambda$ falls from a value at which all coefficients are zero, inputs enter
 \end{equation}
 where RSS is the residual sum of squares and df the number of coefficients that are not zero. Counting coefficients looks too generous to a method that has searched among 107 candidates. For a fixed $\lambda$ it is right on average: the expected number of non-zero coefficients equals the degrees of freedom \citep{zou2007degrees}. This holds even when there are more inputs than observations, provided the kept columns are linearly independent, and the reason is that the search adds degrees of freedom while the shrinkage removes as many \citep{tibshirani2012degrees}. Both results assume fixed inputs and independent Gaussian errors. Lagged prices with spikes satisfy neither, so here the criterion is a practical rule without a guarantee.
 
-The variance $\tilde\sigma^2$ still has to be supplied. The textbook choice is the residual variance of a regression on all inputs, which does not exist when $n\le p$. This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as scikit-learn did up to version 1.0.1 without documenting it \citep{sklearn2026lassolarsic}. The reference implementation of LEAR calls that function \citep{epftoolbox2025software} and therefore did the same when run with those versions.
+The variance $\tilde\sigma^2$ still has to be supplied. The textbook choice is the residual variance of a regression on all inputs, which does not exist when $n\le p$. This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as scikit-learn did for years, up to version 1.0.1, without documenting it \citep{sklearn2026lassolarsic}. The reference implementation of LEAR calls that function \citep{epftoolbox2025software} and therefore did the same when run with those versions.
 
 \begin{proposition}[What one more input must add]
 \label{prop:entry}
@@ -237,7 +237,7 @@ Boosting adds many small trees, each correcting the sum of the ones before \cite
 g_i=-\left.\frac{\partial\rho_a(y_i-F)}{\partial F}\right|_{F=F_{j-1}(x_i)}=
 \begin{cases}\ \ a & \text{if } y_i>F_{j-1}(x_i),\\ a-1 & \text{if } y_i<F_{j-1}(x_i),\end{cases}
 \]
-fit a small tree $f_j$ to these values, and take a short step: $F_j=F_{j-1}+\nu f_j$ with a learning rate $\nu$. For the pinball loss the direction takes only two values. A row says ``up'' or ``down'' but not how far. The distance is put back in afterwards: once the shape of the tree is fixed, the value in each leaf is replaced by the $a$-quantile of the current residuals $y_i-F_{j-1}(x_i)$ in that leaf. By Theorem~\ref{thm:pinball} no other constant reduces the leaf's loss more. \citet{friedman2001greedy} does this for the median, and LightGBM for any quantile \citep{lightgbm2026parameters}.
+fit a small tree $f_j$ to these values, and take a short step: $F_j=F_{j-1}+\nu f_j$ with a learning rate $\nu$. For the pinball loss the direction takes only two values. A row says ``up'' or ``down'' but not how far. The distance is put back in afterwards: once the shape of the tree is fixed, the value in each leaf is replaced by the $a$-quantile of the current residuals $y_i-F_{j-1}(x_i)$ in that leaf. By Theorem~\ref{thm:pinball} no other constant reduces the leaf's loss more. \citet{friedman2001greedy} does this for the median, and LightGBM, the software library used here, for any quantile \citep{lightgbm2026parameters}.
 
 \begin{example}
 \label{ex:boosting}
@@ -259,7 +259,7 @@ Each tree is a step function: beyond its outermost split it is constant. A sum o
 \label{fig:tree-extrapolation}
 \end{figure}
 
-This was part of the reason why \code{gbm\_v1} forecast far too low in the backtest in November 2026. The ceiling is much lower than the highest price in the training data, because each leaf holds the median of many hours. In SE3 the highest training price was 708 \eurmwh, but the highest P50 that the model gave to any hour of its own training data was between 155 and 239 during that month of the backtest. On four of the five dearest days its highest forecast was within 6\% of that ceiling. When I doubled every past price among the inputs, the highest forecast on those four days moved by less than 1 \eurmwh. % static-ok
+This was part of the reason why \code{gbm\_v1} forecast far too low in the backtest in November 2026 (Section~\ref{sec:bt-bias}). The ceiling is much lower than the highest price in the training data, because each leaf holds the median of many hours. In SE3 the highest training price was 708 \eurmwh, but the highest P50 that the model gave to any hour of its own training data was between 155 and 239 during that month of the backtest. On four of the five dearest days its highest forecast was within 6\% of that ceiling. When I doubled every past price among the inputs, the highest forecast on those four days moved by less than 1 \eurmwh. % static-ok
 
 The ceiling is not the whole explanation. The mean error in SE3 was $-46$ \eurmwh{} on the twelve days of that month in the backtest when the mean price of the day before was above the 99th percentile of the daily means in the training data, and still $-36$ on the other eighteen. % static-ok
 
@@ -351,7 +351,7 @@ A language model is a function with a very large number of parameters $\theta$ t
 
 Write the forecast for a past day $t$ as $f(x_t;\theta)$, where the prompt $x_t$ contains only information from $\F_t$. The parameters were estimated from text up to a cutoff date. If $t$ lies before the cutoff, that text may contain the price of day $t$, or articles about it. The forecast is then a function of $\F_t$ \emph{and} of $\theta$, and $\theta$ carries information from after $\tau_t$. It is not a forecast in the sense of Section~\ref{sec:loss}. Instructing the model to ignore what it knows does not solve the problem \citep{sarkar2024lookahead}, and for a period covered by the training data, skill and memory cannot be told apart from the answers alone \citep{lopezlira2025memorization}.
 
-According to its provider, the model used here was trained on data up to June 2026 and released on 28 September 2026 \citep{anthropic2026sonnet}. The cutoff cannot be checked from outside. The release date can, and it is an upper bound: a model cannot contain what happened after it was published, as long as it is not changed \citep{paleka2025pitfalls}. All delivery days in this experiment are later. By this criterion the nine weeks between the release and the launch could have been tested as well. The rule that Claude is never run on past days was set before the launch and does not make that exception, so this information was given up. For the same reason \citet{karger2025forecastbench} test language models only on questions whose answers do not exist yet.
+According to its provider, the model used here was trained on data up to June 2026 and released on 28 September 2026 \citep{anthropic2026sonnet}. The cutoff cannot be checked from outside. The release date can, and it is an upper bound: a model cannot contain what happened after it was published, as long as it is not changed \citep{paleka2025pitfalls}. All delivery days in this experiment are later. By this criterion the nearly ten weeks between the release and the launch could have been tested as well. The rule that Claude is never run on past days was set before the launch and does not make that exception, so this information was given up. For the same reason \citet{karger2025forecastbench} test language models only on questions whose answers do not exist yet.
 
 \subsection*{One draw per day}
 
@@ -402,7 +402,7 @@ The proof never uses the form of the score. With $E_i=|Y_i-\hat y(X_i)|$ the sam
 
 \begin{example}
 \label{ex:cqr}
-A model gives the same 80\% interval, 30 to 60, for ten hours. The prices are 45, 28, 66, 58, 75, 33, 61, 50, 40 and 64, so \ExCqrBefore{} of ten are covered. The scores are $-15$, 2, 6, $-2$, 15, $-3$, 1, $-10$, $-10$ and 4. With $N=10$ and $\alpha=0.2$, $k=\lceil8.8\rceil=\ExCqrK$, and the ninth smallest score is $Q=\ExCqrQ$. The next interval of 30 to 60 is widened to \ExCqrLow{} to \ExCqrHigh{} (Figure~\ref{fig:cqr}). It would have covered \ExCqrAfter{} of the ten.
+A model gives the same 80\% interval, 30 to 60, for ten hours. The prices are 45, 28, 66, 58, 75, 33, 61, 50, 40 and 64, so \ExCqrBefore{} of 10 are covered. The scores are $-15$, 2, 6, $-2$, 15, $-3$, 1, $-10$, $-10$ and 4. With $N=10$ and $\alpha=0.2$, $k=\lceil8.8\rceil=\ExCqrK$, and the ninth smallest score is $Q=\ExCqrQ$. The next interval of 30 to 60 is widened to \ExCqrLow{} to \ExCqrHigh{} (Figure~\ref{fig:cqr}). It would have covered \ExCqrAfter{} of the ten.
 \end{example}
 
 \begin{figure}[htbp]
@@ -422,7 +422,7 @@ Variants for drifting data exist. \citet{gibbs2021adaptive} adjust the level aft
 
 H6 is judged by the coverage alone. To show how uncertain that number is, the report adds a bootstrap interval when tests are computed (amendment 8). From the $n$ daily coverages, $n$ days are drawn at random with replacement and averaged, and this is repeated 10\,000 times. The interval runs from the 2.5th to the 97.5th percentile of the averages. Drawing whole days respects that the hours of a day go together. Dependence between days is ignored, so the interval is probably too narrow. % static-ok
 
-One weakness is visible in advance. Both ends move by the same $Q$. In the backtest, \BtBelowLowGbmSEthree{} of the prices in SE3 fell below \code{gbm\_v1}'s P10 and \BtAboveHighGbmSEthree{} rose above its P90. A symmetric shift can bring the total to 20\% while the split stays uneven. \citet{romano2019conformalized} also give a version with one adjustment per side, which gives wider intervals. It would be a new model version under the rules in Section~\ref{sec:frozen}.
+Both ends move by the same $Q$. In the backtest, \BtBelowLowGbmSEthree{} of the prices in SE3 fell below \code{gbm\_v1}'s P10 and \BtAboveHighGbmSEthree{} rose above its P90. A symmetric shift can bring the total to 20\% while the split stays uneven. \citet{romano2019conformalized} also give a version with one adjustment per side, which gives wider intervals. It would be a new model version under the rules in Section~\ref{sec:frozen}.
 
 \section{Comparing forecasts}
 \label{sec:dm}
@@ -468,7 +468,7 @@ Let the daily differences be $-5,-4,-1,1,-1,-2$. Their mean is \ExDmMean. The de
 
 \subsection*{Models that change every day}
 
-The statistical models here are fitted again each morning on newer data, so ``the model'' is a moving object. \citet{giacomini2006tests} test whole forecasting \emph{methods}, including how they are estimated, and allow estimation error that does not vanish, but their theory requires that the estimation window does not grow. \code{gbm\_v1} trains on an expanding window and falls outside it. The Diebold--Mariano test avoids the issue by asking only about the forecasts that were made. A rejection means that A's forecasts had a lower expected loss than B's over this period and under these conditions. It does not mean that A's method is better in general, and if A improves relative to B as its history grows, the assumption of a constant mean is violated.
+The statistical models here are fitted again each morning on newer data, so ``the model'' is a moving object. \citet{giacomini2006tests} test whole forecasting \emph{methods}, including how they are estimated, and allow estimation error that does not vanish, but their theory requires that the estimation window stays below a fixed length. \code{gbm\_v1} trains on an expanding window and falls outside it. The Diebold--Mariano test avoids the issue by asking only about the forecasts that were made. A rejection means that A's forecasts had a lower expected loss than B's over this period and under these conditions. It does not mean that A's method is better in general, and if A improves relative to B as its history grows, the assumption of a constant mean is violated.
 
 \subsection*{Several hypotheses}
 
@@ -501,14 +501,14 @@ A live record invites a daily look at the p-value. A test that gives a false ala
 \section{Power}
 \label{sec:power}
 
-A test that finds nothing may mean that there is no difference or that there were too few days. Before the data arrive one can ask which true difference would be found with, say, 80\% probability. Suppose the test rejects when $\bar d/\sqrt{\gamma_0/n}<-z_{\alpha}$, where $\Pr(N(0,1)>z_\alpha)=\alpha$, and that $\bar d$ is approximately normal with mean $-\delta$ and variance $\omega^2/n$. The rejection probability equals 80\% when
+A test that finds nothing may mean that there is no difference or that there were too few days. One can ask in advance which true difference would be found with, say, 80\% probability. Suppose the test rejects when $\bar d/\sqrt{\gamma_0/n}<-z_{\alpha}$, where $\Pr(N(0,1)>z_\alpha)=\alpha$, and that $\bar d$ is approximately normal with mean $-\delta$ and variance $\omega^2/n$. The rejection probability equals 80\% when
 \begin{equation}
 \label{eq:power}
 \delta=\frac{z_{\alpha}\sqrt{\gamma_0}+z_{0.2}\,\omega}{\sqrt n},
 \end{equation}
 with $z_{0.05}=1.645$ and $z_{0.2}=0.842$. For a two-sided test $z_{\alpha}$ becomes $z_{\alpha/2}$, and in Holm's strictest step $\alpha$ becomes $\alpha/5$.
 
-The variances may not come from the live data before day 90, so Table~\ref{tab:power} takes them from the backtest. For $n=180$ days the registered test, before Holm's correction, can be expected to find a difference of \PowerRegisteredHOne{} \eurmwh{} between \code{gbm\_v1} and the similar day in SE3 (H1), judging by the backtest. The mean difference in the backtest was \PowerDiffHOne, twice as large. The picture is similar for H2 and H3. For H4, \code{gbm\_v1} against \code{lear\_v1}, the margin is thin: the backtest difference of \PowerDiffHFour{} lies between what is found with 80\% probability without the Holm correction (\PowerRegisteredHFour) and in its strictest step (\PowerStrictestHFour). The positive sign means that \code{gbm\_v1} had the larger error.
+The variances may not come from the live data before day 90, so Table~\ref{tab:power} takes them from the backtest. The calculation is not part of the registration. I made it after twenty days of live results, and it uses none of them. For $n=180$ days the registered test, before Holm's correction, finds with 80\% probability a difference of \PowerRegisteredHOne{} \eurmwh{} between \code{gbm\_v1} and the similar day in SE3 (H1), judging by the backtest. The mean difference in the backtest was \PowerDiffHOne, twice as large. The picture is similar for H2 and H3. For H4, \code{gbm\_v1} against \code{lear\_v1}, the margin is thin: the backtest difference of \PowerDiffHFour{} lies between what is found with 80\% probability without the Holm correction (\PowerRegisteredHFour) and in its strictest step (\PowerStrictestHFour). The positive sign means that \code{gbm\_v1} had the larger error.
 
 \begin{table}[htbp]
 \centering\small

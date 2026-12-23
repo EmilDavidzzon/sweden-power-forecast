@@ -1,7 +1,7 @@
 \chapter{The models as implemented}
 \label{ch:models}
 
-Seven models take part. Two are rules without parameters, one is linear, two are built from regression trees, one is an average and one is a language model. All of them forecast the 24 hours of delivery day $T$ for each of the four zones, from the information public in the morning of day $T-1$. That includes the prices of day $T-1$ itself, which were set the day before. In the formulas the zone is left out, since every zone is treated separately. $y_{t,h}$ is the price in hour $h$ of day $t$.
+Seven models take part. Two are rules without parameters, one is linear, two are built from regression trees, one is an average and one is a language model. All of them forecast the 24 hours of delivery day $T$ for each of the four zones, from the information public in the morning of day $T-1$. That includes the prices of day $T-1$ itself, which were set the day before. In the formulas the zone is left out, since each zone has its own forecast by the same rule. $y_{t,h}$ is the price in hour $h$ of day $t$.
 
 \section{The naive rules}
 
@@ -70,8 +70,8 @@ It thinks before it answers, at the setting ``high''. This version does not acce
 
 The answer must follow a fixed format and is then checked: the right hours in the right order, finite numbers, P10 $\le$ P50 $\le$ P90, all values between $-500$ and 5000 \eurmwh, and a rationale that is short enough. If a check fails, the model is told what was wrong and gets one more try. The new answer is a new draw, and its numbers can differ throughout. That is a small advantage or disadvantage that the other models do not have, and it is counted in Section~\ref{sec:live-claude}. If the second answer fails too, or the model refuses, the next scheduled attempt of the morning starts again, and if the last attempt fails, the day is recorded as failed. The provider offers to switch to another model automatically when one is unavailable or refuses. That is turned off, since the competitor would then change without notice.
 
-Two differences from the other models should be kept in mind. Claude sees 14 days of prices, while they learn from prices since March 2024. And they were fitted to data by minimising an error, while Claude was only told in words what the quantiles mean.
+Claude sees 14 days of prices, while the other models learn from prices since March 2024. They were also fitted to data by minimising an error, while Claude was only told in words what the quantiles mean.
 
 \section{Time and cost}
 
-A morning run with all seven models takes between one and three minutes from issue to finished files, judging by the log of the first twenty days, on a standard GitHub server that is free for public repositories. The only cost is Claude, about \LiveClaudeCostDay{} US dollars per day on average. A monthly limit stops further calls if something goes wrong.
+A morning run with all seven models takes a few minutes on a standard GitHub server, which is free for public repositories. The only cost is Claude, about \LiveClaudeCostDay{} US dollars per day on average. A monthly limit stops further calls if something goes wrong.

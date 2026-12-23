@@ -508,14 +508,20 @@ def excluded(data: ReportData) -> str:
     months = sorted({f"{d:%Y-%m}" for d in data.forecasts["target_day"]})
     scores, forecasts = data.root / "scores", data.root / "forecasts"
     lines = [line for m in months for line in exclusions(m, scores, forecasts)]
-    runs = runs_of_days([line for line in lines if line[2:12] <= data.last_day.isoformat()])
+    open_day = data.first_open_day.isoformat()
+    lines = [
+        line.replace("never scored", "not scored yet") if line[2:12] >= open_day else line
+        for line in lines
+        if line[2:12] <= data.last_day.isoformat()
+    ]
+    runs = runs_of_days(lines)
     if not runs:
         return "No forecast has been excluded so far.\n"
     items = []
     for first, last, text in runs:
         days = day_text(first) if first == last else f"{day_text(first)} to {day_text(last)}"
         items.append(rf"\item {days}, {escape(text)}.")
-    lead = "These forecasts are left out of the results, with the reason recorded by the scoring job:\n"
+    lead = "These forecasts are left out of the results, for the reason given:\n"
     return lead + "\\begin{itemize}\n" + "\n".join(items) + "\n\\end{itemize}\n"
 
 

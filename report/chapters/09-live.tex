@@ -87,7 +87,7 @@ Three models state how uncertain they are by giving a P10 and a P90 as well as a
 \label{fig:quantile-calibration}
 \end{figure}
 
-The intervals of the two GBMs are adjusted by conformal calibration (Section~\ref{sec:conformal}) as soon as twenty-eight live days exist. The first delivery day with an adjusted interval is \FirstCalibratedDate. Days before that are a warm-up. They are listed separately in Table~\ref{tab:live-intervals} and are never mixed with the calibrated days. Claude's intervals are left as the model states them.
+The intervals of the two GBMs are adjusted by conformal calibration (Section~\ref{sec:conformal}) as soon as twenty-eight live days exist. The first delivery day with an adjusted interval is \FirstCalibratedDate. Days before that are a warm-up. They are listed separately in Table~\ref{tab:live-intervals} and are not mixed with the calibrated days there. Claude's intervals are left as the model states them.
 
 \begin{table}[htbp]
 \centering\small
@@ -119,7 +119,7 @@ Coverage alone is not enough. An interval can cover well by being uselessly wide
 \section{The cheapest three hours}
 \label{sec:live-cheapest}
 
-A household with an electric car needs to know when to charge it. For each day I take the three hours in a row that the forecast says are cheapest, look up what they really cost, and subtract the cost of the three hours that turned out to be cheapest. The difference is what it cost to follow the forecast instead of knowing the future.
+A household with an electric car needs to know when to charge it. For each day I take the three hours in a row that the forecast says are cheapest, look up their average price, and subtract that of the three hours in a row that turned out to be cheapest. The difference is what it cost to follow the forecast instead of knowing the future.
 
 \input{generated/text-cheapest}
 
@@ -130,7 +130,7 @@ A household with an electric car needs to know when to charge it. For each day I
 \widetable{\input{generated/tab-live-cheapest}}
 \end{table}
 
-A low MAE does not guarantee a good choice of hours. A forecast can be far too low all day and still have the right shape, and then it picks the right hours. On one day the stored figures for Claude in SE1 break the rule for ties, in its favour (Appendix~\ref{app:incidents}).
+A low MAE does not guarantee a good choice of hours. A forecast can be far too low all day and still have the right shape, and then it picks the right hours. On one day the stored figures for Claude in SE1 break the rule for ties, that the earliest period is chosen, in its favour (Appendix~\ref{app:incidents}).
 
 \section{A language model as a competitor}
 \label{sec:live-claude}

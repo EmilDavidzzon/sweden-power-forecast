@@ -27,7 +27,7 @@ Everything runs on servers at GitHub, which also stores the repository. Two inde
 
 A forecast counts only if it was made before the auction closed. The program notes the time when it issues the forecast, but the program is mine, and its clock could be wrong or its code dishonest. The scoring job therefore asks GitHub when the run that wrote the forecast was completed. That time is recorded by GitHub's servers. It is later than the moment at which the forecast was published, so the check is on the safe side. Both times must be before noon. A forecast that fails either check stays in the repository and never counts.
 
-The first valid forecast of each model for each day is the official one. It cannot be replaced, not even by me and not even to correct an error. Without this rule one could run a model several times and keep the version one likes. The rule has a cost. On delivery days 7 and 8 the official forecasts were made with old or missing weather data, and they stay official (Appendix~\ref{app:incidents}).
+The first valid forecast of each model for each day is the official one. It cannot be replaced, not even by me and not even to correct an error. Without this rule one could run a model several times and keep the version one likes. It also has a cost: on delivery days 7 and 8 the official forecasts were made with old or missing weather data, and they stay official (Appendix~\ref{app:incidents}).
 
 \section{The hash chain}
 \label{sec:chain}
@@ -39,7 +39,7 @@ c_i=\mathrm{SHA256}\bigl(c_{i-1}\,\Vert\,v_i\,\Vert\,f_i\bigr),\qquad c_0=\under
 \end{equation}
 The list of $c_i$ is stored in the repository. If an old forecast is altered, removed or moved, its link and all later links no longer match, and an automatic check fails.
 
-The chain has a limit. Whoever controls the repository could alter a file and recompute every link after it. So the chain makes a change \emph{visible to anyone who has an earlier copy}, and it catches accidents. It does not prove \emph{when} a file was made. That evidence comes from outside: GitHub's record of each run, and a rule on the repository that forbids rewriting its history for everyone including me. What a reader has to trust is therefore GitHub.
+The chain has a limit. Whoever controls the repository could alter a file and recompute every link after it. So the chain makes a change \emph{visible to anyone who has an earlier copy}, and it catches accidents. It does not prove \emph{when} a file was made. That evidence comes from outside: GitHub's record of each run, and a rule on the repository that forbids rewriting its history for everyone including me. The reader therefore has to trust GitHub.
 
 \section{Frozen models}
 \label{sec:frozen}
@@ -67,15 +67,15 @@ H3 & \code{lear\_v1} has a lower error than \code{naive\_sd} & SE3 & as H2 & one
 H4 & \code{gbm\_v1} and \code{lear\_v1} differ in error & SE3 & as H2 & two-sided, Holm \\
 H5 & \code{claude\_v1} has a higher error than \code{gbm\_v1} & SE3 & as H2 & one-sided, Holm \\
 \addlinespace
-H6 & 80\% interval of \code{gbm\_v1} covers 75\% to 85\% & SE3 & delivery days 29 to 180 & none, exploratory \\
+H6 & 80\% interval of \code{gbm\_v1} covers 75\% to 85\% & SE3 & first calibrated day to day 180 & none, exploratory \\
 H7 & \code{gbm\_adaptive\_v1} and \code{gbm\_v1} differ in error & SE3 & as H2 & two-sided, exploratory \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-H1 to H5 are each tested against a null hypothesis of no difference. A hypothesis is called supported when its null hypothesis is rejected in the predicted direction, or in either direction for H4. Holm's correction keeps the probability of one or more false rejections among the five at 5\%, under the conditions in Section~\ref{sec:dm}. % static-ok
+H1 to H5 are each tested against a null hypothesis of no difference. A hypothesis is called supported when its null hypothesis is rejected in the predicted direction, or in either direction for H4. Holm's correction would keep the probability of one or more false rejections among the five at 5\% if every single test kept its own level. The registered test probably does not. Judging by the backtest, it rejects a true null hypothesis in \PowerSizeHOne{} to \PowerSizeHThree{} of cases instead of 5\%, and for H4 perhaps in as many as 19\% (Section~\ref{sec:dm}). % static-ok
 
-Tests on live data are computed on three occasions: for delivery days 1 to 90 (interim, no conclusions), for the first 180 common days of H1 (primary, the only one that draws conclusions), and for delivery days 1 to 365 (final, reported beside the primary one). The program computes no test for a pair with fewer than thirty common days, a limit that the plan does not mention. The primary analysis can be made when delivery day 2 June 2027 has been scored, at the earliest. The plan gives no reasons for choosing SE3, 180 days, or the range from 75\% to 85\%, and it names no smallest improvement that would matter in practice. The choices can be judged afterwards: SE3 is where most of the electricity is used, and Section~\ref{sec:power} estimates what 180 days can detect. % static-ok
+Tests on live data are computed on three occasions: for delivery days 1 to 90 (interim, no conclusions), for the first 180 common days of H1 (primary, the only one that draws conclusions), and for delivery days 1 to 365 (final, reported beside the primary one). The program computes no test for a pair with fewer than thirty common days, a limit that the plan does not mention. The primary analysis can be made when delivery day 2 June 2027 has been scored, at the earliest. The plan gives no reasons for choosing SE3, 180 days, or the range from 75\% to 85\%, and it names no smallest improvement that would matter in practice. The choices can be judged afterwards: SE3 is where most of the electricity is used, and Section~\ref{sec:power} estimates what 180 days can detect. If H1 is not supported, the registered conclusion is that this set-up ``does not beat a naive benchmark''. That means that no advantage was shown, not that the two are equal. % static-ok
 
 On 23 December, with twenty days scored, I added nine amendments. An audit of the code had found that it did not do exactly what the document said. It would, for example, have shown significance tests from day 30 instead of day 90, and it tested H5 in the wrong direction. No test had yet been computed on live data. Most amendments clarify or fill a gap. Four concern choices that a critical reader should look at, because the errors of all models were known when they were made: which variance decides (number 3), which days are used (number 5), what happens if day 180 and day 365 disagree (number 6), and the zone for the exploratory H7 (number 9). Each amendment states what was known at the time.
 
@@ -113,4 +113,4 @@ I build both the contest and the contestants & Public code; the same scoring cod
 \end{tabular}
 \end{table}
 
-On the last row: the settings of the trees were chosen among 56 candidates, LEAR follows a published recipe with fewer inputs, and Claude's prompt was written once and never tried on real days beyond a technical test. A specialist in any one of the three could probably improve it. The comparison is between these three recipes, not between machine learning, statistics and language models as such.
+On the last row: the settings of the trees were chosen among 56 candidates, LEAR follows a published recipe with fewer inputs, and Claude's prompt was written once and never tried on real days beyond a technical test. The comparison is between these three recipes, not between machine learning, statistics and language models as such.

@@ -26,7 +26,7 @@ from spf.data import processed
 from spf.eval import hypotheses, phase, reports, supplements
 from spf.eval.phase import Phase
 from spf.pipeline.calibration import ConformalSettings
-from spf.pipeline.score import build_summary
+from spf.pipeline.score import LOOKBACK_DAYS, build_summary
 
 REPORT_DIR = REPO_ROOT / "report"
 SNAPSHOT_DIR = REPORT_DIR / "snapshots"
@@ -68,6 +68,26 @@ class ReportData:
         return build_summary(self._path("scores"), self._path("forecasts"), today)
 
     @property
+    def first_open_day(self) -> date:
+        """The first delivery day that the scoring job may still score late."""
+        return self.last_day - timedelta(days=1 + LOOKBACK_DAYS)
+
+    @cached_property
+    def waiting_days(self) -> list[date]:
+        """The days a checkpoint waits for, because they may still be scored."""
+        days = {d for t in self.summary.get("tests", []) for d in t.get("waiting_for", [])}
+        return sorted(date.fromisoformat(d) for d in days)
+
+    @cached_property
+    def primary_day(self) -> date:
+        """The earliest last day of the primary analysis: each day lost for good moves it by one."""
+        common = set(phase.common_days(self.rows, *phase.PRIMARY_ENDPOINT))
+        settled = (self.first_open_day - self.launch).days
+        days = (self.launch + timedelta(days=i) for i in range(settled))
+        lost = sum(d not in common for d in days)
+        return self.launch + timedelta(days=phase.PRIMARY_COMMON_DAYS - 1 + lost)
+
+    @property
     def launch(self) -> date:
         launch = phase.launch_day()
         if launch is None:
@@ -87,8 +107,7 @@ class ReportData:
     def phase(self) -> Phase:
         """The phase of the record; one step back while a checkpoint waits for a late score."""
         now = phase.current(self.rows, self.launch)[0]
-        waits = any("waiting_for" in t for t in self.summary.get("tests", []))
-        return list(Phase)[list(Phase).index(now) - 1] if waits else now
+        return list(Phase)[list(Phase).index(now) - 1] if self.waiting_days else now
 
     @property
     def n_days(self) -> int:
@@ -242,7 +261,7 @@ def record_until(last_day: date, out: Path, root: Path = REPO_ROOT) -> ReportDat
     for folder in ("scores/daily", f"{paths['logs']}/claude"):
         (out / folder).mkdir(parents=True, exist_ok=True)
         for path in (root / folder).glob("*.json"):
-            if path.stem <= last_day.isoformat():
+            if path.name[:10] <= last_day.isoformat():
                 shutil.copy(path, out / folder / path.name)
     for path in (root / paths["forecasts"]).iterdir():
         if path.is_dir() and path.name <= last_day.isoformat():

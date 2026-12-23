@@ -3,7 +3,7 @@
 
 Every day at noon the bids are in for an auction that sets the price of electricity in Sweden for each quarter of an hour of the following day. By about one o'clock anyone can read the result. A forecaster gets a fixed deadline, a single correct answer about an hour later, and a new round the next day.
 
-This report describes an experiment that uses that rhythm. Every morning, before the auction closes at noon, seven models forecast the next day's hourly prices in Sweden's four bidding zones. The first delivery day was \LaunchDay. The forecasts are committed to a public repository, scored in the afternoon, and never changed. The models, the hypotheses and the type of test were registered before the first forecast, and nine amendments after twenty days corrected the code and settled open points (Section~\ref{sec:prereg}). The experiment runs for at least a year.
+This report describes an experiment built on this daily auction. Every morning, before the auction closes at noon, seven models forecast the next day's hourly prices in Sweden's four bidding zones. The first delivery day was \LaunchDay. The forecasts are stored in a public archive that records every change (a repository) and scored in the afternoon. The models, the hypotheses and the type of test were registered before the first forecast, and nine amendments after twenty days settled open points (Section~\ref{sec:prereg}). The experiment runs for at least a year.
 
 \section{Why not a backtest}
 \label{sec:why-live}
@@ -18,7 +18,7 @@ Finally, there is selection. The market, the period, the error measure and the b
 
 A forecast that was published before the event is immune to the first problem, and it makes the other two visible. The disadvantage is that it takes a year. For language models there is no choice. A model whose training text may contain last year's prices cannot be tested on last year (Section~\ref{sec:llm}).
 
-Forecasts collected in real time and scored later are not a new idea. During the pandemic, dozens of models submitted weekly forecasts of deaths in the United States to a public repository, and the 28 that had taken part often enough were compared with a simple baseline \citep{cramer2022evaluation}. What I add is a small-scale version for electricity prices in which one person controls the whole chain and every step can be checked.
+Forecasts collected in real time and scored later are not a new idea. During the pandemic, dozens of models submitted weekly forecasts of deaths in the United States to a public repository, and the 28 that had taken part often enough, a simple baseline among them, were compared \citep{cramer2022evaluation}. What I add is a small-scale version for electricity prices in which one person controls the whole chain and every step can be checked.
 
 \section{Questions}
 \label{sec:questions}
@@ -35,9 +35,9 @@ Two further hypotheses are exploratory. H6 says that the 80\% intervals of \code
 
 \section{What this report contributes, and what it does not}
 
-It contributes a forecasting record that an outsider can verify: every forecast, every input, every score and the code that connects them are public, and past forecasts of the deterministic models can be recomputed exactly (Appendix~\ref{app:reproduce}). It compares a language model with purpose-built models on days that neither can have seen. And it reports what is easily left out: an early mistake that affected two days, errors in the code, and nine amendments to a plan that had gaps.
+It contributes a forecasting record that an outsider can verify: every forecast, every input, every score and the code that connects them are public, and past forecasts of the deterministic models can be recomputed exactly (Appendix~\ref{app:reproduce}). It compares a language model with purpose-built models on days that neither can have seen. It also reports a mistake that affected two days, the errors found in the code and the nine amendments.
 
-It does not present a new forecasting method. All models are standard, or modest adaptations of published ones, and they are deliberately simple enough to run in a few minutes on a free computer. They use public weather forecasts and past prices only. A trading desk with data on power plants, transmission lines and fuel prices should do better.
+It does not present a new forecasting method. The models are standard or modest adaptations of published ones, simple enough to run in a few minutes on a free computer. They use public weather forecasts and past prices only. A trading desk with data on power plants, transmission lines and fuel prices should do better.
 
 \section{Outline}
 

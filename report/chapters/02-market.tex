@@ -29,11 +29,11 @@ Hydropower does not burn anything, and its cost is an opportunity cost. Water us
 \section{Four zones}
 \label{sec:zones}
 
-The example ignored geography. Now put the wind and the hydropower in the north with 3 GW of demand, the nuclear and the gas in the south with 7 GW, and allow at most 2 GW to flow between them. On the windy day the north could send 5 GW south, but only 2 fit. The south needs its nuclear, the 2 GW from the north, and 1 GW of gas, so the price there is \ExMeritSouth. The north needs 5 GW in all and the price there stays at \ExMeritNorth. The same country has two prices. The owner of the line buys 2 GW at 45 and sells it at 95, and earns \ExMeritIncome{} euros per hour in \emph{congestion income}.
+The example ignored geography. Now put the wind and the hydropower in the north with 3 GW of demand, the nuclear and the gas in the south with 7 GW, and allow at most 2 GW to flow between them. On the windy day the north could send 5 GW south, but only 2 fit. The south needs its nuclear, the 2 GW from the north, and 1 GW of gas, so the price there is \ExMeritSouth. The north needs 5 GW in all and the price there stays at \ExMeritNorth. The owner of the line buys 2 GW at 45 and sells it at 95, and earns \ExMeritIncome{} euros per hour in \emph{congestion income}.
 
 Sweden has the same structure. Most of the hydropower and more than half of the wind power are in the two northern zones, SE1 and SE2, and all nuclear power is in SE3, where most of the electricity is used \citep{scb2026electricity}. Electricity flows from north to south, and in the southern zones, SE3 and SE4, demand exceeds production. SE4 in the far south produces little \citep{scb2026electricity} and has cables to Denmark, Germany, Poland and Lithuania \citep{svk2026network}, so it is the zone most exposed to prices on the continent.
 
-Sweden was a single zone until 1 November 2011. It was divided after a case at the European Commission, which concerned exports that were cut when lines inside the country were full \citep{commission2010swedish}. \citet{holmberg2023swedish} give an accessible account of how the zones work. The division is now under review. Svenska kraftnät is to report on structural bottlenecks by 29 January 2027, and the government has said that it wants a change to fewer zones to be easier \citep{regeringen2026andring}. A change of zones would end this experiment in its present form.
+Sweden was a single zone until 1 November 2011. It was divided after a case at the European Commission, which concerned exports that were cut when lines inside the country were full \citep{commission2010swedish}. \citet{holmberg2023swedish} give an accessible account of how the zones work. The division is now under review. Svenska kraftnät is to report on structural bottlenecks by 29 January 2027, and the government has said that it wants to make it easier to reduce the number of zones \citep{regeringen2026andring}. A change of zones would end this experiment in its present form.
 
 \section{Three changes in the rules}
 \label{sec:changes}
@@ -65,7 +65,7 @@ The rest of the chapter uses the project's own copy of the prices, from \DescSta
 \input{generated/tab-market}
 \end{table}
 
-\paragraph{Price level.} The two northern zones follow each other closely and are the cheapest (Figure~\ref{fig:price-history}, Table~\ref{tab:market}). The mean price rises from \MktMeanSEone{} \eurmwh{} in SE1 to \MktMeanSEfour{} in SE4. The gap opens between SE2 and SE3, where the hourly prices differ by \MktGapSEtwoSEthree{} \eurmwh{} on average, and between SE3 and SE4, where they differ by \MktGapSEthreeSEfour. Between SE1 and SE2 it is \MktGapSEoneSEtwo.
+\paragraph{Price level.} The two northern zones follow each other closely and are the cheapest (Figure~\ref{fig:price-history}, Table~\ref{tab:market}). The mean price rises from \MktMeanSEone{} \eurmwh{} in SE1 to \MktMeanSEfour{} in SE4. The gap opens between SE2 and SE3, where the hourly prices differ by \MktGapSEtwoSEthree{} \eurmwh{} on average, and between SE3 and SE4, where they differ by \MktGapSEthreeSEfour. Between SE1 and SE2 it is \MktGapSEoneSEtwo. In every zone the price is more closely related to the price a day earlier than to the price a week earlier, so the day before is the better simple guide.
 
 The level is not stable. In 2025 the mean in SE3 was \MktMeanTwoZeroTwoFiveSEthree, and in 2026, up to the launch, \MktMeanTwoZeroTwoSixSEthree. In the two southern zones, November 2026 and the first days of December were the most expensive period of the whole series. This matters for the models, because most of their training data come from a cheaper market than the one they were launched into.
 
@@ -83,8 +83,6 @@ The level is not stable. In 2025 the mean in SE3 was \MktMeanTwoZeroTwoFiveSEthr
 \begin{figure}[htbp]
 \centering
 \figurefile{price-distribution}
-\caption[Distribution of hourly prices in SE1 and SE3]{Distribution of hourly prices in SE1 and SE3, \DescStart{} to \DescEnd{} (\MktHours{} hours per zone). The last bar collects all hours at 290 \eurmwh{} and above.}
+\caption[Distribution of hourly prices in SE1 and SE3]{Distribution of hourly prices in SE1 and SE3, \DescStart{} to \DescEnd{} (\MktHours{} hours per zone). The first and last bars collect the hours beyond the axis.}
 \label{fig:distribution}
 \end{figure}
-
-\paragraph{Memory.} The correlation between the price and the price 24 hours earlier is \MktCorrDaySEone{} in SE1 and \MktCorrDaySEfour{} in SE4. A week earlier it is \MktCorrWeekSEone{} and \MktCorrWeekSEfour. The day before is thus a better simple guide than the week before, so a forecast that repeats the day before is harder to beat than one that repeats the week before.

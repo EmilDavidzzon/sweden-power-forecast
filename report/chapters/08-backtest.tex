@@ -5,7 +5,7 @@
 
 Before the launch, the six models other than Claude were run on \BtDays{} past days, from \BtFirst{} to \BtLast{}, in a backtest that uses exactly the same code as the live runs. For each day the program pretends that it is 08:00 UTC the day before, collects what was public then, fits every model again, and forecasts.
 
-The purpose was to find mistakes and to know roughly what to expect. The numbers in this chapter are not results of the experiment. I had seen this period when I designed the models. I chose the inputs, the weather stations and the half-life in the autumn of 2026, knowing how prices had moved, and no check on the inputs can remove that knowledge. The settings of the trees at least were chosen on earlier data (Chapter~\ref{ch:models}).
+The purpose was to find mistakes and to know roughly what to expect. The numbers in this chapter are not results of the experiment. I had seen this period when I designed the models. I chose the inputs, the places for the weather and the half-life in the autumn of 2026, knowing how prices had moved, and no check on the inputs can remove that knowledge. The settings of the trees at least were chosen on earlier data (Chapter~\ref{ch:models}).
 
 \section{Accuracy}
 
@@ -29,7 +29,7 @@ Figure~\ref{fig:bt-months} shows that the month matters more than the model. In 
 
 \section{Does it depend on fresh weather?}
 
-One way a backtest can be too good is by using weather that was not yet known. As a check I ran the last 13 weeks a second time with every weather forecast one day older, in training and in use. If the first run had used weather from the future, taking away a day should hurt a great deal. In the backtest the error of LEAR rose by \BtShiftLear{} and that of \code{gbm\_v1} by \BtShiftGbm{} (Table~\ref{tab:bt-shift}). The adaptive model lost \BtShiftGbmAda{} in the same backtest. The losses are small, so the backtest shows no sign that weather from the future had slipped in. The check says nothing about leaks in other inputs. It does not show that the weather is unimportant either, because a forecast that is one day older is still a good forecast.
+One way a backtest can be too good is by using weather that was not yet known. As a check I ran the last 13 weeks a second time with every weather forecast one day older, in training and in use. If the first run had used weather from the future, taking away a day should hurt a great deal. In the backtest the error of LEAR rose by \BtShiftLear{} and that of \code{gbm\_v1} by \BtShiftGbm{} (Table~\ref{tab:bt-shift}). For the adaptive model it rose by \BtShiftGbmAda{} in the backtest. I would expect a leak to cost far more, but I have not measured how much. The backtest thus gives no sign that weather from the future had slipped in. The check says nothing about leaks in other inputs. It does not show that the weather is unimportant either, because a forecast that is one day older is still a good forecast.
 
 \begin{table}[htbp]
 \centering\small
@@ -41,7 +41,7 @@ One way a backtest can be too good is by using weather that was not yet known. A
 \section{LEAR's windows}
 \label{sec:bt-windows}
 
-Proposition~\ref{prop:entry} predicts that short windows keep few inputs. Table~\ref{tab:bt-windows} confirms it in the backtest: about five of 107 with 56 days and about thirteen with 728. The price of the last hour of the previous day is kept most often, followed by the wind, the temperature and the indicator for Saturday. A model with five inputs is a crude one, and on its own the 56-day window has a larger error than the full model in the backtest. The window of 364 days alone did as well as the average of all windows. Without the 56-day window the average would even have been slightly better in the backtest, 19.2 against 19.4 \eurmwh. Averaging protects against picking the wrong window, but the 56-day window did not help here. The recipe comes from the literature in Section~\ref{sec:lasso}, and I did not change it after seeing this. % static-ok
+Proposition~\ref{prop:entry} predicts that short windows keep few inputs. Table~\ref{tab:bt-windows} confirms it in the backtest: about five of 107 with 56 days and about thirteen with 728. The price of the last hour of the previous day is kept most often, followed by the wind. After them come the indicator for Saturday and the temperature. A model with five inputs is a crude one, and on its own the 56-day window has a larger error than the full model in the backtest. The window of 364 days alone did as well as the average of all windows. Without the 56-day window the average would even have been slightly better in the backtest, 19.2 against 19.4 \eurmwh. Averaging protects against picking the wrong window, but the 56-day window did not help here. The recipe comes from the literature in Section~\ref{sec:lasso}, and I did not change it after seeing this. % static-ok
 
 \begin{table}[htbp]
 \centering\small
@@ -52,7 +52,7 @@ Proposition~\ref{prop:entry} predicts that short windows keep few inputs. Table~
 
 \section{Intervals}
 
-The 80\% intervals of \code{gbm\_v1} contained \BtCoverageGbmAll{} of the prices in the backtest. They were too narrow in every zone. Conformal calibration with the rule that is used live, applied in the backtest to the \BtCqrDays{} days that have 56 earlier days to learn from, brought the coverage from \BtCoverageRawGbmAll{} to \BtCoverageCalGbmAll{} (Table~\ref{tab:bt-cqr}). The intervals became wider, but the pinball loss fell slightly in every zone, so the extra width was worth it. This was the reason for including the calibration in the recipe before launch. H6 was therefore registered in the knowledge that nearly the same rule had passed in the backtest. The live rule differs in that it starts as soon as 28 days exist.
+The 80\% intervals of \code{gbm\_v1} contained \BtCoverageGbmAll{} of the prices in the backtest of \BtDays{} days. They were too narrow in every zone. Conformal calibration with the rule that is used live, applied in the backtest to the \BtCqrDays{} days that have 56 earlier days to learn from, brought the coverage on those days from \BtCoverageRawGbmAll{} to \BtCoverageCalGbmAll{} (Table~\ref{tab:bt-cqr}). The intervals became wider, but the pinball loss fell slightly in every zone, so the extra width was worth it. This was the reason for including the calibration in the recipe before launch. H6 was therefore registered in the knowledge that nearly the same rule had passed in the backtest. The live rule differs in that it starts as soon as 28 days exist.
 
 \begin{table}[htbp]
 \centering\small
@@ -64,7 +64,7 @@ The 80\% intervals of \code{gbm\_v1} contained \BtCoverageGbmAll{} of the prices
 \section{A model that forecasts too low}
 \label{sec:bt-bias}
 
-Table~\ref{tab:bt-bias} shows the main weakness of \code{gbm\_v1}. Its mean error in the backtest was \BtBiasGbmSEone{} \eurmwh{} in SE1 and \BtBiasGbmSEfour{} in SE4. The forecasts were too low on average in every zone, and in SE3 in all 18 months. Part of this is as it should be, because the median of a skewed distribution lies below its mean (Section~\ref{sec:loss}). The share of prices above P50 separates the two. It should be 50\% and was \BtAboveGbmSEthree{} in SE3 in the backtest. The model is biased as a median forecast too.
+Table~\ref{tab:bt-bias} shows the main weakness of \code{gbm\_v1}. Its mean error in the backtest was \BtBiasGbmSEone{} \eurmwh{} in SE1 and \BtBiasGbmSEfour{} in SE4. The forecasts were too low on average in every zone, and in SE3 in all 18 months. Part of this may be as it should be, because the median of a skewed distribution lies below its mean (Section~\ref{sec:loss}). The share of prices above P50 separates the two. It should be 50\% and was \BtAboveGbmSEthree{} in SE3 in the backtest. The model is biased as a median forecast too.
 
 \begin{table}[htbp]
 \centering\small
@@ -75,12 +75,12 @@ Table~\ref{tab:bt-bias} shows the main weakness of \code{gbm\_v1}. Its mean erro
 
 The probable cause is the rise in prices. \code{gbm\_v1} gives the cheap summer of 2024 the same weight as last week, so when the level goes up it lags behind. The adaptive version, which forgets, came close to 50\% in all zones. The pattern fits the explanation without proving it. In November 2026 the mean error in SE3 was $-39.9$ \eurmwh{} for \code{gbm\_v1}, $-18.1$ for the adaptive version and $-32.9$ for LEAR in the backtest. LEAR has short windows and was still far too low, so old training days are not the only cause. For the trees, the ceiling described in Section~\ref{sec:gbm} is another.
 
-I saw this before the launch and left the model as it was. The purpose of freezing a recipe is to test it, and the weakness is now part of what H1, H2, H4 and H5 measure. A successor with a remedy can be added under the rules in Section~\ref{sec:frozen}.
+I saw this before the launch and left the model as it was. H1, H2, H4 and H5 therefore include the weakness. A successor with a remedy can be added under the rules in Section~\ref{sec:frozen}.
 
 \section{Compared with the literature}
 
-\citet{lago2021forecasting} report an rMAE of 0.420 for their LEAR ensemble on prices from Nord Pool, which I take to be the Nordic system price. In my backtest LEAR reached \BtRmaeLearAll. For SE3 in 2024, \citet{mascarenhas2026leveraging} report 0.45, and my backtest gives \BtRmaeLearSEthree{} in a later period. The published errors are lower, as one would expect: both studies had forecasts of demand and wind power, the first also had longer training data, and the second averaged LEAR with neural networks. The comparison is loose. The system price averages over a region and moves less than a zone price. The Nordic test period in the first study, 2017 and 2018, had no negative prices and few spikes. And rMAE depends on how predictable last week was, which differs between periods (Section~\ref{sec:rmae}).
+\citet{lago2021forecasting} report an rMAE of 0.420 for their LEAR ensemble on prices from Nord Pool, which I take to be the Nordic system price. In my backtest LEAR reached \BtRmaeLearAll. For SE3 in 2024, \citet{mascarenhas2026leveraging} report 0.45, and LEAR in SE3 reached \BtRmaeLearSEthree{} in my backtest of a later period. The published errors are lower, as one would expect: both studies had forecasts of demand and wind power, the first also had longer training data, and the second averaged LEAR with neural networks. The figures are only loosely comparable. The system price averages over a region and moves less than a zone price. The Nordic test period in the first study, 2017 and 2018, had no negative prices and few spikes. And rMAE depends on how predictable last week was, which differs between periods (Section~\ref{sec:rmae}).
 
-Before the launch I had also decided to treat a backtest \emph{better} than the published results as a sign of a leak, and to search for it.
+Before the launch I had also decided to treat a backtest \emph{better} than the published results as a sign of a leak. It was not better.
 
 Before the registration, significance tests were computed on these backtest days for H1 to H4, and I had seen them when I wrote the hypotheses. All four p-values were below 0.0001 in the backtest (Appendix~\ref{app:prereg}, amendment 3). They are no part of the experiment's conclusions. % static-ok
