@@ -124,7 +124,7 @@ def run(
         "processor": processor.describe(),
         "checks": [asdict(c) for c in checks],
         "replay": results,
-        "tables": {k: json.loads(f.to_json(orient="records")) for k, f in frames.items()},
+        "tables": {k: json.loads(f.to_json(orient="records", date_format="iso")) for k, f in frames.items()},
     }
     (folder / f"{day}.json").write_text(
         json.dumps(document, indent=1, default=str) + "\n", encoding="utf-8"

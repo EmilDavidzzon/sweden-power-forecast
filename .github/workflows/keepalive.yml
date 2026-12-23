@@ -25,4 +25,5 @@ jobs:
         run: |
           gh workflow enable forecast.yml
           gh workflow enable score.yml
+          gh workflow enable audit.yml
           gh workflow list --all
