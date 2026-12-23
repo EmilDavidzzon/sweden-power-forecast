@@ -1,7 +1,6 @@
 """Amendments 4 and 8 on made-up scores: neither may ever produce a test."""
 
 import json
-from datetime import timedelta
 
 import numpy as np
 import pytest
@@ -17,7 +16,13 @@ def test_sensitivity_leaves_out_exactly_the_two_days() -> None:
     result = supplements.sensitivity(
         rows(20, {"gbm_v1": gbm, "naive_sd": np.full(20, 25.0)}), hypotheses.COMPARISONS
     )
-    assert [r["id"] for r in result] == ["H1", "H2", "H3", "H4", "H5"]  # H7 is not a comparison here
+    assert [r["id"] for r in result] == [
+        "H1",
+        "H2",
+        "H3",
+        "H4",
+        "H5",
+    ]  # H7 is not a comparison here
     h1 = result[0]
     assert h1["all_days"] == {"n": 20, "mae_a": 26.0, "mae_b": 25.0}
     assert h1["without_degraded_days"] == {"n": 18, "mae_a": 20.0, "mae_b": 25.0}
@@ -35,7 +40,9 @@ def test_sensitivity_computes_no_test_and_works_before_day_90(monkeypatch) -> No
 
 def test_sensitivity_without_a_model() -> None:
     table = rows(20)
-    result = supplements.sensitivity(table[table["model_id"] != "claude_v1"], hypotheses.COMPARISONS)
+    result = supplements.sensitivity(
+        table[table["model_id"] != "claude_v1"], hypotheses.COMPARISONS
+    )
     h5 = result[-1]
     assert h5["all_days"]["n"] == 0 and h5["same_order"] is None
 
@@ -60,6 +67,12 @@ def test_bootstrap_draws_days_not_hours() -> None:
     assert high - low > 4 * as_if_hours_were_independent
 
 
+def test_no_interval_outside_the_locked_evaluation() -> None:
+    assert "bootstrap_interval" not in hypotheses.coverage(rows(100), LAUNCH, days(29, 100))
+    with pytest.raises(hypotheses.TooEarly):
+        hypotheses.evaluate(rows(89), LAUNCH, days(29, 89))
+
+
 def test_h6_reports_the_interval_but_is_judged_by_the_coverage() -> None:
     table = rows(100)
     h6_rows = (table["model_id"] == "gbm_v1") & (table["zone"] == "SE3")
@@ -69,4 +82,3 @@ def test_h6_reports_the_interval_but_is_judged_by_the_coverage() -> None:
     low, high = h6["bootstrap_interval"]
     assert low < 0.75 < high
     assert h6["in_range"] is True  # although the interval reaches below 75%
-    assert LAUNCH + timedelta(days=28) == next(iter(sorted(days(29, 100))))

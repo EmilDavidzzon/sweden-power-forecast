@@ -1,6 +1,6 @@
 # Decisions on the report
 
-Decisions that are hard to undo or that shape the whole report. Each was argued against by a separate agent that had not seen the work before it was final.
+Decisions that are hard to undo or that shape the whole report. A separate agent that had not seen the work argued against each choice on 2026-12-23. Its strongest objection and what came of it are listed under every decision.
 
 ## D1. Where the PDF is built
 
@@ -10,7 +10,11 @@ Decisions that are hard to undo or that shape the whole report. Each was argued 
 
 Choice: **C**. `site.yml` runs inside the Forecast and Score runs, which hold the `pipeline` queue until it is done. In A and B a slow TeX installation would therefore keep the next forecast waiting. In C no forecast, score or dashboard job ever runs LaTeX.
 
-Reverse: delete `report.yml` and the one step in `site.yml`.
+Objections: LaTeX inside the `pages` queue would bring the waiting back. Every deployment replaces the whole site, so a failed download could lose the last good PDF. If `site.yml` asked for more permissions than Forecast and Score give it, their runs might not start at all.
+
+Outcome: C with these additions. LaTeX runs outside every shared queue. Only `site.yml` deploys. The last good PDF is kept in the Actions cache as well as on the site. The permissions of `site.yml` do not change, and a test checks them against the callers. This departs from section 6.4 of the specification, which puts the build in the site job.
+
+Reverse: delete `report.yml` and the steps called "Report" in `site.yml`.
 
 ## D2. How live text is written
 
@@ -20,14 +24,22 @@ Reverse: delete `report.yml` and the one step in `site.yml`.
 
 Choice: **B**. The explanations of how to read a table stay the same whatever the numbers are, so a person can write them once. Everything that depends on the numbers is generated and tested on ties, missing models and changed rankings.
 
+Objection: a linter that catches digits does not catch claims in words, such as "LEAR leads".
+
+Outcome: the linter also flags comparisons between named models in the hand-written live chapters. The conclusion is written now for every possible outcome, including the registered headline if H1 fails. The PDFs from simulated data have other rankings than the real one, and are read for sentences that no longer hold.
+
 Reverse: replace `\input{generated/text-...}` with prose.
 
 ## D3. Which numbers stand still
 
 - **A.** Everything follows the data, also the market facts in chapter 2.
-- **B.** Chapters 2 and 5 describe a fixed period, 2024-01-01 to 2026-12-04 (the day before launch). The backtest is fixed anyway. Only the title page, the abstract, chapter 9, the conclusion and appendices B, D and H move.
+- **B.** The market facts in chapter 2 describe a fixed period, 2024-01-01 to 2026-12-04 (the day before launch). The backtest is fixed anyway. Everything about the live record moves.
 
 Choice: **B**. Sentences such as "prices are highest in SE4" are written by hand and must stay true. It also keeps the market description to what was known at launch.
+
+Objection: if chapter 5 also stopped on 4 December, it would hide the missing weather behind the forecasts for 11 and 12 December.
+
+Outcome: only market facts stand still. Data coverage, incidents, running costs and the replay follow the record. Chapter 9 shows the price level of the live period, because an average error cannot be read without it.
 
 Reverse: change `DESCRIPTIVE_END` in `src/spf/report/data.py`.
 
@@ -39,6 +51,10 @@ Reverse: change `DESCRIPTIVE_END` in `src/spf/report/data.py`.
 
 Choice: **B**, as the specification asks. It is a formula a reader can check by hand, and showing both variances shows how much the independence assumption matters.
 
+Objection: neither variance alone gives the power of the registered test. The test divides by the standard variance, while the mean difference really varies with the long-run variance.
+
+Outcome: the table gives the detectable difference for the registered test, (z_crit √γ₀ + z_power √LRV) / √n, next to the two simple versions. It also gives the real size of the nominal 5% test, and the range over all 180-day stretches of the backtest. The text says that the analysis is not registered and was made after live results had been seen.
+
 Reverse: remove one table.
 
 ## D5. Which statistics appear before day 90
@@ -47,7 +63,11 @@ Reverse: remove one table.
 - **B.** Averages, their spread over days as a plain figure, and the sensitivity analysis of amendment 4. No interval for any difference between models, and no bootstrap interval for H6 before the checkpoints.
 - **C.** Confidence intervals for the averages from the start.
 
-Choice: **B**. A confidence interval for a difference is a test in other clothes, so it waits for day 90. The bootstrap interval of H6 belongs to the checkpoints and is computed with them.
+Choice: **B**. A confidence interval for a difference is a test in other clothes. It appears only in the three frozen checkpoint results, never on running data. The same holds for the bootstrap interval of H6.
+
+Objection: `hypotheses.coverage()` returned the bootstrap interval without checking the phase, so chapter 9 could have computed it too early. "Waits for day 90" could also be read as daily updates from day 91.
+
+Outcome: the interval is computed only inside `evaluate()`, behind the lock, and a test checks that. "Spread" means the standard deviation of one model's daily errors, never a standard error and never the spread of a difference.
 
 Reverse: call the functions earlier. The lock in `spf.eval.hypotheses` would have to be changed for that, on purpose.
 
@@ -58,5 +78,7 @@ Reverse: call the functions earlier. The lock in `spf.eval.hypotheses` would hav
 - **C.** *Seven forecasters, one auction: a year of pre-registered electricity price forecasts for Sweden*
 
 Choice: **A**, the working title. It says what was done and can be searched for. C promises a year that has not passed yet.
+
+Objection: "language-model forecasts" can sound like several language models. Outcome: kept; the abstract says that there is one model with one prompt.
 
 Reverse: `title` in `report/settings.yaml`.

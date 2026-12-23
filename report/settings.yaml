@@ -1,0 +1,12 @@
+# Settings of the report. Changing anything here rebuilds the PDF.
+
+title: >-
+  Forecasting Swedish day-ahead electricity prices in real time:
+  a pre-registered comparison of statistical, machine-learning and
+  language-model forecasts
+author: Emil Fekete Davidsson
+
+# While true, the title page and the dashboard's link carry the label below.
+# Emil sets it to false when he has read and approved the whole report.
+draft: true
+draft_label: Draft, not yet reviewed by the author
