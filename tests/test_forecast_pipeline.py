@@ -430,6 +430,8 @@ def test_an_older_run_is_used_only_on_the_last_attempt(data_root, tmp_path, monk
     inputs = documents(out)["gbm_v1"]["inputs"]
     assert inputs["weather_run_init_utc"] == "2026-11-30T00:00Z"
     assert inputs["weather_fallback"] is True
+    # a naive model uses no weather, so it never used a fallback either
+    assert documents(out)["naive_d7"]["inputs"]["weather_fallback"] is False
 
 
 def test_the_last_attempt_falls_back_to_the_forecast_api(data_root, tmp_path, monkeypatch) -> None:

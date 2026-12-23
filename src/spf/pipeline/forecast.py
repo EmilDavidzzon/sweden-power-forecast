@@ -19,8 +19,9 @@ and writes nothing at all.
 Weather: models that use weather wait for D's 00 UTC run. If it is not there,
 they are deferred until the last attempt, the only one that may fall back to
 older weather (Previous Runs) or the live Forecast API. Every forecast file
-records the source and run it used and, in ``weather_fallback``, whether that
-was anything but D's 00 UTC run. With no weather at all they are
+records the source and run in its input snapshot and, in ``weather_fallback``,
+whether the model used anything but D's 00 UTC run (never true for the naive
+models, which use no weather). With no weather at all they are
 ``missing_source``: no model forecasts silently without an input it uses.
 
 First write wins: a model that has a file for T is never run again for T, so
@@ -495,11 +496,11 @@ def run_forecast(
             if target_rows["weather_run_init_utc"].notna().iloc[0]
             else None
         ),
-        # true: the weather in the snapshot is not the planned 00 UTC run of D
-        "weather_fallback": not uses_planned_weather(target_rows, target),
         "input_snapshot": snapshot.name,
         "input_snapshot_sha256": ledger.file_sha256(snapshot),
     }
+
+    fallback = not uses_planned_weather(target_rows, target)
 
     # forecasts an earlier attempt wrote for T (the ensemble's members, if any)
     results = {model_id: read_forecast(forecast_dir / f"{model_id}.json") for model_id in written}
@@ -539,9 +540,11 @@ def run_forecast(
             _defer(run, entry.model_id, status, error)
             continue
         path = forecast_dir / f"{entry.model_id}.json"
+        # true: this model used other weather than the planned 00 UTC run of D
+        model_inputs = inputs | {"weather_fallback": fallback and uses_weather(entry)}
         _write_json(
             path,
-            forecast_document(entry, run, status, forecast, inputs, error, notes, calibrated),
+            forecast_document(entry, run, status, forecast, model_inputs, error, notes, calibrated),
         )
         ledger.append(
             run.out_root / settings()["paths"]["ledger"],
