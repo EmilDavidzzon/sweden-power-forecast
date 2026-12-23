@@ -15,11 +15,12 @@ uv run spf audit --replay 1   # recompute the latest day and compare
 The last command also recomputes all scores with separate code. It fits the models again on the data that were public at the original issue time, and compares every number with the stored file. If the processor cannot imitate the one that made the forecast (Appendix~\ref{app:incidents}), the tree models of that day are reported as not testable and not as wrong.
 
 \ifreplayed
-On 23 December 2026 all days scored until then were recomputed on one of GitHub's servers. Table~\ref{tab:replay} shows the result. ``Exact'' means that all numbers are equal to the last stored decimal.
+On 23 December 2026 all days scored until then were recomputed on GitHub's servers. Table~\ref{tab:replay} shows the result. ``Exact'' means that all numbers are equal to the last stored decimal.
 
 \begin{table}[htbp]
 \centering\small
-\caption[Recomputed forecasts]{Forecasts recomputed on 23 December 2026, six models per day. AVX-512 is the processor setting of the original run.}
+\caption[Recomputed forecasts]{Forecasts of the first twenty days, recomputed on 23 December 2026: six models per day, for all four zones. AVX-512 is the processor setting of the original run. % static-ok
+}
 \label{tab:replay}
 \input{generated/tab-replay}
 \end{table}
@@ -27,4 +28,4 @@ On 23 December 2026 all days scored until then were recomputed on one of GitHub'
 
 Claude's forecasts cannot be recomputed, since the same prompt can give another answer. What can be checked is that the stored prompt follows from the stored inputs, and that the published forecast is the stored answer. Both checks are part of \code{spf audit}.
 
-The report itself is built by \code{uv run -{}-group report spf report build}. Numbers, tables and figures are made from the repository's files in the process, and none of them is stored by hand.
+The report itself is built by \code{uv run -{}-group report spf report build}. Numbers, tables and figures are made from the repository's files in the process, and no live number is typed by hand.

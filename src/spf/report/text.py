@@ -18,7 +18,7 @@ from spf.eval import hypotheses, phase
 from spf.eval.phase import Phase
 from spf.report.data import ReportData
 from spf.report.names import MODELS, ZONES
-from spf.report.numbers import day_text, number, percent
+from spf.report.numbers import day_text, number, percent, rounded
 
 IN_SENTENCE = {
     "naive_d7": "the last-week benchmark",
@@ -65,7 +65,7 @@ def common_mae(rows: pd.DataFrame) -> tuple[pd.DataFrame, int]:
 
 def lowest(errors: pd.Series) -> list[str]:
     """The models whose error is the lowest as printed, in the fixed model order."""
-    printed = errors.round(1)
+    printed = errors.map(lambda error: rounded(error, 1))
     return [m for m in MODELS if m in printed and printed[m] == printed.min()]
 
 
@@ -97,10 +97,15 @@ def status(data: ReportData) -> str:
 
 
 def accuracy(data: ReportData) -> str:
-    """The ranking by MAE over the four zones, and the lowest error in each zone."""
+    """The ranking by MAE over the four zones, and the lowest error in each zone, from day 30."""
     table, n = common_mae(data.rows)
     if n == 0:
         return "There is no day on which every model was scored, so the models are not ranked."
+    if data.phase is Phase.START:
+        return (
+            f"All {COUNT[table.shape[1]]} models were scored on {_days(n)}. That is too few to rank "
+            "them, and the table is shown without comment until day 30."
+        )
     errors = table.loc["all"].sort_values(kind="stable")
     best = lowest(errors)
     verb = "has" if len(best) == 1 else "share"
@@ -195,7 +200,9 @@ def claude(data: ReportData) -> str:
 
 
 def sensitivity(data: ReportData) -> str:
-    """Whether leaving out the two degraded days changes the order of any registered pair."""
+    """Whether leaving out the two degraded days changes the order of any pair, from day 30."""
+    if data.phase is Phase.START:
+        return "The models are not compared before day 30, so the table is shown without comment."
     changed = [r["id"] for r in data.sensitivity if r["same_order"] is False]
     if changed:
         noun = "pair" if len(changed) == 1 else "pairs"
@@ -245,7 +252,10 @@ def _finding(r: dict[str, Any]) -> str:
             f"{higher}, which is the opposite of the registered direction (Holm-adjusted $p$ {p})."
         )
     if not r["robust"]:
-        text += " The result is not robust: the version with a HAC variance says the opposite."
+        text += (
+            " The result is not robust: only one of the two versions of the test gives an adjusted "
+            "$p$-value below 0.05."
+        )
     return text
 
 
@@ -261,7 +271,10 @@ def _h6(result: dict[str, Any]) -> str:
     )
     if r["bootstrap_interval"]:
         ends = " to ".join(percent(x, 1) for x in r["bootstrap_interval"])
-        text += f" (95\\% bootstrap interval over days, not registered: {ends})"
+        text += (
+            f" (95\\% bootstrap interval over days, not registered: {ends}). The interval treats days "
+            "as independent and is therefore probably too narrow"
+        )
     return text + "."
 
 
@@ -285,7 +298,12 @@ def tests(result: dict[str, Any]) -> str:
 def headline(primary: dict[str, Any]) -> str:
     """The primary endpoint in one or two sentences, with the registered wording if H1 fails."""
     h1 = next(r for r in primary["hypotheses"] if r["id"] == "H1")
-    return _finding(h1) if h1.get("supported") else f"{NEGATIVE_HEADLINE} {_finding(h1)}"
+    if h1.get("supported"):
+        return _finding(h1)
+    return (
+        f"{NEGATIVE_HEADLINE} {_finding(h1)} Judging by the backtest, a true difference of "
+        f"\\PowerRegisteredHOne{{}} {UNIT} would have been found with 80\\% probability."
+    )
 
 
 def results(data: ReportData) -> str:
@@ -304,6 +322,11 @@ def results(data: ReportData) -> str:
         return (
             f"{headline(data.tests['primary'])} Over the {number(n, 0)} days when all models have "
             f"been scored so far, {spread}."
+        )
+    if data.phase is Phase.START:
+        spread = (
+            f"mean absolute errors over the four zones lie between {number(errors.iloc[0])} and "
+            f"{number(errors.iloc[-1])} {UNIT}"
         )
     dates = day_text(data.launch + pd.Timedelta(days=phase.PRIMARY_COMMON_DAYS - 1))
     caution = {

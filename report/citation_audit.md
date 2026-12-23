@@ -2,7 +2,7 @@
 
 Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 23 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
 
-78 sources: 11 full text, 45 relevant sections, 14 working paper version, 4 abstract only, 4 secondary sources only.
+78 sources: 11 full text, 45 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
 
 - **Full text**: read from start to finish.
 - **Relevant sections**: the sections named were read in the published or arXiv version.
@@ -14,8 +14,8 @@ Every source cited in the report, what was read of it, and what it is used for. 
 
 These should be fetched through a library, to replace an abstract, a working paper or a secondary source:
 
-- Most useful: `armitage1969repeated`, `harvey1997testing`, `holm1979simple`, `kish1965survey`, `koenker1978regression`, `nowotarski2018recent`, `uniejewski2018variance`.
-- To compare with the version that was read: `barber2023conformal`, `claeskens2016forecast`, `diebold1995comparing`, `diebold2015comparing`, `giacomini2006tests`, `kath2021conformal`, `sensfuss2008merit`, `tangeras2018real`, `timmermann2006forecast`, `ziel2018dayahead`.
+- Most useful: `armitage1969repeated`, `harvey1997testing`, `holm1979simple`, `kish1965survey`, `koenker1978regression`.
+- To compare with the version that was read: `barber2023conformal`, `claeskens2016forecast`, `diebold1995comparing`, `diebold2015comparing`, `giacomini2006tests`, `kath2021conformal`, `nowotarski2018recent`, `sensfuss2008merit`, `tangeras2018real`, `timmermann2006forecast`, `uniejewski2018variance`, `ziel2018dayahead`.
 - Free on the publisher's site, but closed to automated downloads: `weron2014electricity`, `nosek2018preregistration`, `bailey2014pseudo`.
 
 ## Sources
@@ -41,7 +41,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://lakens.github.io/statistical_inferences/10-sequential.html>
 - Read: secondary sources only. The 1969 article was not opened. Its numbers were read in Lakens (online textbook, section 10.1) and in Ludbrook (2003, Table 2, open access), and recomputed.
-- Used in `04-theory.tex`: With five equally spaced looks a two-sided 5% test finds a difference that does not exist in \ExLooksFive{} of cases [armitage1969repeated].
+- Used in `04-theory.tex`: With five equally spaced looks a two-sided 5% test on normally distributed data finds a difference that does not exist in \ExLooksFive{} of cases [armitage1969repeated].
 - Supports: Testing a true null at 5% at each of 5 equally spaced looks gives a false-positive probability of 0.142; 0.374 at 100 looks, 0.530 at 1000 looks. (Lakens, section 10.1, citing Armitage et al. (1969))
 - Supports: Independent check by numerical integration for a normal mean with known variance, two-sided 5%: 0.050, 0.083, 0.107, 0.126, 0.142 for 1 to 5 equally spaced looks and 0.193 for 10. (own computation (theory only, no project data))
 
@@ -58,7 +58,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/2202.13415>
 - Read: working paper version. arXiv 2202.13415v5 (17 March 2023), sections 1, 4 and 5.2. Theorem numbers are those of the arXiv version.
-- Used in `04-theory.tex`: When exchangeability fails, the coverage can fall below $1-\alpha$ by an amount that depends on how different the days are [barber2023conformal], and that amount is unknown.
+- Used in `04-theory.tex`: How far it can fall is bounded by how much the distributions of the days differ [barber2023conformal], and for prices that is unknown.
 - Supports: Theorem 2: with fixed weights, coverage is at least 1-alpha minus the weighted sum of total-variation distances between the residual vector and the same vector with point i and the test point swapped. No assumption on the joint distribution. (section 4, theorem 2)
 - Supports: With equal weights the theorem bounds the loss of ordinary (split) conformal prediction when exchangeability fails. (section 4, discussion of theorem 2)
 
@@ -81,7 +81,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://ec.europa.eu/competition/antitrust/cases/dec_docs/39351/39351_1223_4.pdf>
 - Read: relevant sections. Public version of the decision: recitals 1 to 49, 69, 92 to 99, Table 1, Figure 2 and the operative part.
-- Used in `02-market.tex`: The case was closed when Svenska kraftnät committed to divide the country into two or more zones; the Commission did not find an infringement [commission2010swedish].
+- Used in `02-market.tex`: It was divided after a case at the European Commission, which concerned exports that were cut when lines inside the country were full [commission2010swedish].
 - Supports: Svenska kraftnat committed to divide Sweden into two or more bidding zones and to manage congestion without limiting interconnector capacity, with an exception for the West Coast Corridor until a new line was built. (recitals 47-48)
 - Supports: The Commission's preliminary view was that Svenska kraftnat may have abused a dominant position by reducing export capacity to relieve congestion inside Sweden, which treats domestic and export users differently. (recitals 27 and 42-44)
 
@@ -97,9 +97,9 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://pmc.ncbi.nlm.nih.gov/articles/PMC9169655/>
 - Read: full text. Published text through Europe PMC (main text and methods; not the SI appendix).
-- Used in `01-introduction.tex`: During the pandemic, 28 models submitted weekly forecasts of deaths in the United States to a public repository, where they were evaluated against a simple baseline [cramer2022evaluation].
+- Used in `01-introduction.tex`: During the pandemic, dozens of models submitted weekly forecasts of deaths in the United States to a public repository, and the 28 that had taken part often enough were compared with a simple baseline [cramer2022evaluation].
 - Used in `03-related-work.tex`: In the pandemic forecasts mentioned in Chapter \ref{ch:introduction}, the plain combination of all models was seldom the best on a given occasion but the most dependable over time [cramer2022evaluation].
-- Supports: Forecasts were collected in real time in a public repository from April 2020 and scored later: 28 models over 79 weeks, chosen by fixed eligibility rules (at least 60% of the weeks). (introduction; methods, eligibility)
+- Supports: Forecasts were collected in real time in a public repository from April 2020 and scored later. 28 models met the fixed eligibility rule (at least 60% of the weeks), the baseline and the ensemble among them; more models had submitted. (introduction; methods, eligibility)
 - Supports: The ensemble was rarely the single best model for a given forecast but the most consistent one. (results, fig. 2)
 
 ### `diebold1995comparing`
@@ -116,6 +116,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Read: working paper version. PIER Working Paper 12-035, September 2012. Read sections 1-3.
 - Used in `04-theory.tex`: Both models may have large errors in winter, and the difference can still have a constant mean [diebold2015comparing].
 - Supports: Assumption DM: the loss differential has constant mean, autocovariances that depend only on the lag, and finite variance. Under it DM = d_bar/se(d_bar) -> N(0,1) if the mean is zero. (eqs (1)-(2), section 2 (2012 WP))
+- Supports: The assumption is on the loss DIFFERENTIAL, not on the losses or the series; common nonstationarity can cancel. It can and should be checked with plots, autocorrelations and tests for breaks. (section 2.2 (2012 WP))
 
 ### `ecmwf2026dissemination`
 
@@ -128,7 +129,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/math/0406456>
 - Read: relevant sections. arXiv v2 (reprint of the published article). Read sections 1-4 and 7; not the discussion contributions.
-- Used in `04-theory.tex`: Least angle regression computes the whole path at about the cost of one least-squares fit [efron2004least].
+- Used in `04-theory.tex`: A small modification of least angle regression computes the whole path at a cost of the same order as one least-squares fit when there are more observations than inputs [efron2004least].
 - Supports: With the lasso modification (a variable is dropped when its coefficient crosses zero), and assuming one variable enters or leaves at a time, the LARS algorithm produces all lasso solutions. (Theorem 1, section 3.1)
 - Supports: The full path costs of the same order as one least-squares fit, O(m^3 + n m^2) for m covariates and n observations. (section 7)
 
@@ -136,21 +137,21 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://ei.se/download/18.3f4d315019a0f5489b07296/1761916461843/Sveriges-el-och-naturgasmarknad-2024-Ei-R2025-12.pdf>
 - Read: relevant sections. Pages 7, 13-14, 37-46 and 53.
-- Used in `02-market.tex`: This happens when there is much wind and sun and some thermal plants keep running because stopping and starting them would cost more [ei2025sveriges].
+- Used in `02-market.tex`: The Swedish regulator explains this by more wind and solar power, and by thermal plants that bid below zero to avoid the cost of stopping and starting [ei2025sveriges].
 - Supports: Negative prices are explained by more wind and solar power, together with thermal plants that keep running to avoid the cost of stopping and starting. (p. 45)
 
 ### `ei2026sveriges`
 
 - Link: <https://ei.se/download/18.52b1391b1a1a19d6c1e214d/1793797500821/Sveriges-el-och-naturgasmarknad-2025-Ei-R2026-13.pdf>
 - Read: relevant sections. Summary, sections on bidding zones (pp. 12-13), the day-ahead market (pp. 35-37), prices (pp. 41-51) and Tables 5 and 6.
-- Used in `02-market.tex`: A side effect is that the zones now rarely have exactly the same price, although the difference is often below one EUR/MWh{} [ei2026sveriges].
-- Supports: In 2025 the four Swedish zones had different prices about 94 percent of the time, largely an effect of flow-based; the differences are often below 1 EUR/MWh. (p. 44)
+- Used in `02-market.tex`: In 2025 there were four different prices about 94% of the time, although in just over half of those periods at least two zones were less than one EUR/MWh{} apart [ei2026sveriges].
+- Supports: In 2025 the four Swedish zones had four different prices about 94 percent of the time, largely an effect of flow-based. In just over half of those periods two or more zones were within 1 EUR/MWh of each other. (p. 44)
 
 ### `energinet2017methodology`
 
 - Link: <https://www.acer.europa.eu/en/Electricity/MARKET-CODES/CAPACITY-ALLOCATION-AND-CONGESTION-MANAGEMENT/16%20CCM/Action%201%20-%20CCM%20Nordic%20explanatory%20docuement.pdf>
 - Read: relevant sections. Chapter 3 (introduction to flow-based, pp. 22-29) and p. 26 on the earlier method; the approved proposal of 16 May 2018 was searched for its use of CNTC.
-- Used in `02-market.tex`: More combinations of trades become possible [energinet2017methodology].
+- Used in `02-market.tex`: More combinations of trades can become possible [energinet2017methodology].
 - Supports: In that example every exchange that is possible with CNTC is also possible with flow-based, while flow-based allows more. (Fig. 3-4, pp. 28-29)
 - Supports: With the older method, capacity must be set aside in advance for flows caused by other trades; if the forecast is wrong the capacity is wasted. Flow-based brings these flows into the auction. (section 3.1, pp. 24-25)
 
@@ -158,7 +159,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://github.com/jeslago/epftoolbox>
 - Read: relevant sections. Source files at commit 47d6e0629f65ebd19d3c12cb5689dbad0c2ea078: LEAR model, scaler, DM, GW and rMAE functions, README, setup.py, LICENSE, published Nord Pool forecasts (CSV); issues 8, 10, 15, 35 and pull request 37. Also the _least_angle.py file of scikit-learn 0.24.2 and 1.0.2, and the source of statsmodels.robust.mad.
-- Used in `04-theory.tex`: This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as older versions of scikit-learn, and through them the reference implementation of LEAR, did without saying so [sklearn2026lassolarsic,epftoolbox2025software].
+- Used in `04-theory.tex`: The reference implementation of LEAR calls that function [epftoolbox2025software] and therefore did the same when run with those versions.
 - Supports: In scikit-learn 0.24.2 the AIC criterion is n times MSE divided by the variance of the target, plus twice the degrees of freedom. The implicit noise variance is therefore the variance of the (scaled) target, not a residual variance. (scikit-learn 0.24.2, linear_model/_least_angle.py, LassoLarsIC.fit)
 - Supports: The scaler called 'Invariant' subtracts the median, divides by the MAD and applies asinh, column by column. It is used on the target of each hour and on all inputs except the 7 weekday dummies. Forecasts are transformed back with sinh, without a bias correction. (_lear.py and epftoolbox/data/_wrangling.py)
 
@@ -198,7 +199,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/0912.0902>
 - Read: relevant sections. arXiv v2. Read sections 1-3 and the discussion.
-- Used in `04-theory.tex`: That a loss function should be announced before anyone forecasts, because it decides which feature of the distribution is the right answer, is argued by [gneiting2011making].
+- Used in `04-theory.tex`: Since the loss function decides which feature of the distribution is the right answer, [gneiting2011making] argues that forecasters should be told in advance either the loss function or the feature that is asked for.
 - Supports: Recommendation: tell forecasters the scoring function, or the functional asked for, in advance. (sections 1 and 4)
 
 ### `gruver2023large`
@@ -212,7 +213,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/2402.18563>
 - Read: relevant sections. arXiv 2402.18563v1 (28 February 2024), main text and result tables; venue data from the NeurIPS page. The final NeurIPS text was not compared.
-- Used in `03-related-work.tex`: On questions about world events, a system built around a language model came close to the average of human forecasters without reaching it [halawi2024approaching].
+- Used in `03-related-work.tex`: On questions about world events, a system built around a language model came close to the combined forecast of a human crowd without reaching it [halawi2024approaching].
 - Supports: A retrieval-augmented language model system answers yes/no questions from forecasting platforms; the 914 test questions were published from June 2023, after the models' training cutoffs. (section 3.1)
 - Supports: Brier score 0.179 against 0.149 for the human crowd; accuracy 71.5% against 77.0%; always answering 50% scores 0.250. (section 6.1, main results table)
 
@@ -220,7 +221,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://www.nottingham.ac.uk/research/groups/grangercentre/documents/17-03.pdf>
 - Read: secondary sources only. The 1997 article is behind a paywall and was not opened. The formula was read in a later paper that shares two of its authors: Harvey, Leybourne and Whitehouse, Granger Centre Discussion Paper 17/03, section 2.
-- Used in `04-theory.tex`: The small-sample correction of [harvey1997testing] multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days.
+- Used in `04-theory.tex`: The small-sample correction of [harvey1997testing] multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days, and compares it with Student's $t$ instead of the normal distribution.
 - Supports: Corrected statistic: DM* = DM x sqrt( [T + 1 - 2h + h(h-1)/T] / T ), compared with Student's t with T - 1 degrees of freedom. (eq. (2), section 2 of Harvey, Leybourne and Whitehouse (2017), attributing it to the 1997 paper)
 - Supports: For h = 1 the factor is sqrt((T-1)/T). (direct consequence of the formula)
 
@@ -260,8 +261,8 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://pmc.ncbi.nlm.nih.gov/articles/PMC10499856/>
 - Read: relevant sections. Published text through Europe PMC: abstract, highlights, taxonomy and model info sheets.
-- Used in `01-introduction.tex`: [kapoor2023leakage] collect surveys that found such leakage in at least 294 papers from 17 fields, and it generally made results look better than they were.
-- Supports: A survey of reviews found leakage in at least 294 papers across 17 fields, leading to overoptimistic results. (abstract; highlights)
+- Used in `01-introduction.tex`: [kapoor2023leakage] collect surveys that found leakage of some form in at least 294 papers from 17 fields, and it generally made results look better than they were.
+- Supports: A survey of reviews found leakage in at least 294 papers across 17 fields, leading to overoptimistic results. The count covers all eight types of leakage in the paper, of which information from the future is one. (abstract; highlights; taxonomy)
 
 ### `karger2025forecastbench`
 
@@ -277,7 +278,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://arxiv.org/abs/1905.07886>
 - Read: working paper version. arXiv 1905.07886v2 (17 September 2020; slightly different title), sections 2, 3.1, 5.1, 5.2 and 6, table 2.
 - Used in `03-related-work.tex`: [kath2021conformal] brought them to power prices, and [lipiecki2024postprocessing] compared them with other ways of turning point forecasts into distributions for Germany and Spain.
-- Used in `04-theory.tex`: [kath2021conformal] find that a conformal method covered close to its target on the Nordic system price of 2013, but not on every market.
+- Used in `04-theory.tex`: [kath2021conformal] find that conformal intervals covered close to their target on the Nordic system price in the second half of 2013, but not on every market.
 - Supports: Daily coverage of nominal 90% intervals on Nord Pool ranged from 89.5 to 90.3% for normalized conformal with lasso, nearest neighbours or support vectors, against 80.9% for quantile regression averaging; on GEFCom2014 no method reached 90% (82.1 to 87.7%). (table 2)
 - Supports: Normalized conformal prediction was equal to or better than the benchmarks in Winkler score, pinball loss and coverage tests, but no single model was best in every market. (sections 5.2 and 6)
 
@@ -285,8 +286,8 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://papers.nips.cc/paper_files/paper/2017/file/6449f44a102fde848669bdd9eb6b76fa-Paper.pdf>
 - Read: full text. Main paper PDF from the NeurIPS proceedings (sections 1-6; the supplement was not read).
-- Used in `04-theory.tex`: LightGBM [ke2017lightgbm] makes the search for splits fast by sorting each input into at most 255 bins, and grows trees leaf by leaf: it always splits the leaf with the largest gain, where a leaf with $n_\ell$ rows contributes $(\sum g_i)^2/n_\ell$.
-- Supports: Histogram algorithm: feature values are put into bins; building histograms costs O(#data x #feature) and dominates finding splits, O(#bin x #feature). This idea is from earlier work. (section 2.1)
+- Used in `04-theory.tex`: LightGBM [ke2017lightgbm] makes the search for splits fast by sorting each input into bins, at most 255 by default [lightgbm2026parameters], and grows trees leaf by leaf: it always splits the leaf with the largest gain, where a leaf with $n_\ell$ rows contributes $(\sum g_i)^2/n_\ell$, the amount by which the squared error in the leaf falls when the leaf predicts the mean of its $g_i$ instead of zero.
+- Supports: Histogram algorithm: feature values are put into bins, which makes the search for splits fast. This idea is from earlier work. The number 255 is not in the paper but in the LightGBM documentation. (section 2.1)
 - Supports: Trees are grown leaf-wise in the experiments. Training is reported as up to over 20 times faster at almost the same accuracy. (section 5; abstract)
 
 ### `kish1965survey`
@@ -315,16 +316,18 @@ These should be fetched through a library, to replace an abstract, a working pap
 ### `lago2021forecasting`
 
 - Link: <https://arxiv.org/abs/2008.08004>
-- Read: relevant sections. arXiv v2 (21 Dec 2020): sections 2.4 to 8 with Tables 1 to 4 and equations 2 to 15. Published version not opened, so section and table numbers are those of arXiv v2.
+- Read: relevant sections. arXiv v2 (21 Dec 2020), sections 2.4 to 8 with Tables 1 to 4, and the published article (open copy in TU Delft's repository): Table 3 (p. 15) and the test results (p. 16). Other section and table numbers are those of arXiv v2.
 - Used in `03-related-work.tex`: [lago2021forecasting] answered with open data for five markets, open code for two strong benchmarks, one linear (LEAR) and one a deep neural network, and a list of recommended practices: at least a year of test data, daily recalibration, relative errors and statistical tests.
-- Used in `03-related-work.tex`: In the benchmark of [lago2021forecasting], an average of networks had a lower error than an average of LEAR models in all five markets, by a small margin on the Nordic system price.
+- Used in `03-related-work.tex`: In the benchmark of [lago2021forecasting], an average of networks had a lower mean absolute error than an average of LEAR models in all five markets.
+- Used in `03-related-work.tex`: Averages of different models are hard to beat in many fields [timmermann2006forecast], and in the benchmark of [lago2021forecasting] averages did better than the single models they consist of.
 - Used in `04-theory.tex`: [lago2021forecasting] use last week's prices, and I follow them so that the definitions agree.
 - Used in `04-theory.tex`: The multivariate version of the Diebold--Mariano test [ziel2018dayahead,lago2021forecasting] reduces each day to one number, the loss differential (formula) where $L_t$ is the mean absolute error over the hours of day $t$.
 - Used in `04-theory.tex`: Conclusions follow the version with $\hat\gamma_0$, as in [lago2021forecasting].
 - Used in `07-models.tex`: Differences from [lago2021forecasting].
-- Used in `08-backtest.tex`: [lago2021forecasting] report an rMAE of 0.420 for their LEAR ensemble on the Nordic system price.
+- Used in `08-backtest.tex`: [lago2021forecasting] report an rMAE of 0.420 for their LEAR ensemble on prices from Nord Pool, which I take to be the Nordic system price.
 - Supports: Recommended practice: a test period of at least one year, comparison with open state-of-the-art benchmarks, open data, rMAE as main metric, statistical tests, daily recalibration, hyperparameters fixed on a validation set, a test set that is the last segment of the data, full reporting of data split and inputs, and reported computation time. (Section 5 and checklist in section 7)
-- Supports: In the multivariate GW test with the L1 norm, the DNN ensemble is significantly better than every other model in all five markets, and the LEAR ensemble is significantly better than each single LEAR model. (Section 6.2, Figure 5, eq. (15))
+- Supports: Nord Pool, ensembles (rMAE): LEAR ensemble 0.420 in both versions; DNN ensemble 0.407 in the published article and 0.403 in arXiv v2. The DNN ensemble has the lower rMAE in all five markets. (Table 3; published version p. 15)
+- Supports: In the multivariate GW test the DNN ensemble is significantly better than the other models, with one exception: against the LEAR ensemble on Nord Pool the difference is not statistically significant. (arXiv v2 did not make this exception.) (published version, p. 16)
 - Supports: LEAR is 24 separate linear models, one per delivery hour, each with 247 inputs: 96 lagged prices (all 24 hours of days d-1, d-2, d-3 and d-7), 144 exogenous inputs (two series, 24 hours, days d, d-1 and d-7) and 7 weekday dummies. The coefficients are estimated with the lasso. (Section 4.2, eqs (2) and (3))
 
 ### `laio2007verification`
@@ -347,6 +350,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://raw.githubusercontent.com/microsoft/LightGBM/v4.7.0/src/objective/regression_objective.hpp>
 - Read: relevant sections. Files at tag v4.7.0 (base https://raw.githubusercontent.com/microsoft/LightGBM/v4.7.0/): docs/Parameters.rst, docs/Features.rst, src/objective/regression_objective.hpp, src/boosting/gbdt.cpp, src/treelearner/serial_tree_learner.cpp, src/treelearner/feature_histogram.hpp. The quantile class was compared with tags 4.5.0 and 4.6.0: identical.
 - Used in `04-theory.tex`: [friedman2001greedy] does this for the median, and LightGBM for any quantile [lightgbm2026parameters].
+- Used in `04-theory.tex`: LightGBM [ke2017lightgbm] makes the search for splits fast by sorting each input into bins, at most 255 by default [lightgbm2026parameters], and grows trees leaf by leaf: it always splits the leaf with the largest gain, where a leaf with $n_\ell$ rows contributes $(\sum g_i)^2/n_\ell$, the amount by which the squared error in the leaf falls when the leaf predicts the mean of its $g_i$ instead of zero.
 - Supports: num_leaves (default 31) is the maximum number of leaves of one tree; growth is leaf-wise (best-first): split the leaf with the largest loss reduction. This can overfit small data sets. (Parameters.rst l. 227; Features.rst)
 - Supports: Quantile objective at level a: gradient = 1 - a if prediction >= label, else -a; hessian = 1 (both multiplied by the row weight if weights are given). This is the (sub)gradient of the pinball loss with a constant in place of the second derivative. (regression_objective.hpp l. 494-519)
 - Supports: The start value is the a-quantile of the labels. (regression_objective.hpp l. 525-537)
@@ -398,8 +402,8 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://www.mdpi.com/1996-1073/11/9/2364>
 - Read: relevant sections. Published open-access PDF: sections 1, 2, 3.1 (Table 1) and 4.
-- Used in `03-related-work.tex`: The length of the calibration window matters, and averaging over short and long windows is safer than picking one [marcjasz2018selection].
-- Used in `04-theory.tex`: Averaging forecasts from a few short and a few long windows avoids the choice and has worked well for electricity prices, in studies that include the Nordic system price [marcjasz2018selection].
+- Used in `03-related-work.tex`: The number of past days used for estimation, called the calibration window in this literature, matters, and averaging over short and long windows is safer than picking one [marcjasz2018selection].
+- Used in `04-theory.tex`: Averaging forecasts from a few short and a few long windows avoids having to pick one and has worked well for electricity prices, in studies that include the Nordic system price [marcjasz2018selection].
 - Supports: Calibration windows from 28 to 1092 days are compared on the Nord Pool system price, PJM and the German-Austrian EPEX market. For Nord Pool the data run from 1 Jan 2013 to 31 Jul 2018, with a 945-day test period. (Section 2)
 - Supports: Nord Pool, MAE of an autoregressive expert model on asinh-transformed prices: 2.052 (56 days), 2.052 (364 days), 2.002 (728 days), 1.960 (1092 days). Averaging three short and three long windows gives 1.838. (Table 1)
 - Supports: Long windows give precise estimates and short windows adapt faster to change; averaging a few short and a few long windows is robust, while choosing one window in advance is risky. (Sections 1 and 4)
@@ -472,24 +476,24 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://osf.io/2dxu5>
 - Read: working paper version. OSF preprint 2dxu5, pages 1 to 12. The published version is free on PMC (PMC5856500) but could not be opened by machine; wording was not compared.
-- Used in `03-related-work.tex`: Pre-registration means writing down the hypotheses and the analysis before the data exist, so that a reader can tell a test from an explanation found afterwards [nosek2018preregistration].
+- Used in `03-related-work.tex`: Pre-registration means writing down the hypotheses and the analysis before the outcomes are seen, so that a reader can tell a test from an explanation found afterwards [nosek2018preregistration].
 - Supports: Preregistration means fixing the analysis plan before seeing the outcomes; it separates prediction (testing) from postdiction (explaining afterwards). (introduction, preprint pp. 1-5)
 
 ### `nowotarski2018recent`
 
 - Link: <https://ideas.repec.org/p/wuu/wpaper/hsc1607.html>
-- Read: abstract only. Abstract of working paper HSC/16/07 on RePEc. The working-paper server returns 404 and the published version is behind a paywall.
+- Read: working paper version. Working paper HSC/16/07 (Internet Archive): abstract and section 1. The published version is behind a paywall.
 - Used in `03-related-work.tex`: A point forecast hides how sure the model is, and research on price forecasting was slow to change that [nowotarski2018recent].
 - Supports: Tutorial review of probabilistic electricity price forecasting, with guidelines on methods, measures and tests, built on the principle of maximising sharpness subject to reliability. (Abstract)
-- Supports: Research on electricity price forecasting had until then concentrated mostly on point forecasts. (Abstract)
+- Supports: Research had concentrated mostly on point forecasts; probabilistic forecasting of electricity prices got little attention for about a decade before 2014. (abstract; section 1)
 
 ### `paleka2025pitfalls`
 
 - Link: <https://arxiv.org/abs/2506.00723>
 - Read: relevant sections. arXiv 2506.00723v1 (31 May 2025), sections 1 to 3.1.
-- Used in `03-related-work.tex`: [paleka2025pitfalls] conclude that the cleanest test is to ask about open questions and wait.
+- Used in `03-related-work.tex`: [paleka2025pitfalls] describe asking about open questions and waiting for the answers as the most reliable test, though a slow one.
 - Used in `04-theory.tex`: The release date can, and it is an upper bound: a model cannot contain what happened after it was published, as long as it is not changed [paleka2025pitfalls].
-- Supports: The cleanest test of a language model forecaster is to ask about open questions and wait for the outcome; tests on past events are quicker but can leak in several ways. (section 2)
+- Supports: Asking about open questions and waiting for the outcome is called the gold standard, but it is too slow for quick evaluation; tests on past events are quicker but can leak in several ways. (section 1, introduction; section 2)
 - Supports: A model's release date is a strict upper bound on its knowledge cutoff, provided weights and system prompt do not change afterwards. (section 2, possible solutions)
 
 ### `regeringen2026andring`
@@ -506,7 +510,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Read: full text. arXiv 1905.03222 in full; NeurIPS version sections 4 and 6; NeurIPS supplement appendices B and C (lemmas and proofs).
 - Used in `03-related-work.tex`: The version used in this project, conformalised quantile regression, comes from [romano2019conformalized].
 - Used in `04-theory.tex`: The version used here is conformalised quantile regression, CQR [romano2019conformalized].
-- Used in `04-theory.tex`: [romano2019conformalized] also give a version with one adjustment per side, at the price of wider intervals.
+- Used in `04-theory.tex`: [romano2019conformalized] also give a version with one adjustment per side, which gives wider intervals.
 - Supports: Interval [qlo(x) - Q, qhi(x) + Q], with Q the (1-alpha)(1+1/|I2|)-th empirical quantile of the scores on the calibration set I2, i.e. the ceil((|I2|+1)(1-alpha))-th smallest. (section 4, eqs. (7)-(8) in NeurIPS, (10)-(11) in arXiv; lemma 2)
 - Supports: The symmetric version may spread its errors unevenly between the tails; the price of controlling each tail is somewhat longer intervals. (section 4, text around theorem 2)
 - Supports: In the experiments the asymmetric version raised the average length from 1.40 to 1.58 for neural networks (coverage about the same) and from 1.40 to 1.57 for random forests (coverage 90.34 to 90.94). (section 6, NeurIPS version (arXiv prints 1.41 to 1.57 and 90.33 to 90.99))
@@ -525,8 +529,10 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://api.scb.se/OV0104/v1/doris/en/ssd/START/EN/EN0105/>
 - Read: relevant sections. Database tables queried through SCB's open API for 2024 and 2025 and the documentation of the statistics (en0105_staf_2025a_261008.pdf, pp. 7-8).
 - Used in `02-market.tex`: Most of the hydropower and more than half of the wind power are in the two northern zones, SE1 and SE2, and all nuclear power is in SE3, where most of the electricity is used [scb2026electricity].
+- Used in `02-market.tex`: SE4 in the far south produces little [scb2026electricity] and has cables to Denmark, Germany, Poland and Lithuania [svk2026network], so it is the zone most exposed to prices on the continent.
 - Supports: SE1 and SE2 together have 83 percent of the hydro and 59 percent of the wind generation; all nuclear is in SE3. (computed from table AnlInstEffBrProd; nuclear also stated in the documentation, pp. 7-8)
 - Supports: SE1: hydro 19.4 and wind 6.8 TWh. SE2: hydro 36.8 and wind 16.4. SE3: nuclear 46.4, wind 10.5, hydro 10.3, thermal 6.2, solar 2.9. SE4: wind 5.5, thermal 2.7, solar 1.3, hydro 0.9. (table AnlInstEffBrProd, year 2025)
+- Supports: Final use without losses 2025: 123.1 TWh, of which SE1 8.6, SE2 11.6, SE3 62.8 and SE4 17.0 percent. (table ElAnvSNI2007ArN, year 2025)
 
 ### `sensfuss2008merit`
 
@@ -539,30 +545,31 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://raw.githubusercontent.com/scikit-learn/scikit-learn/1.9.0/sklearn/linear_model/_least_angle.py>
 - Read: relevant sections. Source file at tag 1.9.0 (class LassoLarsIC, lines 2033-2353), user guide https://raw.githubusercontent.com/scikit-learn/scikit-learn/1.9.0/doc/modules/linear_model.rst (lines 398-497), and the same class at tags 1.0.1, 1.0.2, 1.1.0, 1.7.2, 1.8.0, 1.9.1, 1.10.0 (compared by diff), plus the 1.0 and 1.1 change logs.
-- Used in `04-theory.tex`: This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as older versions of scikit-learn, and through them the reference implementation of LEAR, did without saying so [sklearn2026lassolarsic,epftoolbox2025software].
+- Used in `04-theory.tex`: This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as scikit-learn did up to version 1.0.1 without documenting it [sklearn2026lassolarsic].
 - Supports: Default noise_variance = None: sigma2 is the residual variance of an OLS fit on ALL features, RSS_ols/(n - p - 1) with an intercept. (l. 2300-2305 and 2319-2353)
-- Supports: Up to 1.0.1 the criterion was n*MSE/var(y) + c*df, i.e. var(y) was used as noise variance. The corrected criterion and noise_variance came with pull request 21481. (tag 1.0.1 l. 2188-2204; whats_new v1.1 l. 943-947 and 985-989)
+- Supports: Up to 1.0.1 the criterion used var(y) as noise variance, which the documentation did not say. The corrected criterion came with pull request 21481, in version 1.0.2. (tag 1.0.1 l. 2188-2204; change log)
 
 ### `svk2026network`
 
 - Link: <https://www.svk.se/49011f/contentassets/d92ea45b663f4e1f839d025479182f13/svk_natutveckling_nup_2026-2035_eng.pdf>
-- Read: relevant sections. Pages 27-29 with Table 3 (106 pp. in all).
-- Used in `02-market.tex`: SE4 in the far south produces little and has cables to Denmark, Germany, Poland and Lithuania [svk2026network], so it is the zone most exposed to prices on the continent.
+- Read: relevant sections. Pages 27-29 with Table 3, and pp. 60 and 62 on the cables (106 pp. in all).
+- Used in `02-market.tex`: SE4 in the far south produces little [scb2026electricity] and has cables to Denmark, Germany, Poland and Lithuania [svk2026network], so it is the zone most exposed to prices on the continent.
 - Supports: Sweden has been divided into four bidding zones since 2011, based on bottlenecks in the grid. SE1 and SE2 have a surplus, mostly hydro and wind; SE3 and SE4 usually have a deficit. (p. 27)
+- Supports: SE4 has cables to Lithuania (from Nybro), to Denmark and Germany (from Skåne) and to Poland (from Karlshamn). (pp. 28, 60 and 62)
 
 ### `tan2024language`
 
 - Link: <https://arxiv.org/abs/2406.16964>
 - Read: relevant sections. arXiv 2406.16964v2 (26 October 2024): main text and tables 3, 6, 7 and 8; venue data from the NeurIPS page.
-- Used in `03-related-work.tex`: [tan2024language] took three published methods that contain a language model, removed it, and usually got better results.
+- Used in `03-related-work.tex`: [tan2024language] took three published methods that contain a language model, and removed it or replaced it with a single layer trained from scratch.
 - Supports: Takes three methods built on a pretrained language model (OneFitsAll, Time-LLM, CALF) and removes or replaces the language model, on 13 data sets with two error measures. (sections 3 and 4)
-- Supports: Versions without the language model were better in 26 of 26 cases for Time-LLM, 22 of 26 for CALF and 19 of 26 for OneFitsAll. (table 3)
+- Supports: Three simpler versions were tested: without the language model, or with one attention layer or one transformer block in its place. The original method was beaten by at least one of them in 26 of 26 cases for Time-LLM, 22 of 26 for CALF and 19 of 26 for OneFitsAll. (section 3.2; table 3)
 
 ### `tangeras2018real`
 
 - Link: <https://www.ifn.se/media/vafk2pgi/wp1009.pdf>
 - Read: working paper version. IFN Working Paper No. 1009, 27 June 2014: abstract, introduction (pp. 2-4) and the set-up of the model. Metadata of the journal article checked in Crossref.
-- Used in `02-market.tex`: Water used today cannot be used in February, so the owner offers it at what it is expected to be worth later, the water value [tangeras2018real].
+- Used in `02-market.tex`: This is called the water value [tangeras2018real].
 - Supports: The marginal cost of reservoir hydro is mainly the opportunity cost of water, the water value: water used today cannot be used later. (working paper, section 1, p. 2)
 - Supports: The water value depends on the producer's expectations about future prices and conditions, so outsiders cannot observe it. (working paper, section 1, p. 2)
 
@@ -570,7 +577,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://sites.stat.washington.edu/courses/stat527/s13/readings/j_royal_stat_soc_b1996.pdf>
 - Read: relevant sections. Published version (university course copy). Read sections 1 and 2 (pp. 267-272).
-- Used in `04-theory.tex`: [tibshirani1996regression] adds a price per unit of coefficient.
+- Used in `04-theory.tex`: [tibshirani1996regression] adds a cost for the size of the coefficients.
 - Supports: Definition in bound form: minimise sum_i (y_i - a - sum_j b_j x_ij)^2 subject to sum_j |b_j| <= t, with standardised predictors. (eq. (1), p. 268)
 - Supports: Orthonormal design (X'X = I): lasso estimate = sign(b_ols_j) * (|b_ols_j| - gamma)_+, with gamma fixed by sum|b_j| = t (soft thresholding). Ridge gives b_ols/(1+gamma); best-subset selection is hard thresholding. (eq. (3) and section 2.2, p. 269; Fig. 1)
 
@@ -578,7 +585,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/1111.0653>
 - Read: relevant sections. arXiv v4. Read sections 1-3 (statements, remarks and special cases).
-- Used in `04-theory.tex`: For a fixed $\lambda$ it is right on average: the search adds degrees of freedom, the shrinkage removes as many, and the expected number of non-zero coefficients equals the degrees of freedom [zou2007degrees], also when there are more inputs than observations, provided the kept columns are linearly independent [tibshirani2012degrees].
+- Used in `04-theory.tex`: This holds even when there are more inputs than observations, provided the kept columns are linearly independent, and the reason is that the search adds degrees of freedom while the shrinkage removes as many [tibshirani2012degrees].
 - Supports: For any X (also p > n) and fixed lambda, with y ~ N(mu, sigma^2 I): df(X beta_hat) = E[rank(X_E)], E the equicorrelation set. (Theorem 1)
 - Supports: Intuition: searching for variables adds df, shrinkage removes df, and for the lasso the two offset exactly in expectation. (sections 3.5-3.6)
 
@@ -586,7 +593,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://rady.ucsd.edu/_files/faculty-research/timmermann/forecast-combinations.pdf>
 - Read: working paper version. Author version dated 27 August 2005, 78 pp. Read sections 2.3, 2.4, 7.1 and parts of 7.5.
-- Used in `03-related-work.tex`: And averages of different models are hard to beat, in this field and in general [timmermann2006forecast].
+- Used in `03-related-work.tex`: Averages of different models are hard to beat in many fields [timmermann2006forecast], and in the benchmark of [lago2021forecasting] averages did better than the single models they consist of.
 - Used in `04-theory.tex`: The best weight on the first forecast is $(\sigma_2^2-\sigma_{12})/(\sigma_1^2+\sigma_2^2-2\sigma_{12})$ [timmermann2006forecast].
 - Supports: Two unbiased forecasts, error variances s1^2, s2^2, covariance s12: optimal weight on the first is (s2^2 - s12)/(s1^2 + s2^2 - 2 s12); the resulting variance s1^2 s2^2 (1 - rho^2)/(s1^2 + s2^2 - 2 rho s1 s2) is never larger than the smaller of the two variances. (eqs (10)-(13), section 2.3 (2005 version))
 - Supports: Empirically, simple combinations often beat schemes that estimate optimal weights; reasons given are estimation error in the weights and instability of the models. The case for equal weights weakens when error variances differ much. (section 7.1)
@@ -595,18 +602,18 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://www.mdpi.com/1996-1073/9/8/621>
 - Read: full text. Published open-access PDF, sections 1 to 5 with Table 1.
-- Used in `03-related-work.tex`: For linear models, letting the lasso choose among many inputs tends to do better than a short list chosen by experts, though not everywhere: on Nordic data the best expert model of [uniejewski2016automated] was slightly ahead of the lasso.
+- Used in `03-related-work.tex`: For linear models, letting the lasso choose among many inputs tends to do better than a short list chosen by experts, though not everywhere: on Nordic data the best expert model of [uniejewski2016automated] was slightly ahead of the lasso, though not of a close relative, the elastic net.
 - Supports: Nord Pool, weekly weighted MAE in percent: naive 11.14, simplest expert model 9.74, best expert model 8.21, full regression with all 107 parameters by least squares 10.13, lasso 8.42, elastic net (mixing parameter 0.75) 8.06. (Table 1)
 - Supports: Selection and shrinkage methods generally do better than expert-built models, and the elastic net is best on the whole. Ridge and stepwise regression are not recommended, and least squares on all inputs does poorly. (Sections 4 and 5)
 
 ### `uniejewski2018variance`
 
 - Link: <https://ideas.repec.org/p/wuu/wpaper/hsc1701.html>
-- Read: abstract only. Abstract of working paper HSC/17/01 on RePEc. The working-paper server returns 404 and the published version is behind a paywall.
+- Read: working paper version. Working paper HSC/17/01 (Internet Archive): abstract, introduction and Table II. The published version is behind a paywall.
 - Used in `03-related-work.tex`: Prices are transformed to tame the spikes [uniejewski2018variance,ziel2018dayahead].
 - Used in `04-theory.tex`: [uniejewski2018variance] compare sixteen alternatives for this reason.
 - Supports: The logarithm cannot be used when prices are close to zero or negative, which motivates other variance stabilising transformations. (Abstract)
-- Supports: Sixteen transformations are compared on 12 datasets; the probability integral transform to a normal distribution performs best and is significantly better than many alternatives. (Abstract)
+- Supports: Sixteen variance stabilising transformations are compared on 12 datasets; the plain logarithm is not feasible with prices close to zero or negative. (abstract; introduction; Table II)
 
 ### `vovk2005algorithmic`
 
@@ -618,10 +625,10 @@ These should be fetched through a library, to replace an abstract, a working pap
 ### `weron2014electricity`
 
 - Link: <https://doi.org/10.1016/j.ijforecast.2014.08.008>
-- Read: abstract only. Abstract. The article is open access (CC BY-NC-ND) on ScienceDirect but the site refuses automated downloads, and the working-paper server returns 404.
+- Read: working paper version. Working paper HSC/14/07: abstract and section 4.5.1. The article is open access on ScienceDirect, but the site refuses automated downloads.
 - Used in `03-related-work.tex`: [weron2014electricity] reviewed the field and called for common datasets, common evaluation and tests of significance.
 - Supports: Review of about 15 years of electricity price forecasting: it explains the available approaches, their strengths and weaknesses, and discusses directions for the future. (Abstract)
-- Supports: It calls for objective comparisons that use the same datasets, the same error evaluation procedures and tests of statistical significance. (Abstract)
+- Supports: It calls for comparative studies that use the same datasets, the same robust error evaluation procedures and statistical tests of significance. (abstract; section 4.5.1)
 
 ### `zaffran2022adaptive`
 
@@ -651,6 +658,6 @@ These should be fetched through a library, to replace an abstract, a working pap
 ### `zou2007degrees`
 
 - Link: <https://arxiv.org/abs/0712.0881>
-- Read: relevant sections. arXiv v1 (reprint of the published article). Read sections 1, 2, 3 and 5.
-- Used in `04-theory.tex`: For a fixed $\lambda$ it is right on average: the search adds degrees of freedom, the shrinkage removes as many, and the expected number of non-zero coefficients equals the degrees of freedom [zou2007degrees], also when there are more inputs than observations, provided the kept columns are linearly independent [tibshirani2012degrees].
+- Read: relevant sections. arXiv v1 (reprint of the published article). Read sections 1, 2, 3 and 5. That the search adds and the shrinkage removes degrees of freedom is said by Tibshirani and Taylor (2012), not here.
+- Used in `04-theory.tex`: For a fixed $\lambda$ it is right on average: the expected number of non-zero coefficients equals the degrees of freedom [zou2007degrees].
 - Supports: THEOREM 1 (exact): for every fixed lambda, df(lambda) = E|B_lambda|, where B_lambda is the set of nonzero lasso coefficients. So the number of nonzeros is an exactly unbiased estimate of df in finite samples. (Theorem 1 and eq. (2.2), section 2)

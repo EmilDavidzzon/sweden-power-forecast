@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import tomllib
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 import numpy as np
@@ -40,13 +41,21 @@ from spf.report.names import (
 DASH = "--"  # what a missing value looks like
 
 
+def rounded(value: float, digits: int) -> float:
+    """Rounded to ``digits`` decimals with halves away from zero, as readers expect (22.5 is 23)."""
+    exact = Decimal(repr(round(float(value), 10)))  # 0.285 * 100 is 28.499999999999996
+    return (
+        float(exact.quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP)) + 0.0
+    )  # no negative zero
+
+
 def number(value: Any, digits: int = 1, plus: bool = False) -> str:
     """A number for the text: a real minus sign and a thin space between thousands."""
     if value is None or pd.isna(value):
         return DASH
-    rounded = round(float(value), digits) + 0.0  # no negative zero
-    text = f"{abs(rounded):,.{digits}f}".replace(",", r"\,")
-    sign = r"\ensuremath{-}" if rounded < 0 else "+" if plus and rounded > 0 else ""
+    shown = rounded(value, digits)
+    text = f"{abs(shown):,.{digits}f}".replace(",", r"\,")
+    sign = r"\ensuremath{-}" if shown < 0 else "+" if plus and shown > 0 else ""
     return sign + text
 
 
@@ -224,9 +233,9 @@ def market(data: ReportData) -> dict[str, str]:
             f"MktDailyCorr{z}": number(daily.autocorr(1), 2),
         }
     for low, high in (("SE1", "SE2"), ("SE2", "SE3"), ("SE3", "SE4")):
-        gap = wide[high] - wide[low]
+        gap = (wide[high] - wide[low]).abs()
         pair = ZONE_MACRO[low] + ZONE_MACRO[high]
-        out[f"MktEqual{pair}"] = percent((gap.abs() < 0.01).mean())
+        out[f"MktEqual{pair}"] = percent((gap < 0.01).mean())
         out[f"MktGap{pair}"] = number(gap.mean())
     years = prices["delivery_day"].map(lambda d: d.year)
     for (year, zone), mean in prices.groupby([years, "zone"])["eur_mwh"].mean().items():

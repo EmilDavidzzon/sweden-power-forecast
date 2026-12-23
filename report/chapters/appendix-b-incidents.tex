@@ -5,13 +5,13 @@
 
 GitHub's scheduler can start a run many hours late. On 10 and 11 December 2026 it started runs shortly after midnight that were meant for the morning before, 15 to 17 hours late. The program then looked at the clock, saw that a new day had begun, and forecast the \emph{next} delivery day, long before that day's weather forecast existed.
 
-For delivery day 11 December all seven forecasts were issued at 23:43 UTC on 9 December, with a weather forecast that was a day older than intended. For 12 December the two naive models, both tree models and Claude were issued at 23:33 UTC on 10 December without any weather forecast. LEAR and the ensemble followed 73 minutes later with a substitute from another archive. The past prices were complete in all cases.
+For delivery day 11 December all seven forecasts were issued at 23:43 UTC on 9 December, with a weather forecast that was a day older than intended. For 12 December the two naive models, both tree models and Claude were issued at 23:33 UTC on 10 December without any weather forecast. LEAR and the ensemble followed 72 minutes later with the latest weather forecast then available. The past prices were complete in all cases.
 
 The forecasts were on time, and the first one on time is the official one. They were therefore neither replaced nor removed. Since 11 December a run before 06:30 UTC does nothing, and the models wait for the weather. Section~\ref{sec:sensitivity} repeats the comparisons without the two days. The weather runs that were missed must never be downloaded afterwards. They would enter the training data of later days, and the forecasts made since could then no longer be reproduced.
 
 \section{The audit of December 2026}
 
-After twenty scored days I had the whole record checked by a program that does not use the project's own scoring code. All forecast files matched their fingerprints, every forecast was on time, and the 5\,040 stored daily figures agreed with the recomputed ones to the 14th decimal, with one exception. Table~\ref{tab:audit} lists the findings that matter for the results. The full account is in \code{docs/audit/2026-12.md} in the repository.
+After twenty scored days I had the whole record checked by a program that does not use the project's own scoring code. All forecast files matched their fingerprints, every forecast was on time, and the stored daily figures, 5\,040 fields of which 960 are empty by design, agreed with the recomputed ones to the 13th decimal, with one exception. Table~\ref{tab:audit} lists the findings that matter for the results. The full account is in \code{docs/audit/2026-12.md} in the repository.
 
 \begin{table}[htbp]
 \centering\small
@@ -25,9 +25,9 @@ The code would have shown significance tests from day 30. The registration says 
 \addlinespace
 H4 was not implemented as two-sided, H5 was tested in the wrong direction, and Holm's correction was missing. & Implemented as registered and tested on simulated data. \\
 \addlinespace
-One stored figure breaks the rule for ties: \code{claude\_v1}, SE1, 11 December, cheapest three hours. Two periods had the same forecast, and a rounding error in the 16th digit chose the later one, which happened to be the right one. Stored: no extra cost. By the rule: 1.93 \eurmwh. & The stored figure stays, because stored scores are never changed. Later ties go to the earliest period. No error measure used in a hypothesis is affected. \\
+One stored result breaks the rule for ties: \code{claude\_v1}, SE1, 11 December, cheapest three hours. Two periods had the same forecast, and a rounding error in the 16th digit chose the later one, which happened to be the right one. Stored: no extra cost. By the rule: 1.93 \eurmwh. & The stored result, two figures, stays, because stored scores are never changed. Later ties go to the earliest period. No error measure used in a hypothesis is affected. \\
 \addlinespace
-The tree models give slightly different forecasts on different processors. & Explained below. The replay now uses the setting of the original run. \\
+The tree models give slightly different forecasts on different processors. & Explained after the table. The replay now uses the setting of the original run. \\
 \addlinespace
 The files of the naive models of 19 December say that substitute weather was used. They use no weather. & Corrected for new files. Old files are not changed. \\
 \bottomrule

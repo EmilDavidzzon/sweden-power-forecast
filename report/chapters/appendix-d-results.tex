@@ -1,7 +1,7 @@
 \chapter{Full results}
 \label{app:results}
 
-Table~\ref{tab:live-full} gives every error measure for every model and zone on live data. RMSE is the root mean squared error within the day, averaged over days. DME is the absolute error of the forecast of the day's mean price. ``Cov.'' and ``Width'' refer to the 80\% interval over all scored days, so for the two GBMs they mix days before and after the first calibrated day, and Table~\ref{tab:live-intervals} is the one to use for them. ``Regret'' is the extra cost of the cheapest three hours. No model is best on every measure by design, and nothing here has been tested.
+Table~\ref{tab:live-full} gives every error measure for every model and zone on live data. RMSE is the root mean squared error within the day, averaged over days. DME, the daily mean error, is the absolute error of the forecast of the day's mean price. ``Cov.'' and ``Width'' refer to the 80\% interval over all scored days, so for the two GBMs they mix days before and after the first calibrated day, and Table~\ref{tab:live-intervals} is the one to use for them. ``Regret'' is the extra cost of the cheapest three hours. Nothing here has been tested.
 
 \longtablefile{live-full}{tab:live-full}{Live results, all error measures}{Live results by model and zone, all error measures, \LaunchDay{} to \LastDay. Errors, widths and regret in \eurmwh, rMAE relative to ``Naive last week''.}
 

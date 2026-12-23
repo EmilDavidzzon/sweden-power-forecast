@@ -311,7 +311,7 @@ def cqr(_: ReportData) -> Figure:
     inside = (y >= result["low"]) & (y <= result["high"])
     ax.plot(x[inside], y[inside], "o", color=INK, label="Price, covered at the end")
     ax.plot(x[~inside], y[~inside], "X", color=SECOND, markersize=6, label="Price, missed")
-    ax.set(xlabel="Hour in the calibration window", ylabel=PRICE, ylim=(15, 85), xlim=(0.5, 10.5))
+    ax.set(xlabel="Hour in the example", ylabel=PRICE, ylim=(15, 85), xlim=(0.5, 10.5))
     ax.xaxis.set_major_locator(MultipleLocator(1))
     ax.xaxis.grid(False)
     _legend_below(fig, ax)

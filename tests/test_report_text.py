@@ -9,16 +9,19 @@ import pandas as pd
 import pytest
 
 from spf.config import REPO_ROOT
+from spf.eval.phase import Phase
 from spf.report import markdown, tables, text
 from spf.report.names import MODELS, ZONES
-from spf.report.numbers import as_tex
+from spf.report.numbers import as_tex, number, percent
 
 from .test_hypotheses import LAUNCH
 
 CLAIMS = re.compile(r"signific|prove|outperform|because|p-value|\$p\$|supported", re.I)
 
 
-def scores(maes: dict[str, list[float | None]], zones=ZONES) -> SimpleNamespace:
+def scores(
+    maes: dict[str, list[float | None]], zones=ZONES, now: Phase = Phase.DESCRIPTIVE
+) -> SimpleNamespace:
     """Daily MAE per model, the same in every zone; None is a day the model was not scored."""
     rows = [
         {"model_id": m, "zone": z, "target_day": LAUNCH + timedelta(days=i), "mae": v}
@@ -35,6 +38,7 @@ def scores(maes: dict[str, list[float | None]], zones=ZONES) -> SimpleNamespace:
         last_day=last,
         day=(last - LAUNCH).days + 1,
         n_days=frame["target_day"].nunique(),
+        phase=now,
     )
 
 
@@ -59,6 +63,20 @@ def test_changed_ranking_changes_the_sentence() -> None:
 def test_tie_as_printed_is_called_a_tie() -> None:
     out = text.accuracy(scores(constant(2, claude_v1=[20.01] * 2, ensemble_v1=[19.99] * 2)))
     assert "the ensemble and Claude share the lowest mean absolute error" in out
+
+
+def test_models_are_not_compared_before_day_30() -> None:
+    data = scores(constant(20), now=Phase.START)
+    assert "too few to rank" in text.accuracy(data)
+    assert "lie between 20.0 and 50.0 EUR/MWh" in text.results(data)
+    named = [text.IN_SENTENCE[m] for m in MODELS]
+    assert not [name for name in named if name in text.accuracy(data) + text.results(data)]
+    assert "not compared" in text.sensitivity(data)
+
+
+def test_halves_are_rounded_away_from_zero() -> None:
+    assert [percent(x) for x in (0.225, 0.175, 0.285)] == [r"23\%", r"18\%", r"29\%"]
+    assert number(-0.25) == r"\ensuremath{-}0.3" and number(-0.04) == "0.0"
 
 
 def test_one_day() -> None:
@@ -109,7 +127,7 @@ def test_findings_name_the_direction() -> None:
     wrong = finding(supported=False, p_value_holm=1.0, mean_differential=5.0)
     assert "the error of the similar-day benchmark was 5.0" in wrong
     assert "opposite of the registered direction" in wrong
-    assert finding(robust=False).endswith("the version with a HAC variance says the opposite.")
+    assert "only one of the two versions of the test" in finding(robust=False)
     assert "could not be tested" in text._finding(
         {"id": "H5", "n": 10, "model_a": "gbm_v1", "model_b": "claude_v1"}
     )
@@ -121,16 +139,21 @@ def test_failed_primary_hypothesis_gives_the_registered_headline() -> None:
         "two_sided": False, "mean_differential": 1.0, "p_value": 0.7, "p_value_holm": 1.0,
         "supported": False, "robust": True, "confirmatory": True,
     }  # fmt: skip
-    assert text.headline({"hypotheses": [h1]}).startswith(text.NEGATIVE_HEADLINE)
+    headline = text.headline({"hypotheses": [h1]})
+    assert headline.startswith(text.NEGATIVE_HEADLINE)
+    assert r"a true difference of \PowerRegisteredHOne{} EUR/MWh" in headline
     registered = (REPO_ROOT / "PREREGISTRATION.md").read_text(encoding="utf-8")
     assert "does not beat a naive benchmark on live Swedish prices" in registered
 
 
 def test_sensitivity_names_the_pairs_that_change() -> None:
     pairs = [{"id": f"H{i}", "same_order": i not in (2, 5)} for i in range(1, 6)]
-    assert text.sensitivity(SimpleNamespace(sensitivity=pairs)).endswith("pairs of H2 and H5.")
+    changed = SimpleNamespace(sensitivity=pairs, phase=Phase.INTERIM)
+    assert text.sensitivity(changed).endswith("pairs of H2 and H5.")
     same = [p | {"same_order": True} for p in pairs]
-    assert "does not change" in text.sensitivity(SimpleNamespace(sensitivity=same))
+    assert "does not change" in text.sensitivity(
+        SimpleNamespace(sensitivity=same, phase=Phase.INTERIM)
+    )
 
 
 def test_tables_escape_and_align() -> None:

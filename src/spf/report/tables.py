@@ -335,7 +335,7 @@ def backtest_shift(data: ReportData) -> str:
 
 
 def backtest_lear_windows(data: ReportData) -> str:
-    """What each calibration window keeps and how well it does alone, over the four zones."""
+    """What each estimation window keeps and how well it does alone, over the four zones."""
     rows = [
         [
             number(r["window_days"], 0),
@@ -348,7 +348,7 @@ def backtest_lear_windows(data: ReportData) -> str:
         for r in data.backtest["lear_windows"]
         if r["zone"] == "all"
     ]
-    header = ["Window", "Entry price", "Inputs kept", "MAE alone", "MAE LEAR", "Zone-days"]
+    header = ["Window", "Required rise", "Inputs kept", "MAE alone", "MAE LEAR", "Zone-days"]
     return tabular("rrrrrr", [header], rows)
 
 
@@ -377,8 +377,7 @@ def power(data: ReportData) -> str:
         r = examples.detectable(d, c.two_sided)
         n = examples.POWER_DAYS
         stretches = [
-            examples.detectable(d[i : i + n], c.two_sided).registered
-            for i in range(0, len(d) - n + 1, 7)
+            examples.detectable(d[i : i + n], c.two_sided).registered for i in range(len(d) - n + 1)
         ]
         rows.append(
             [c.id, number(float(d.mean())), number(r.sd), number(r.ratio)]
@@ -398,7 +397,7 @@ def market(data: ReportData) -> str:
     columns = ("Mean", "Median", "Sd", "Skew", "Min", "Max", "Negative", "CorrDay", "CorrWeek")
     rows = [[z, *(m[f"Mkt{c}{ZONE_MACRO[z]}"] for c in columns)] for z in ZONES]
     header = ["Zone", "Mean", "Median", "Std.\\ dev.", "Skewness", "Min", "Max", "Negative"]
-    return tabular("lrrrrrrrrr", [[*header, r"$\rho_{24}$", r"$\rho_{168}$"]], rows)
+    return tabular("lrrrrrrrrr", [[*header, r"$r_{24}$", r"$r_{168}$"]], rows)
 
 
 FEATURE_TEXT = {
@@ -516,24 +515,29 @@ def excluded(data: ReportData) -> str:
     for first, last, text in runs:
         days = day_text(first) if first == last else f"{day_text(first)} to {day_text(last)}"
         items.append(rf"\item {days}, {escape(text)}.")
-    return "\\begin{itemize}\n" + "\n".join(items) + "\n\\end{itemize}\n"
+    lead = "These forecasts are left out of the results, with the reason recorded by the scoring job:\n"
+    return lead + "\\begin{itemize}\n" + "\n".join(items) + "\n\\end{itemize}\n"
 
 
 def replay() -> str:
-    """Result per day of the full replay on GitHub's runners, from the committed audit file."""
-    results = json.loads(REPLAY_FILE.read_text(encoding="utf-8"))["replay"]
-    rows = []
-    for day in results:
-        counts: dict[str, int] = {}
-        for m in day["models"].values():
-            counts[m["outcome"]] = counts.get(m["outcome"], 0) + 1
-        settings = {m["setting"].removeprefix("AVX-512 ") for m in day["models"].values()}
-        rows.append(
-            [day["target_date"], " / ".join(sorted(settings))]
-            + [number(counts.get(k, 0), 0) for k in ("exact", "not testable", "mismatch")]
-        )
-    header = ["Delivery day", "AVX-512", "Exact", "Not testable", "Mismatch"]
-    return tabular("llrrr", [header], rows)
+    """Outcomes of the full replay on GitHub's runners per processor setting, from the audit file."""
+    days = json.loads(REPLAY_FILE.read_text(encoding="utf-8"))["replay"]
+    outcomes = pd.DataFrame(
+        [
+            (m["setting"].removeprefix("AVX-512 "), m["outcome"])
+            for d in days
+            for m in d["models"].values()
+        ],
+        columns=["setting", "outcome"],
+    )
+    counts = pd.crosstab(outcomes["setting"], outcomes["outcome"])
+    kinds = ("exact", "not testable", "mismatch")
+    rows = [
+        [setting, number(row.sum(), 0), *(number(row.get(k, 0), 0) for k in kinds)]
+        for setting, row in counts.iterrows()
+    ]
+    header = ["AVX-512", "Forecasts", "Exact", "Not testable", "Mismatch"]
+    return tabular("lrrrr", [header], rows)
 
 
 def all_tables(data: ReportData) -> dict[str, str]:
