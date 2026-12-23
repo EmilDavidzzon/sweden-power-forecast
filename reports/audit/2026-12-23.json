@@ -1,0 +1,1129 @@
+{
+ "date": "2026-12-23",
+ "processor": {
+  "model": "AMD EPYC 9V74 80-Core Processor",
+  "machine": "x86_64",
+  "numpy_cpu_features": [
+   "X86_V3",
+   "X86_V4",
+   "AVX512_ICL"
+  ]
+ },
+ "checks": [
+  {
+   "area": "data",
+   "name": "Raw price files",
+   "ok": true,
+   "detail": "4356 zone-days complete and in order",
+   "integrity": true
+  },
+  {
+   "area": "data",
+   "name": "ENTSO-E cross-check",
+   "ok": true,
+   "detail": "80 scored zone-days agree",
+   "integrity": false
+  },
+  {
+   "area": "data",
+   "name": "Weather runs",
+   "ok": true,
+   "detail": "1013 runs with 17 locations, same variables and units; incomplete before launch: 2026-06-23",
+   "integrity": true
+  },
+  {
+   "area": "data",
+   "name": "Planned weather run used",
+   "ok": false,
+   "detail": "2026-12-11: claude_v1, ensemble_v1, gbm_adaptive_v1, gbm_v1, lear_v1; 2026-12-12: claude_v1, ensemble_v1, gbm_adaptive_v1, gbm_v1, lear_v1",
+   "integrity": false
+  },
+  {
+   "area": "data",
+   "name": "Same information at 06:50 and 08:00 UTC",
+   "ok": true,
+   "detail": "identical features on 400 days",
+   "integrity": true
+  },
+  {
+   "area": "forecasts",
+   "name": "Ledger, hashes, schemas",
+   "ok": true,
+   "detail": "140 files",
+   "integrity": true
+  },
+  {
+   "area": "forecasts",
+   "name": "Completeness",
+   "ok": true,
+   "detail": "20 delivery days, 7 models each",
+   "integrity": false
+  },
+  {
+   "area": "forecasts",
+   "name": "Frozen recipes",
+   "ok": true,
+   "detail": "one recipe hash per model",
+   "integrity": true
+  },
+  {
+   "area": "forecasts",
+   "name": "P10 <= P50 <= P90",
+   "ok": true,
+   "detail": "in every hour",
+   "integrity": true
+  },
+  {
+   "area": "forecasts",
+   "name": "Naive and ensemble arithmetic",
+   "ok": true,
+   "detail": "5760 hours recomputed",
+   "integrity": true
+  },
+  {
+   "area": "forecasts",
+   "name": "Claude: answers, prompts, spending",
+   "ok": true,
+   "detail": "20 days agree",
+   "integrity": true
+  },
+  {
+   "area": "forecasts",
+   "name": "Claude: retries",
+   "ok": true,
+   "detail": "2 of 20 forecasts needed a second answer: 2026-12-16 (SE1), 2026-12-21 (SE1)",
+   "integrity": false
+  },
+  {
+   "area": "scores",
+   "name": "Daily metrics",
+   "ok": true,
+   "detail": "5040 values recomputed, largest difference 3e-14, 2 known exceptions left as stored",
+   "integrity": true
+  },
+  {
+   "area": "scores",
+   "name": "Averages since launch",
+   "ok": true,
+   "detail": "164 averages recomputed",
+   "integrity": true
+  },
+  {
+   "area": "scores",
+   "name": "On time by GitHub's clock",
+   "ok": true,
+   "detail": "smallest margin 3.1 hours",
+   "integrity": true
+  },
+  {
+   "area": "statistics",
+   "name": "Test code against statsmodels (made-up data)",
+   "ok": true,
+   "detail": "3 series agree",
+   "integrity": true
+  },
+  {
+   "area": "statistics",
+   "name": "No tests before day 90",
+   "ok": true,
+   "detail": "none published",
+   "integrity": true
+  },
+  {
+   "area": "operations",
+   "name": "No keys in tracked files",
+   "ok": true,
+   "detail": "6133 files",
+   "integrity": true
+  },
+  {
+   "area": "operations",
+   "name": "What started the forecast runs",
+   "ok": true,
+   "detail": "cf-cron: 18 days, schedule: 2 days",
+   "integrity": false
+  },
+  {
+   "area": "forecasts",
+   "name": "Replay of 3 delivery days",
+   "ok": true,
+   "detail": "18 exact, 0 not testable on this processor, 0 mismatch",
+   "integrity": false
+  }
+ ],
+ "replay": [
+  {
+   "target_date": "2026-12-22",
+   "models": {
+    "gbm_adaptive_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 480,
+     "issued_at_utc": "2026-12-21T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 off",
+     "outcome": "exact"
+    },
+    "gbm_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 480,
+     "issued_at_utc": "2026-12-21T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 off",
+     "outcome": "exact"
+    },
+    "lear_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-21T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 off",
+     "outcome": "exact"
+    },
+    "naive_d7": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-21T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 off",
+     "outcome": "exact"
+    },
+    "naive_sd": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-21T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 off",
+     "outcome": "exact"
+    },
+    "ensemble_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-21T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 off",
+     "outcome": "exact"
+    }
+   }
+  },
+  {
+   "target_date": "2026-12-23",
+   "models": {
+    "gbm_adaptive_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 480,
+     "issued_at_utc": "2026-12-22T06:50:40Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "gbm_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 480,
+     "issued_at_utc": "2026-12-22T06:50:40Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "lear_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-22T06:50:40Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "naive_d7": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-22T06:50:40Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "naive_sd": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-22T06:50:40Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "ensemble_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-22T06:50:40Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    }
+   }
+  },
+  {
+   "target_date": "2026-12-24",
+   "models": {
+    "gbm_adaptive_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 480,
+     "issued_at_utc": "2026-12-23T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "gbm_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 480,
+     "issued_at_utc": "2026-12-23T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "lear_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-23T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "naive_d7": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-23T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "naive_sd": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-23T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    },
+    "ensemble_v1": {
+     "identical": true,
+     "max_abs_diff": 0.0,
+     "values": 96,
+     "issued_at_utc": "2026-12-23T06:50:42Z",
+     "max_input_diff": 0.0,
+     "same_rounding": true,
+     "setting": "AVX-512 on",
+     "outcome": "exact"
+    }
+   }
+  }
+ ],
+ "tables": {
+  "Live: bias and quantile calibration": [
+   {
+    "model_id": "claude_v1",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": -13.9273385417,
+    "mae": 32.653046875,
+    "above_p50": 0.5729166667,
+    "below_p10": 0.09375,
+    "above_p90": 0.2625
+   },
+   {
+    "model_id": "claude_v1",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": -16.0205208333,
+    "mae": 35.6787291667,
+    "above_p50": 0.6,
+    "below_p10": 0.08125,
+    "above_p90": 0.2770833333
+   },
+   {
+    "model_id": "claude_v1",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": -7.7389583333,
+    "mae": 27.3615416667,
+    "above_p50": 0.5645833333,
+    "below_p10": 0.01875,
+    "above_p90": 0.1145833333
+   },
+   {
+    "model_id": "claude_v1",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": -11.7188020833,
+    "mae": 30.9632604167,
+    "above_p50": 0.6333333333,
+    "below_p10": 0.0354166667,
+    "above_p90": 0.0645833333
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": -16.100440625,
+    "mae": 27.719215625,
+    "above_p50": 0.5583333333,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": -19.1573666667,
+    "mae": 28.0743479167,
+    "above_p50": 0.59375,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": 2.8703125,
+    "mae": 24.0036979167,
+    "above_p50": 0.4104166667,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": 7.8363791667,
+    "mae": 24.1585770833,
+    "above_p50": 0.3541666667,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": -8.742234375,
+    "mae": 27.9373447917,
+    "above_p50": 0.4479166667,
+    "below_p10": 0.1458333333,
+    "above_p90": 0.2604166667
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": -6.7179479167,
+    "mae": 32.0700125,
+    "above_p50": 0.4604166667,
+    "below_p10": 0.0375,
+    "above_p90": 0.3166666667
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": 7.5524104167,
+    "mae": 33.3413416667,
+    "above_p50": 0.40625,
+    "below_p10": 0.19375,
+    "above_p90": 0.1583333333
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": 12.72645,
+    "mae": 30.03968125,
+    "above_p50": 0.3791666667,
+    "below_p10": 0.2270833333,
+    "above_p90": 0.09375
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": -18.1312677083,
+    "mae": 30.7570864583,
+    "above_p50": 0.5958333333,
+    "below_p10": 0.0416666667,
+    "above_p90": 0.2229166667
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": -22.44085625,
+    "mae": 30.8660208333,
+    "above_p50": 0.6895833333,
+    "below_p10": 0.0270833333,
+    "above_p90": 0.2625
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": -0.0255729167,
+    "mae": 27.7040145833,
+    "above_p50": 0.4145833333,
+    "below_p10": 0.0625,
+    "above_p90": 0.1791666667
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": 4.6073645833,
+    "mae": 27.760275,
+    "above_p50": 0.41875,
+    "below_p10": 0.0625,
+    "above_p90": 0.0729166667
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": -14.0695552083,
+    "mae": 25.3989135417,
+    "above_p50": 0.5375,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": -15.8738916667,
+    "mae": 26.9142083333,
+    "above_p50": 0.5708333333,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": 5.7661583333,
+    "mae": 23.8081854167,
+    "above_p50": 0.43125,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": 11.0653916667,
+    "mae": 28.8646666667,
+    "above_p50": 0.33125,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": -8.3699552083,
+    "mae": 62.2847427083,
+    "above_p50": 0.5041666667,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": -11.9039395833,
+    "mae": 68.2232354167,
+    "above_p50": 0.5145833333,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": 16.7654916667,
+    "mae": 47.45711875,
+    "above_p50": 0.36875,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": 28.5881604167,
+    "mae": 70.2882229167,
+    "above_p50": 0.3666666667,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE1",
+    "days": 20,
+    "mean_error": 1.9278677083,
+    "mae": 59.877046875,
+    "above_p50": 0.5270833333,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE2",
+    "days": 20,
+    "mean_error": 0.5695229167,
+    "mae": 63.7059333333,
+    "above_p50": 0.5291666667,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE3",
+    "days": 20,
+    "mean_error": 11.5393041667,
+    "mae": 42.2544583333,
+    "above_p50": 0.3895833333,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE4",
+    "days": 20,
+    "mean_error": 15.2884875,
+    "mae": 51.773525,
+    "above_p50": 0.3541666667,
+    "below_p10": null,
+    "above_p90": null
+   }
+  ],
+  "Live: gbm_v1's ten worst zone-days": [
+   {
+    "zone": "SE2",
+    "target_day": 1797206400000,
+    "mae": 129.6754583333,
+    "mean_error": -129.6754583333,
+    "actual": 209.9402083333,
+    "day_before": 108.2482291667
+   },
+   {
+    "zone": "SE1",
+    "target_day": 1797206400000,
+    "mae": 126.8648541667,
+    "mean_error": -126.8648541667,
+    "actual": 199.4467708333,
+    "day_before": 95.8879166667
+   },
+   {
+    "zone": "SE3",
+    "target_day": 1797206400000,
+    "mae": 75.6918125,
+    "mean_error": -75.6918125,
+    "actual": 230.6592708333,
+    "day_before": 145.1225
+   },
+   {
+    "zone": "SE3",
+    "target_day": 1796774400000,
+    "mae": 72.4891666667,
+    "mean_error": -70.80275,
+    "actual": 188.2852083333,
+    "day_before": 132.0971875
+   },
+   {
+    "zone": "SE2",
+    "target_day": 1797724800000,
+    "mae": 68.2424791667,
+    "mean_error": -68.2424791667,
+    "actual": 101.9992708333,
+    "day_before": 39.5479166667
+   },
+   {
+    "zone": "SE1",
+    "target_day": 1797465600000,
+    "mae": 64.8244791667,
+    "mean_error": -64.8244791667,
+    "actual": 142.1934375,
+    "day_before": 69.9098958333
+   },
+   {
+    "zone": "SE2",
+    "target_day": 1796947200000,
+    "mae": 64.5398958333,
+    "mean_error": -64.5398958333,
+    "actual": 112.9809375,
+    "day_before": 51.9927083333
+   },
+   {
+    "zone": "SE4",
+    "target_day": 1796688000000,
+    "mae": 63.8289375,
+    "mean_error": -18.8605208333,
+    "actual": 226.5278125,
+    "day_before": 262.810625
+   },
+   {
+    "zone": "SE1",
+    "target_day": 1796947200000,
+    "mae": 61.8957916667,
+    "mean_error": -61.8957916667,
+    "actual": 110.5854166667,
+    "day_before": 45.7142708333
+   },
+   {
+    "zone": "SE2",
+    "target_day": 1797465600000,
+    "mae": 59.5339583333,
+    "mean_error": -59.5339583333,
+    "actual": 153.2870833333,
+    "day_before": 78.8197916667
+   }
+  ],
+  "Backtest: bias and quantile calibration (raw intervals)": [
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE1",
+    "days": 521,
+    "mean_error": -7.4974085276,
+    "mae": 15.3324045777,
+    "above_p50": 0.5171531387,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE2",
+    "days": 521,
+    "mean_error": -8.6179077784,
+    "mae": 15.3945783493,
+    "above_p50": 0.5382646941,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE3",
+    "days": 521,
+    "mean_error": -9.0280952519,
+    "mae": 20.7368492031,
+    "above_p50": 0.5956017593,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE4",
+    "days": 521,
+    "mean_error": -9.7972783285,
+    "mae": 25.3990429773,
+    "above_p50": 0.599760096,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE1",
+    "days": 521,
+    "mean_error": -3.3314255082,
+    "mae": 16.5012141724,
+    "above_p50": 0.4851659336,
+    "below_p10": 0.1665733707,
+    "above_p90": 0.2090363854
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE2",
+    "days": 521,
+    "mean_error": -5.0679368802,
+    "mae": 15.6137467121,
+    "above_p50": 0.5145941623,
+    "below_p10": 0.1553778489,
+    "above_p90": 0.2164734106
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE3",
+    "days": 521,
+    "mean_error": -4.5195949455,
+    "mae": 21.0171025196,
+    "above_p50": 0.5320271891,
+    "below_p10": 0.1610555778,
+    "above_p90": 0.2027189124
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE4",
+    "days": 521,
+    "mean_error": -5.8457729279,
+    "mae": 25.4216246548,
+    "above_p50": 0.5411435426,
+    "below_p10": 0.1526589364,
+    "above_p90": 0.2201519392
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE1",
+    "days": 521,
+    "mean_error": -8.4895173198,
+    "mae": 16.6173855198,
+    "above_p50": 0.5578568573,
+    "below_p10": 0.1009996002,
+    "above_p90": 0.2055977609
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE2",
+    "days": 521,
+    "mean_error": -9.4648621258,
+    "mae": 16.5075489538,
+    "above_p50": 0.6011995202,
+    "below_p10": 0.0846061575,
+    "above_p90": 0.2211115554
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE3",
+    "days": 521,
+    "mean_error": -11.2640131909,
+    "mae": 22.6249646468,
+    "above_p50": 0.6208716513,
+    "below_p10": 0.0962814874,
+    "above_p90": 0.2258296681
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE4",
+    "days": 521,
+    "mean_error": -11.8672838407,
+    "mae": 27.2757729662,
+    "above_p50": 0.6130347861,
+    "below_p10": 0.093722511,
+    "above_p90": 0.2221511395
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE1",
+    "days": 521,
+    "mean_error": -6.5052997355,
+    "mae": 15.2559739974,
+    "above_p50": 0.4896441423,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE2",
+    "days": 521,
+    "mean_error": -7.770953431,
+    "mae": 15.7132739343,
+    "above_p50": 0.4963614554,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE3",
+    "days": 521,
+    "mean_error": -6.7921773129,
+    "mae": 20.6013182976,
+    "above_p50": 0.5618552579,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE4",
+    "days": 521,
+    "mean_error": -7.7272728164,
+    "mae": 26.0380914638,
+    "above_p50": 0.5804078369,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE1",
+    "days": 521,
+    "mean_error": -0.7342946821,
+    "mae": 29.7638282687,
+    "above_p50": 0.5058776489,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE2",
+    "days": 521,
+    "mean_error": -0.7101437425,
+    "mae": 31.143209916,
+    "above_p50": 0.4970811675,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE3",
+    "days": 521,
+    "mean_error": -1.9983221711,
+    "mae": 38.2139905038,
+    "above_p50": 0.5237105158,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE4",
+    "days": 521,
+    "mean_error": -2.5165636745,
+    "mae": 46.5453347661,
+    "above_p50": 0.5269092363,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE1",
+    "days": 521,
+    "mean_error": -0.1369046381,
+    "mae": 22.9412071172,
+    "above_p50": 0.5082766893,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE2",
+    "days": 521,
+    "mean_error": 0.0612167133,
+    "mae": 24.3327371052,
+    "above_p50": 0.5046781287,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE3",
+    "days": 521,
+    "mean_error": -0.2157412035,
+    "mae": 30.6916542383,
+    "above_p50": 0.518672531,
+    "below_p10": null,
+    "above_p90": null
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE4",
+    "days": 521,
+    "mean_error": 0.25439994,
+    "mae": 38.2835578768,
+    "above_p50": 0.5115553778,
+    "below_p10": null,
+    "above_p90": null
+   }
+  ],
+  "Backtest: months with a negative mean error": [
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE1",
+    "negative": 15,
+    "months": 18,
+    "worst": -22.2141768533
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE2",
+    "negative": 16,
+    "months": 18,
+    "worst": -25.092507561
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE3",
+    "negative": 17,
+    "months": 18,
+    "worst": -36.3632318481
+   },
+   {
+    "model_id": "ensemble_v1",
+    "zone": "SE4",
+    "negative": 15,
+    "months": 18,
+    "worst": -33.7486338771
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE1",
+    "negative": 16,
+    "months": 18,
+    "worst": -11.165220822
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE2",
+    "negative": 15,
+    "months": 18,
+    "worst": -18.9610964091
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE3",
+    "negative": 16,
+    "months": 18,
+    "worst": -18.1400501619
+   },
+   {
+    "model_id": "gbm_adaptive_v1",
+    "zone": "SE4",
+    "negative": 15,
+    "months": 18,
+    "worst": -25.9616891619
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE1",
+    "negative": 15,
+    "months": 18,
+    "worst": -23.2175600787
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE2",
+    "negative": 17,
+    "months": 18,
+    "worst": -23.501433953
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE3",
+    "negative": 18,
+    "months": 18,
+    "worst": -39.8697369272
+   },
+   {
+    "model_id": "gbm_v1",
+    "zone": "SE4",
+    "negative": 18,
+    "months": 18,
+    "worst": -34.8412411403
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE1",
+    "negative": 14,
+    "months": 18,
+    "worst": -21.2107936279
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE2",
+    "negative": 16,
+    "months": 18,
+    "worst": -26.683581169
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE3",
+    "negative": 14,
+    "months": 18,
+    "worst": -32.856726769
+   },
+   {
+    "model_id": "lear_v1",
+    "zone": "SE4",
+    "negative": 13,
+    "months": 18,
+    "worst": -36.8003469256
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE1",
+    "negative": 9,
+    "months": 18,
+    "worst": -23.7276444892
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE2",
+    "negative": 8,
+    "months": 18,
+    "worst": -22.7372681452
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE3",
+    "negative": 10,
+    "months": 18,
+    "worst": -28.6539947917
+   },
+   {
+    "model_id": "naive_d7",
+    "zone": "SE4",
+    "negative": 10,
+    "months": 18,
+    "worst": -19.2862600806
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE1",
+    "negative": 8,
+    "months": 18,
+    "worst": -8.459765625
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE2",
+    "negative": 8,
+    "months": 18,
+    "worst": -8.4358940972
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE3",
+    "negative": 11,
+    "months": 18,
+    "worst": -9.1840815972
+   },
+   {
+    "model_id": "naive_sd",
+    "zone": "SE4",
+    "negative": 11,
+    "months": 18,
+    "worst": -19.5591666667
+   }
+  ]
+ }
+}
