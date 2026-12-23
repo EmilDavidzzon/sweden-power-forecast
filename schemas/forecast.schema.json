@@ -27,6 +27,17 @@
         "slot": {"type": ["string", "null"]}
       }
     },
+    "processor": {
+      "description": "The processor the forecast was made on and the optional CPU features numpy used. Not in files issued before 2026-12-24. The tree models' last digits depend on it (METHODOLOGY.md, section 8).",
+      "type": "object",
+      "required": ["model", "machine", "numpy_cpu_features"],
+      "additionalProperties": false,
+      "properties": {
+        "model": {"type": ["string", "null"]},
+        "machine": {"type": "string"},
+        "numpy_cpu_features": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "config_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "inputs": {"type": "object"},
     "unit": {"const": "EUR/MWh"},

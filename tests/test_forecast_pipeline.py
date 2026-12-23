@@ -9,7 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from spf import cli, ledger, timeutil, verify
+from spf import cli, ledger, processor, timeutil, verify
 from spf.config import zones
 from spf.data.store import RawResponse, load_raw, raw_path, save_raw
 from spf.models import registry
@@ -266,6 +266,25 @@ def test_forecast_files_record_the_trigger(data_root, tmp_path, monkeypatch) -> 
         "slot": "2026-12-01T06:50:00Z",
     }
     assert verify.schema_problems(out) == []
+
+
+def test_forecast_files_record_the_processor(data_root, tmp_path, monkeypatch) -> None:
+    out = tmp_path / "out"
+    attempt(data_root, out, "06:51", {"naive_d7"}, monkeypatch)
+    path = out / "forecasts" / TARGET.isoformat() / "naive_d7.json"
+    document = json.loads(path.read_text())
+    assert document["processor"] == processor.describe()
+    assert document["processor"]["machine"]
+    assert verify.schema_problems(out) == []
+
+
+def test_an_unknown_processor_does_not_stop_the_forecast(monkeypatch) -> None:
+    def unreadable(*args, **kwargs):
+        raise OSError
+
+    monkeypatch.setattr(processor.subprocess, "run", unreadable)
+    monkeypatch.setattr(processor.Path, "read_text", unreadable)
+    assert processor.describe()["model"] is None
 
 
 def test_local_runs_record_an_empty_trigger(monkeypatch) -> None:

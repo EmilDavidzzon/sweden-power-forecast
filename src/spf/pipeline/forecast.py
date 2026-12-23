@@ -51,7 +51,7 @@ from typing import Any
 import httpx
 import pandas as pd
 
-from spf import ledger, timeutil
+from spf import ledger, processor, timeutil
 from spf.config import REPO_ROOT, locations, settings, zones
 from spf.data import features, processed
 from spf.data.store import RawResponse, raw_path, save_raw
@@ -303,6 +303,7 @@ def forecast_document(
         "status": status,
         **provenance(),
         "trigger": trigger(),
+        "processor": processor.describe(),
         "config_sha256": entry.config_sha256,
         "inputs": inputs,
         "unit": "EUR/MWh",
