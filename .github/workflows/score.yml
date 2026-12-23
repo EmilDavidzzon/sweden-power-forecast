@@ -47,6 +47,7 @@ jobs:
       actions: read  # GitHub's job times for the server-side on-time check
     outputs:
       pushed: ${{ steps.push.outputs.pushed }}
+      issue: ${{ steps.health.outputs.issue }}
     env:
       ENTSOE_API_TOKEN: ${{ secrets.ENTSOE_API_TOKEN }}
       TARGET_DATE: ${{ inputs.date }}
@@ -111,15 +112,23 @@ jobs:
           exit 1
 
       - name: Health check (opens or closes the pipeline-health issue)
+        id: health
         if: always() && env.DRY_RUN != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run spf health --sync-issue
+        run: |
+          report=$(uv run spf health --sync-issue)
+          echo "$report"
+          echo "issue=$(sed -n 's/^issue: //p' <<< "$report")" >> "$GITHUB_OUTPUT"
 
   site:
     needs: score
-    # also when the health check after the push failed: the scores are on main
-    if: ${{ !cancelled() && needs.score.outputs.pushed == 'true' }}
+    # After a push (also when the health check after it failed: the scores are on main), and
+    # when the health check opened, updated or closed its issue: a run with nothing new to
+    # commit must still show a missed morning on the dashboard.
+    if: >-
+      ${{ !cancelled() && (needs.score.outputs.pushed == 'true'
+      || contains(fromJSON('["opened", "updated", "closed"]'), needs.score.outputs.issue)) }}
     permissions:
       contents: read
       pages: write

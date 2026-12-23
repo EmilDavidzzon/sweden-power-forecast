@@ -147,22 +147,42 @@ def test_gh_retries_an_api_blip_and_then_shows_its_error(monkeypatch) -> None:
     assert replies == []  # 2 calls, then 3
 
 
+def fake_gh(calls, issues):
+    def gh(args):
+        calls.append(args)
+        return json.dumps(issues) if args[:2] == ["issue", "list"] else ""
+
+    return gh
+
+
 def test_issue_is_opened_updated_and_closed() -> None:
     calls = []
-
-    def fake_gh(state):
-        def gh(args):
-            calls.append(args[:2])
-            return state if args[:2] == ["issue", "list"] else ""
-
-        return gh
-
     now = datetime(2027, 1, 10, 9, 30, tzinfo=UTC)
-    assert health.sync_issue(["x"], now, fake_gh("")) == "opened"
-    assert ["issue", "create"] in calls
-    assert health.sync_issue(["x"], now, fake_gh("12")) == "updated"
-    assert health.sync_issue([], now, fake_gh("12")) == "closed"
-    assert health.sync_issue([], now, fake_gh("")) == "healthy"
+    ours = [{"number": 12, "title": health.TITLE}]
+    assert health.sync_issue(["x"], now, fake_gh(calls, [])) == "opened"
+    assert ["issue", "create"] in [c[:2] for c in calls]
+    assert health.sync_issue(["x"], now, fake_gh(calls, ours)) == "updated"
+    assert health.sync_issue([], now, fake_gh(calls, ours)) == "closed"
+    assert health.sync_issue([], now, fake_gh(calls, [])) == "healthy"
+
+
+def test_a_healthy_pipeline_leaves_other_issues_open() -> None:
+    calls = []
+    now = datetime(2027, 1, 10, 9, 30, tzinfo=UTC)
+    audit = [{"number": 7, "title": "Audit: a check failed"}]
+    assert health.sync_issue([], now, fake_gh(calls, audit)) == "healthy"
+    assert [c[:2] for c in calls] == [["issue", "list"]]
+    assert health.sync_issue([], now, fake_gh(calls, audit), "Audit: a check failed") == "closed"
+
+
+def test_reminders_open_once_from_their_date() -> None:
+    calls = []
+    early, due = (datetime(2027, m, 1, 12, 30, tzinfo=UTC) for m in (7, 11))
+    assert health.sync_reminders(early, fake_gh(calls, [])) == [] and calls == []
+    titles = health.sync_reminders(due, fake_gh(calls, []))
+    assert len(titles) == 2 and any("token" in t for t in titles)
+    known = [{"title": t} for t in titles]
+    assert health.sync_reminders(due, fake_gh(calls, known)) == []
 
 
 def write_scores(scores_dir, days, maes):

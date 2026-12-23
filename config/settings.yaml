@@ -33,6 +33,24 @@ schedule:
   # retried.
   final_attempt_from_utc: "08:45"
 
+# `spf health --sync-issue` (every score run) opens one GitHub issue per reminder,
+# from its date on. Closing the issue means it is dealt with.
+reminders:
+  - from: 2027-08-01
+    title: "Reminder: check when claude-sonnet-5-5 is retired"
+    body: >-
+      claude_v1 uses claude-sonnet-5-5. On 2026-12-23 Anthropic listed its retirement as not
+      sooner than 2027-09-28, before day 365 (2027-12-04). Check
+      https://platform.claude.com/docs/en/about-claude/model-deprecations. If it is retired,
+      claude_v1 ends on its last working day and keeps its record; a successor would be a new
+      version (METHODOLOGY.md, section 10).
+  - from: 2027-11-01
+    title: "Reminder: replace the backup trigger's GitHub token before 2027-12-02"
+    body: >-
+      The Cloudflare Worker's GitHub token expires on 2027-12-02, before the forecast for day 365
+      (delivery day 2027-12-04, made on 2027-12-03). Create a new token and store it as described
+      in ops/dispatch-worker/README.md.
+
 claude:
   default_max_monthly_usd: 10  # overridden by env CLAUDE_MAX_MONTHLY_USD (repo variable: 15)
 

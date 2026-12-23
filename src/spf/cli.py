@@ -144,6 +144,8 @@ def _cmd_health(args: argparse.Namespace) -> int:
         print(f"PROBLEM {problem}")
     if args.sync_issue:
         print(f"issue: {health.sync_issue(problems, now)}")
+        for title in health.sync_reminders(now):
+            print(f"reminder opened: {title}")
     print("health: ok" if not problems else f"health: {len(problems)} problem(s)")
     return 0
 

@@ -9,7 +9,9 @@ Checks, for tomorrow's delivery day T (D is today in Stockholm):
 The deadlines are points in time on D, not clock times: a delayed run after midnight in
 Stockholm but before midnight UTC already looks at the next T, whose deadlines lie ahead.
 
-GitHub e-mails the watchers of the repository when the issue opens.
+Reminders with a date (``reminders`` in settings.yaml) get an issue of their own.
+
+GitHub e-mails the watchers of the repository when an issue opens.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from spf.sources import elpris
 
 LABEL = "pipeline-health"
 TITLE = "Pipeline health: action needed"
+REMINDER_LABEL = "reminder"
 FORECAST_DEADLINE_UTC = time(9, 15)
 TRUTH_DEADLINE_UTC = time(21, 13)
 GH_ATTEMPTS = 3
@@ -83,26 +86,20 @@ def _gh(args: list[str], pause_seconds: float = 10) -> str:
     raise RuntimeError(error)
 
 
-def sync_issue(problems: list[str], now: datetime, gh: Runner = _gh) -> str:
-    """Open, update or close the health issue; returns what was done."""
-    found = gh(
-        [
-            "issue",
-            "list",
-            "--label",
-            LABEL,
-            "--state",
-            "open",
-            "--json",
-            "number",
-            "--jq",
-            ".[0].number",
-        ]
+def sync_issue(problems: list[str], now: datetime, gh: Runner = _gh, title: str = TITLE) -> str:
+    """Open, update or close the issue called ``title``; returns what was done.
+
+    Issues are told apart by title: a healthy pipeline must not close an issue
+    that the audit or a failed report build opened under the same label.
+    """
+    listed = gh(["issue", "list", "--label", LABEL, "--state", "open", "--json", "number,title"])
+    found = next(
+        (str(i["number"]) for i in json.loads(listed or "[]") if i["title"] == title), None
     )
     body = "\n".join(f"- {p}" for p in problems) + f"\n\nChecked at {now:%Y-%m-%d %H:%M} UTC."
     if problems and not found:
         gh(["label", "create", LABEL, "--color", "B60205", "--force"])
-        gh(["issue", "create", "--title", TITLE, "--label", LABEL, "--body", body])
+        gh(["issue", "create", "--title", title, "--label", LABEL, "--body", body])
         return "opened"
     if problems:
         gh(["issue", "comment", found, "--body", body])
@@ -111,3 +108,32 @@ def sync_issue(problems: list[str], now: datetime, gh: Runner = _gh) -> str:
         gh(["issue", "close", found, "--comment", f"Healthy again at {now:%Y-%m-%d %H:%M} UTC."])
         return "closed"
     return "healthy"
+
+
+def sync_reminders(now: datetime, gh: Runner = _gh) -> list[str]:
+    """Open an issue for every reminder in settings.yaml whose date has come; returns new titles.
+
+    Each reminder opens once: closing its issue means it has been dealt with.
+    """
+    due = [r for r in settings()["reminders"] if r["from"] <= timeutil.local_date(now)]
+    if not due:
+        return []
+    listed = gh(["issue", "list", "--label", REMINDER_LABEL, "--state", "all", "--json", "title"])
+    known = {issue["title"] for issue in json.loads(listed or "[]")}
+    new = [r for r in due if r["title"] not in known]
+    if new:
+        gh(["label", "create", REMINDER_LABEL, "--color", "FBCA04", "--force"])
+    for r in new:
+        gh(
+            [
+                "issue",
+                "create",
+                "--title",
+                r["title"],
+                "--label",
+                REMINDER_LABEL,
+                "--body",
+                r["body"],
+            ]
+        )
+    return [r["title"] for r in new]
