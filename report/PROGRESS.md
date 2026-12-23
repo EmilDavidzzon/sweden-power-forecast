@@ -41,6 +41,6 @@ Done on the temporary branch `gate-test`, where the workflows read that branch i
 | Forecast, dry run, six free models | [success](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423657984) |
 | Score, dry run | [success](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423663405) |
 | Site | [success](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423652156); the built site contains the last good PDF (101 pages, from the commit before) |
-| Report | [the same error in an earlier commit](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51421585833) stopped this workflow, as intended |
+| Report | [failure](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51423653152), as intended: this is the only workflow that runs LaTeX |
 
 Before a good PDF had ever been stored, the site was also [built without a report](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51421584363).
