@@ -37,6 +37,32 @@ jobs:
           uv sync --locked
           uv run spf site build
 
+      # The PDF report is built by report.yml. Here its last good version is only copied,
+      # from the cache or else from the published site. If both fail, the dashboard is
+      # deployed without the link. Nothing in these steps can fail the job.
+      - name: Report from the cache
+        uses: actions/cache/restore@v6
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          path: report/out
+          key: report-pdf-${{ github.run_id }}
+          restore-keys: report-pdf-
+
+      - name: Report into the site
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          usable() { [ "$(head -c 5 "$1/report.pdf")" = "%PDF-" ] && jq -e .key "$1/report.json" > /dev/null; }
+          if ! usable report/out; then
+            mkdir -p report/out
+            url="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}"
+            for file in report.pdf report.json; do
+              curl -fsS --max-time 60 -o "report/out/$file" "$url/$file?run=$GITHUB_RUN_ID"
+            done
+          fi
+          usable report/out && cp report/out/report.pdf report/out/report.json site/
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

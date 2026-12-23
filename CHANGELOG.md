@@ -4,13 +4,22 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-23: the report
+
+No model version, configuration, prompt, forecast, stored score or existing package version was changed.
+
+- **A PDF report** with theory, proofs, models, backtest and live results is published next to the dashboard. `report.yml` rebuilds it after every score run that adds something. It runs on its own: if it fails, the forecasts, the scores and the dashboard go on, the last good PDF stays online and an issue is opened.
+- **Amendment 4** (comparisons without 11 and 12 December) and **amendment 8** (bootstrap interval for H6, from day 90 only) are implemented in `spf.eval.supplements`.
+- **Dashboard:** a section for the three test checkpoints, which until day 90 only says when the first look comes, and a link to the report.
+- New dependency group `report` (matplotlib), installed only by `report.yml`.
+
 ## 2026-12-23: nine amendments to the pre-registration
 
 Approved by Emil and appended to [PREREGISTRATION.md](PREREGISTRATION.md) after 20 live days had been seen; each one says what was known. Nothing above "Amendments" was changed, and no model version, forecast or stored score.
 
 - They settle: no tests before day 90 (1), the formulas for H1 to H5 (2), the deciding statistic (3), an extra analysis without 11 and 12 December (4), which days are used (5), interim and final analysis (6), an early end of `claude_v1` (7), a bootstrap interval for H6 (8) and the zone of H7 (9).
 - **Code changed to match amendment 6.** Tests are computed at three checkpoints, each on a fixed range of days: day 90 (days 1 to 90), the primary analysis and day 365. Before, H1 to H7 and the descriptive tests would have been updated every day from day 90. The day 365 results no longer mark hypotheses as supported; they are labelled as not replacing the primary conclusions.
-- Not built yet, because they belong to the report: 4 and 8.
+- Numbers 4 and 8 belong to the report and came with it (see above).
 
 ## 2026-12-23: audit fixes
 

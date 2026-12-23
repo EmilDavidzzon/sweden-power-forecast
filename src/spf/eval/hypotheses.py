@@ -8,7 +8,8 @@ registered range, H7 is exploratory; neither is part of the family.
 ``evaluate`` refuses to run before day 90, when the first tests are allowed.
 That lock has no override: tests of this module use made-up scores for enough
 days. Every result carries the standard statistic and the Newey-West (HAC)
-version, so a reader can see whether they agree.
+version, so a reader can see whether they agree. H6 also carries the bootstrap
+interval of amendment 8, which decides nothing.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import Any
 import pandas as pd
 from scipy.stats import norm
 
-from spf.eval import dm_test
+from spf.eval import dm_test, supplements
 from spf.eval.phase import (
     FINAL_DAY,
     INTERIM_DAY,
@@ -134,11 +135,19 @@ def add_holm(records: list[dict[str, Any]]) -> None:
                 r[f"{name}_holm"] = adjusted[r["id"]]
 
 
-def coverage(rows: pd.DataFrame, launch: date, calibrated_days: set[date]) -> dict[str, Any]:
-    """H6: 80% interval coverage of ``gbm_v1`` in SE3, first calibrated day to day 180."""
+def _h6_days(rows: pd.DataFrame, launch: date, calibrated_days: set[date]) -> pd.DataFrame:
     last = launch + timedelta(days=H6_LAST_DAY - 1)
     used = rows[(rows["model_id"] == H6_MODEL) & (rows["zone"] == H6_ZONE)]
-    used = used[used["target_day"].isin(calibrated_days) & (used["target_day"] <= last)]
+    return used[used["target_day"].isin(calibrated_days) & (used["target_day"] <= last)]
+
+
+def coverage(rows: pd.DataFrame, launch: date, calibrated_days: set[date]) -> dict[str, Any]:
+    """H6: 80% interval coverage of ``gbm_v1`` in SE3, first calibrated day to day 180.
+
+    A plain average, so it may be shown at any time. The bootstrap interval of
+    amendment 8 is added by ``evaluate`` only, behind the lock.
+    """
+    used = _h6_days(rows, launch, calibrated_days)
     value = float(used["coverage"].astype(float).mean()) if len(used) else None
     return {
         "id": "H6",
@@ -187,7 +196,8 @@ def evaluate(
                 r["supported"] = r[f"{MAIN_STATISTIC}_holm"] < ALPHA
                 robust = r[f"{ROBUSTNESS_STATISTIC}_holm"] < ALPHA
                 r["robust"] = robust == r["supported"]
-    records.append(coverage(used, launch, calibrated))
+    interval = supplements.coverage_interval(_h6_days(used, launch, calibrated)["coverage"])
+    records.append(coverage(used, launch, calibrated) | {"bootstrap_interval": interval})
     records.sort(key=lambda r: r["id"])
     return {
         "checkpoint": str(checkpoint),

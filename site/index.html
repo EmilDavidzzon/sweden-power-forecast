@@ -24,6 +24,7 @@
       <span id="day-number"></span>
       <span id="last-run"></span>
     </div>
+    <p class="report-link live-only" id="report-link" hidden></p>
     <p class="banner" id="dry-run-banner" hidden>Dry run: this page shows test output from a local run, not the live experiment.</p>
   </div>
 </header>
@@ -86,6 +87,16 @@
       <div class="section-body">
         <p class="what">Each model's average error over the previous 30 days, across all four zones. A line that falls is getting better. Vertical marks show when a new model version went live.</p>
         <div id="errors-content"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="tests" aria-labelledby="tests-title">
+    <div class="wrap">
+      <div class="section-title"><h2 id="tests-title">Hypothesis tests</h2></div>
+      <div class="section-body">
+        <p class="what">Seven hypotheses were registered before the first forecast. They are tested on three fixed days only, so that nobody can stop at a lucky moment. The averages above are not tests.</p>
+        <div id="tests-content"></div>
       </div>
     </div>
   </section>

@@ -382,7 +382,74 @@
     }, columns, 300);
   }
 
-  // ---------- 5. the four zones ----------
+  // ---------- 5. tests at the three checkpoints ----------
+  const CHECKPOINTS = { interim: "Day 90: interim look", primary: "Primary analysis", final: "Day 365: final analysis" };
+  const longDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const pValue = (p) => (p == null ? "-" : p < 0.001 ? "<0.001" : p.toFixed(3));
+  const percent = (v) => (v == null ? "-" : `${(100 * v).toFixed(1)}%`);
+
+  function conclusion(h) {
+    if (h.supported == null) return "No conclusion";
+    return (h.supported ? "Supported" : "Not supported") + (h.robust ? "" : " (not robust)");
+  }
+
+  function renderCheckpoint(result, range) {
+    const box = el("div", { class: "checkpoint" }, el("h3", { text: CHECKPOINTS[result.checkpoint] || result.checkpoint }));
+    if (result.waiting_for) {
+      box.append(el("p", { text: `Waits until these delivery days have been scored: ${result.waiting_for.join(", ")}.` }));
+      return box;
+    }
+    box.append(el("p", {}, el("span", { class: "badge", text: result.checkpoint }), ` Covers delivery days ${longDate(data.checkpoints.launch_day)} to ${longDate(result.last_day)}. ${result.label}`));
+    const primary = result.checkpoint === "primary";
+    const heads = ["", "Hypothesis", "n days", "MAE by model", "p (Holm)", "p, HAC (Holm)", ...(primary ? ["Conclusion"] : [])];
+    const rows = result.hypotheses.filter((h) => h.id !== "H6").map((h) => el("tr", {},
+      el("td", { text: h.id }),
+      el("td", { text: h.statement + (h.confirmatory ? "" : " (exploratory, not corrected)") }),
+      el("td", { class: "num", text: String(h.n) }),
+      el("td", {}, `${h.model_a} ${fmt(h.mae_a, 2)}`, el("br"), `${h.model_b} ${fmt(h.mae_b, 2)}`),
+      el("td", { class: "num", text: pValue(h.confirmatory ? h.p_value_holm : h.p_value) }),
+      el("td", { class: "num", text: pValue(h.confirmatory ? h.p_value_hac_holm : h.p_value_hac) }),
+      ...(primary ? [el("td", { text: h.confirmatory ? conclusion(h) : "-" })] : [])));
+    box.append(el("div", { class: "table-wrap" }, el("table", { class: "data" },
+      el("caption", { class: "sr-only", text: `Registered hypotheses, ${CHECKPOINTS[result.checkpoint]}` }),
+      el("thead", {}, el("tr", {}, ...heads.map((text, i) => el("th", { scope: "col", text, ...([2, 4, 5].includes(i) ? { class: "num" } : {}) })))),
+      el("tbody", {}, ...rows))));
+    const h6 = result.hypotheses.find((h) => h.id === "H6");
+    if (h6 && h6.coverage != null) {
+      const interval = h6.bootstrap_interval ? ` (95% bootstrap interval over days: ${percent(h6.bootstrap_interval[0])} to ${percent(h6.bootstrap_interval[1])})` : "";
+      box.append(el("p", { class: "footnote", text: `H6: ${h6.statement}. Coverage ${percent(h6.coverage)} over ${h6.n} days${interval}. The registered range is ${percent(range[0])} to ${percent(range[1])}; the coverage is ${h6.in_range ? "inside" : "outside"} it.` }));
+    }
+    return box;
+  }
+
+  function renderTests() {
+    const content = $("#tests-content");
+    const { first_look, results, h6_range } = data.checkpoints;
+    if (!results.length) {
+      empty(content, first_look.date
+        ? `The first look comes when delivery day ${first_look.day} (${longDate(first_look.date)}) has been scored. No test is computed before then.`
+        : `The first look comes at delivery day ${first_look.day}.`);
+      return;
+    }
+    content.replaceChildren(...results.map((r) => renderCheckpoint(r, h6_range)));
+  }
+
+  // ---------- 6. the report ----------
+  /** The PDF is built by its own workflow. If it is not there, the page simply has no link. */
+  async function renderReport() {
+    try {
+      const response = await fetch("report.json", { cache: "no-cache" });
+      if (!response.ok) return;
+      const report = await response.json();
+      const box = $("#report-link");
+      box.replaceChildren(el("a", { href: "report.pdf", text: "Read the full report (PDF)" }),
+        ` ${report.pages} pages, results through delivery day ${report.day}. `,
+        ...(report.draft_label ? [el("span", { class: "badge", text: report.draft_label })] : []));
+      box.hidden = false;
+    } catch { /* no report yet */ }
+  }
+
+  // ---------- 7. the four zones ----------
   function renderZones() {
     const content = $("#zones-content");
     const prices = data.timeseries.daily_average_price;
@@ -408,7 +475,7 @@
     }
   }
 
-  // ---------- 6. Claude's note ----------
+  // ---------- 8. Claude's note ----------
   function renderClaude() {
     const content = $("#claude-content");
     const note = data.status.claude_note;
@@ -442,9 +509,9 @@
 
   async function main() {
     try {
-      const [registry, latest, leaderboard, timeseries, status] = await Promise.all(
-        ["registry", "latest", "leaderboard", "timeseries", "status"].map(load));
-      data = { registry, latest, leaderboard, timeseries, status };
+      const [registry, latest, leaderboard, checkpoints, timeseries, status] = await Promise.all(
+        ["registry", "latest", "leaderboard", "checkpoints", "timeseries", "status"].map(load));
+      data = { registry, latest, leaderboard, checkpoints, timeseries, status };
     } catch (error) {
       $("#status-pill").textContent = "Data unavailable";
       empty($("#tomorrow-content"), `The data files could not be loaded (${error.message}).`);
@@ -460,9 +527,11 @@
     renderTomorrow();
     renderLeaderboard();
     renderErrors();
+    renderTests();
     renderZones();
     renderClaude();
     renderLinks();
+    renderReport();
   }
 
   main();

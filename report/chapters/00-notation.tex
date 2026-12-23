@@ -1,0 +1,80 @@
+\chapter*{How to read this report}
+\addcontentsline{toc}{chapter}{How to read this report}
+
+The experiment runs for at least a year and the report grows with it. Three kinds of text are mixed on purpose.
+
+\emph{Fixed text} is the introduction, the market, the theory, the design, the models and the backtest. It was written in December 2026 and changes only if an error is corrected.
+
+\emph{Text that updates itself} is the title page, part of the abstract, the numbers, tables and figures of Chapter~\ref{ch:live}, the conclusion and the numbers on live data elsewhere. A program rebuilds it from the published scores after each scored day.
+
+\emph{Dated notes} in Chapter~\ref{ch:discussion} are readings of the results on a given day. They are not updated.
+
+Outside the dated notes and Appendices~\ref{app:prereg} and~\ref{app:incidents}, which describe fixed days, no number on live data is typed by hand.
+
+What may be said depends on how many days have passed. Until day 29 the report shows the numbers and does not say which model is ahead. The one exception is the amendments in Appendix~\ref{app:prereg}, which had to state what was known when they were written. From day 30 it describes them, still without tests. On day 90 significance tests are computed for the first time and labelled interim. After 180 days with forecasts from both models of the primary hypothesis comes the primary analysis, the only one from which conclusions are drawn. On day 365 the tests are repeated on all days. The rules were fixed before the first forecast and in nine amendments after twenty days.
+
+A reader in a hurry can read Chapter~\ref{ch:introduction}, Section~\ref{sec:prereg}, Chapter~\ref{ch:live} and Chapter~\ref{ch:conclusion}. Chapter~\ref{ch:theory} is for readers who want to know why the methods work, and every other chapter can be read without its proofs.
+
+\chapter*{Abbreviations and notation}
+\addcontentsline{toc}{chapter}{Abbreviations and notation}
+\label{ch:notation}
+
+\begin{small}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.78\textwidth}@{}}
+AIC & Akaike's information criterion \\
+CQR & conformalised quantile regression \\
+CRPS & continuous ranked probability score \\
+DM & Diebold--Mariano (test) \\
+GBM & gradient boosting machine: many small regression trees added together \\
+HAC & heteroskedasticity and autocorrelation consistent (variance estimator) \\
+LEAR & lasso-estimated autoregressive model \\
+MAD & median absolute deviation \\
+MAE, rMAE & mean absolute error, and the same relative to a naive forecast \\
+P10, P50, P90 & forecast quantiles at the levels 0.1, 0.5 and 0.9 \\
+RMSE, RSS & root mean squared error, residual sum of squares \\
+SE1 to SE4 & the Swedish bidding zones, from north to south \\
+UTC & coordinated universal time; Swedish time is UTC+1 in winter and UTC+2 in summer \\
+\end{tabular}
+
+\medskip
+\noindent The models:
+
+\smallskip
+\noindent
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.78\textwidth}@{}}
+\code{naive\_d7} & ``Naive last week'' or the last-week benchmark: repeats the prices of a week before \\
+\code{naive\_sd} & ``Naive similar day'' or the similar-day benchmark: repeats the day before, or last week \\
+\code{lear\_v1} & ``LEAR'': linear regression with a lasso penalty \\
+\code{gbm\_v1} & ``GBM'' or ``the trees'': gradient-boosted regression trees \\
+\code{gbm\_adaptive\_v1} & ``GBM adaptive'': the same trees, giving old days less weight \\
+\code{ensemble\_v1} & ``Ensemble'': the average of LEAR and GBM \\
+\code{claude\_v1} & ``Claude'': a general language model \\
+\end{tabular}
+
+\clearpage
+\noindent\phantomsection\label{sec:symbols}The symbols. A few letters are also used for something else within a single section and are defined there.
+
+\smallskip
+\noindent
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.78\textwidth}@{}}
+$T$, $t$ & a delivery day; $T$ is the day being forecast and $t$ any day in a sum \\
+$h$, $H_t$ & an hour of the day, and the number of hours in day $t$ (24, but 23 or 25 when clocks change) \\
+$y$, $\hat y$ & the price in \eurmwh{} and a forecast of it \\
+$\tau_T$, $\F_T$ & the time at which forecasts for $T$ are issued, and the information public at that time \\
+$\rho_a(u)$ & pinball loss at the quantile level $a$ of $u=y-\hat y$, price minus forecast \\
+$L_t$, $d_t$ & a model's mean absolute error on day $t$, and the difference between two models' $L_t$ \\
+$n$, $p$ & number of observations or days, and number of inputs (in Section~\ref{sec:dm}, $p$ is a p-value) \\
+$\beta$, $\lambda$ & regression coefficients and the lasso penalty \\
+$\nu$, $\eta$ & learning rate of the boosted trees, and half-life in days of the recency weights \\
+$\alpha$ & a tolerated error probability: the miss rate of an interval, or the level of a test \\
+$c$, $s$ & centre (median) and scale (median absolute deviation times \ExMadFactor) of the prices in an estimation window \\
+$N$, $k$, $Q$ & number of scores used for calibration, a rank among them, and the resulting adjustment \\
+$\gamma_k$, $\omega^2$ & autocovariance of $d_t$ at lag $k$, and the long-run variance $\sum_k\gamma_k$ \\
+$K$, $m$ & number of lags in the HAC variance, and number of hypotheses in Holm's procedure \\
+$\Phi$, $z_\alpha$ & standard normal distribution function, and the value exceeded with probability $\alpha$ \\
+$\ind{\cdot}$, $x^+$ & one if the statement holds and zero otherwise; $\max(x,0)$ \\
+\end{tabular}
+\end{small}
+
+\bigskip
+\noindent Prices and errors are in \eurmwh{} throughout. Ten \eurmwh{} is one euro cent per kilowatt hour. Errors are forecast minus price when they have a sign, so a negative mean error means that the forecasts were too low.

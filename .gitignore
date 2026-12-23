@@ -52,3 +52,19 @@ wheels/
 *.swp
 .DS_Store
 .wrangler/
+
+# The report's generated files and LaTeX output (published by report.yml, never committed)
+report/generated/
+report/out/
+report/main.pdf
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.lof
+report/*.log
+report/*.lot
+report/*.out
+report/*.toc
+report/chapters/*.aux
+site/report.pdf
+site/report.json

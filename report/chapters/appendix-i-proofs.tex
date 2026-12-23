@@ -1,0 +1,72 @@
+\chapter{Proofs}
+\label{app:proofs}
+
+\section{The CRPS as an integral of pinball losses}
+
+\begin{proof}[Proof of Proposition~\ref{prop:crps}]
+Write $q_a=F^{-1}(a)=\inf\{t:F(t)\ge a\}$. The property used is that $q_a\le t$ if and only if $a\le F(t)$.
+
+If $q_a\le y$, then $\rho_a(y-q_a)=a(y-q_a)=\int_{-\infty}^{y}a\,\ind{q_a\le t}\,dt$. If $q_a>y$, then $\rho_a(y-q_a)=(1-a)(q_a-y)=\int_y^\infty(1-a)\,\ind{q_a>t}\,dt$. In the first case the second integral is zero and vice versa, so for every $a$ the loss is the sum of the two. All integrands are non-negative, so the order of integration may be changed:
+\begin{align*}
+2\int_0^1\rho_a(y-q_a)\,da
+&=2\int_{-\infty}^y\int_0^{F(t)}a\,da\,dt+2\int_y^\infty\int_{F(t)}^1(1-a)\,da\,dt\\
+&=\int_{-\infty}^yF(t)^2\,dt+\int_y^\infty(1-F(t))^2\,dt .
+\end{align*}
+This is $\int(F(t)-\ind{y\le t})^2dt$. The integrals are finite because $F$ has a finite mean.
+\end{proof}
+
+\section{The score of an interval}
+
+The identity for the two outer quantiles in Section~\ref{sec:loss} follows by looking at three cases. If $l\le y\le u$, then $\rho_{0.1}(y-l)+\rho_{0.9}(y-u)=0.1(y-l)+0.1(u-y)=0.1(u-l)$. If $y<l$, it is $0.9(l-y)+0.1(u-y)=0.1(u-l)+(l-y)$. If $y>u$, it is $0.1(y-l)+0.9(y-u)=0.1(u-l)+(y-u)$. Multiply by ten.
+
+\section{The cost of estimating coefficients}
+
+\begin{proof}[Proof of Proposition~\ref{prop:ols}]
+Let $H=X(X^\top X)^{-1}X^\top$, so that $X\hat\beta=Hy$. Since $HX=X$, $X\hat\beta-X\beta=H\varepsilon$. The matrix $H$ is symmetric and $H^2=H$, so $\lVert H\varepsilon\rVert^2=\varepsilon^\top H\varepsilon=\sum_{i,j}H_{ij}\varepsilon_i\varepsilon_j$. Its expectation is $\sigma^2\sum_iH_{ii}=\sigma^2\operatorname{tr}(H)$, because $\E(\varepsilon_i\varepsilon_j)=0$ for $i\ne j$. Finally $\operatorname{tr}(H)=\operatorname{tr}\bigl((X^\top X)^{-1}X^\top X\bigr)=p$. Divide by $n$.
+\end{proof}
+
+\section{The best weights for two forecasts}
+
+For unbiased forecasts with error variances $\sigma_1^2$, $\sigma_2^2$ and covariance $\sigma_{12}$, the combination $wf_1+(1-w)f_2$ has error variance
+\[
+V(w)=w^2\sigma_1^2+(1-w)^2\sigma_2^2+2w(1-w)\sigma_{12}.
+\]
+The coefficient of $w^2$ is $\sigma_1^2+\sigma_2^2-2\sigma_{12}=\var(e_1-e_2)$, which is positive unless the errors differ by a constant. $V$ is then a parabola with a minimum where $V'(w)=2w(\sigma_1^2+\sigma_2^2-2\sigma_{12})-2(\sigma_2^2-\sigma_{12})=0$, which gives the weight in Section~\ref{sec:combining}. Since $V(1)=\sigma_1^2$ and $V(0)=\sigma_2^2$, the minimum is never above the smaller of the two.
+
+\section{The Diebold--Mariano statistic}
+
+\paragraph{Why the sum of the autocovariances.} For a covariance stationary series,
+\[
+n\var(\bar d)=\frac1n\sum_{s=1}^n\sum_{t=1}^n\gamma_{s-t}=\sum_{|k|<n}\Bigl(1-\frac{|k|}n\Bigr)\gamma_k ,
+\]
+because the difference $s-t=k$ occurs $n-|k|$ times. Each term tends to $\gamma_k$ and is bounded in size by $|\gamma_k|$. As $\sum_k|\gamma_k|$ is finite, the limit may be taken term by term, and $n\var(\bar d)\to\sum_k\gamma_k=\omega^2$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:dm}]
+Since $\hat\omega^2\to\omega^2>0$ in probability, $\omega/\hat\omega\to1$ in probability. If $\mu=0$, then
+\[
+\mathrm{DM}=\frac{\sqrt n\,\bar d}{\omega}\cdot\frac{\omega}{\hat\omega},
+\]
+where the first factor converges in distribution to $N(0,1)$ by assumption and the second to one. By Slutsky's theorem the product converges to $N(0,1)$. If $\mu<0$, write
+\[
+\mathrm{DM}=\frac{\sqrt n(\bar d-\mu)}{\hat\omega}+\frac{\sqrt n\,\mu}{\hat\omega}.
+\]
+The first term converges in distribution and is therefore bounded in probability, and the second tends to $-\infty$.
+\end{proof}
+
+The theorem \emph{assumes} a central limit theorem for $\bar d$. It holds, for instance, if dependence between distant days dies out fast enough and the $d_t$ do not have too heavy tails. Neither can be proved for electricity prices.
+
+\paragraph{If the wrong variance is used.} Suppose that days are correlated but the statistic uses $\hat\gamma_0$, as the registered version does, and that $\hat\gamma_0\to\gamma_0$. With $\mu=0$ the same argument shows that the statistic converges to $N(0,\omega^2/\gamma_0)$ instead of $N(0,1)$. A one-sided test at 5\% then rejects with a probability that tends to
+\[
+\Phi\!\left(-1.645\,\sqrt{\gamma_0/\omega^2}\right),
+\]
+which is more than 5\% if $\omega^2>\gamma_0$. The column ``Size'' in Table~\ref{tab:power} is this expression with the estimates from the backtest, and twice the value for $-1.960$ in the two-sided case.
+
+\paragraph{Power.} If $\bar d$ is normal with mean $-\delta$ and variance $\omega^2/n$, then
+\[
+\Pr\!\left(\frac{\bar d}{\sqrt{\gamma_0/n}}<-z_\alpha\right)=\Phi\!\left(\frac{\delta\sqrt n-z_\alpha\sqrt{\gamma_0}}{\omega}\right).
+\]
+Setting the argument equal to $z_{0.2}=0.842$, the point below which 80\% of the normal distribution lies, and solving for $\delta$ gives equation~\eqref{eq:power}.
+
+\section{Adjusted p-values}
+
+Example~\ref{ex:holm} uses $\tilde p_{(i)}=\max_{j\le i}\min\{1,(m-j+1)\,p_{(j)}\}$. For $\alpha<1$, $\tilde p_{(i)}\le\alpha$ holds exactly when $(m-j+1)p_{(j)}\le\alpha$ for every $j\le i$, that is, when every step up to $i$ of Holm's procedure rejects. Comparing $\tilde p$ with $\alpha$ is therefore the same procedure.

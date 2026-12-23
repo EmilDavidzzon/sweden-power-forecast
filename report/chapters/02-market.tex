@@ -1,0 +1,88 @@
+\chapter{The market}
+\label{ch:market}
+
+\section{The day-ahead auction}
+\label{sec:auction}
+
+Electricity has to be produced at the moment it is used. To plan for that, most of it is traded the day before. Producers submit offers (``I will produce this much if the price is at least \dots'') and buyers submit bids for every period of the next day. The deadline is noon in Central European time, which is also Swedish time, all year round \citep{commission2015regulation}. A single calculation then finds prices and volumes for most of Europe at once. Preliminary results are normally published at 12:55 and final ones at 13:05 \citep{nemo2026final}.
+
+The algorithm, called EUPHEMIA, looks for the set of accepted bids with the largest total surplus: what the accepted buyers were willing to pay minus what the accepted sellers asked for, subject to the limits of the grid \citep{nemo2025euphemia}. Everyone in the same area and period gets the same price, whatever they bid. This is called marginal pricing, and the regulation requires it.
+
+Before the auction closes, no price exists. A forecast of it is therefore a forecast of the outcome of an auction among thousands of bids that nobody outside can see.
+
+\section{Merit order: an example}
+\label{sec:merit}
+
+Imagine a country with 10 GW of demand and four kinds of power plants: 3 GW of wind with a running cost of 2 \eurmwh, 4 GW of nuclear at 12, 5 GW of hydropower from reservoirs offered at 45, and 2 GW of gas at 95. The figures are invented. Line the plants up from cheap to expensive, as in the left panel of Figure~\ref{fig:merit}. Wind and nuclear cover 7 GW. The last 3 GW come from hydropower, and the next unit of electricity would too, so the price is \ExMeritPrice{} \eurmwh{} for everybody. The wind farm gets 45 as well, although it would have accepted 2.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{merit-order}
+\caption[Merit order on a windy and a calm day]{Merit order in the invented example, on a windy day (3 GW of wind) and a calm day (0.5 GW). The price is the offer of the most expensive plant that is needed.}
+\label{fig:merit}
+\end{figure}
+
+On a calm day only 0.5 GW of the wind power is available. Everything else moves to the left, hydropower is not enough, and gas has to run. The price becomes \ExMeritCalm. The loss of 2.5 GW, a quarter of what is needed, has more than doubled the price of all of it. This \emph{merit-order effect} of renewable power is well documented: \citet{sensfuss2008merit} describe it in their simulations of the German market. It also explains the shape of price data. As long as cheap capacity is available, the price barely reacts; near the end of the row it jumps.
+
+Hydropower does not burn anything, and its cost is an opportunity cost. Water used today cannot be used in February, so in a competitive market the owner offers it at what it is expected to be worth later. This is called the \emph{water value} \citep{tangeras2018real}. That value depends on reservoir levels, snow and expected prices, and outsiders cannot observe it. In a system with much hydropower the price therefore depends on expectations about coming months, which no model in this report sees directly.
+
+\section{Four zones}
+\label{sec:zones}
+
+The example ignored geography. Now put the wind and the hydropower in the north with 3 GW of demand, the nuclear and the gas in the south with 7 GW, and allow at most 2 GW to flow between them. On the windy day the north could send 5 GW south, but only 2 fit. The south needs its nuclear, the 2 GW from the north, and 1 GW of gas, so the price there is \ExMeritSouth. The north needs 5 GW in all and the price there stays at \ExMeritNorth. The owner of the line buys 2 GW at 45 and sells it at 95, and earns \ExMeritIncome{} euros per hour in \emph{congestion income}.
+
+Sweden has the same structure. Most of the hydropower and more than half of the wind power are in the two northern zones, SE1 and SE2, and all nuclear power is in SE3, where most of the electricity is used \citep{scb2026electricity}. Electricity flows from north to south, and in the southern zones, SE3 and SE4, demand exceeds production. SE4 in the far south produces little \citep{scb2026electricity} and has cables to Denmark, Germany, Poland and Lithuania \citep{svk2026network}, so it is the zone most exposed to prices on the continent.
+
+Sweden was a single zone until 1 November 2011. It was divided after a case at the European Commission, which concerned exports that were cut when lines inside the country were full \citep{commission2010swedish}. \citet{holmberg2023swedish} give an accessible account of how the zones work. The division is now under review. Svenska kraftnät is to report on structural bottlenecks by 29 January 2027, and the government has said that it wants to make it easier to reduce the number of zones \citep{regeringen2026andring}. A change of zones would end this experiment in its present form.
+
+\section{Three changes in the rules}
+\label{sec:changes}
+
+The data used here begin in January 2024. Since then the auction has changed in three ways, and a model trained across the changes mixes regimes.
+
+\emph{Flow-based capacity.} Until October 2024 the grid operators announced one number per border: so many megawatts from SE2 to SE3. Electricity does not follow borders, however. A sale from one zone to another spreads over all parallel lines, including those that pass through other zones. In the flow-based method, used in the Nordic countries since delivery day 30 October 2024 \citep{nordpool2024successful}, the auction itself receives a simplified model of the grid: how much each trade loads each critical line, and how much room each line has. More combinations of trades can become possible \citep{energinet2017methodology}. A side effect is that the zones now rarely have exactly the same price. In 2025 there were four different prices about 94\% of the time, although in just over half of those periods at least two zones were less than one \eurmwh{} apart \citep{ei2026sveriges}.
+
+\emph{Quarter hours.} From delivery day 1 October 2025 the auction sets 96 prices per day instead of 24 \citep{nemo2025quarter}. This report forecasts and scores the hourly mean of the four quarter-hour prices, so that the series has the same meaning before and after the change.
+
+\emph{The lower limit.} Prices can be negative. The Swedish regulator links the growing number of negative hours to more wind and solar power, and to thermal plants that bid below zero to avoid the cost of stopping and starting \citep{ei2025sveriges}. The auction has technical limits. The lower one moved from $-500$ to $-600$ \eurmwh{} from delivery day 29 May 2026, after very low prices in several European countries \citep{nemo2026harmonised}.
+
+\section{What the data look like}
+\label{sec:market-data}
+
+The rest of the chapter uses the project's own copy of the prices, from \DescStart{} to \DescEnd: \MktDays{} days, all before the first official forecast.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{price-history}
+\caption[Daily mean price in the four zones]{Daily mean price in each zone, \DescStart{} to \DescEnd{} (\MktDays{} days). The vertical scale is the same in all panels.}
+\label{fig:price-history}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption[Hourly prices before the launch]{Hourly prices in \eurmwh{} from \DescStart{} to \DescEnd{} (\MktHours{} hours per zone). ``Negative'' is the share of hours below zero. $r_{24}$ and $r_{168}$ are the correlations with the price 24 hours and one week earlier.}
+\label{tab:market}
+\input{generated/tab-market}
+\end{table}
+
+\paragraph{Price level.} The two northern zones follow each other closely and are the cheapest (Figure~\ref{fig:price-history}, Table~\ref{tab:market}). The mean price rises from \MktMeanSEone{} \eurmwh{} in SE1 to \MktMeanSEfour{} in SE4. The gap opens between SE2 and SE3, where the hourly prices differ by \MktGapSEtwoSEthree{} \eurmwh{} on average, and between SE3 and SE4, where they differ by \MktGapSEthreeSEfour. Between SE1 and SE2 it is \MktGapSEoneSEtwo. In every zone the price is more closely related to the price a day earlier than to the price a week earlier, so the day before is the better simple guide.
+
+The level is not stable. In 2025 the mean in SE3 was \MktMeanTwoZeroTwoFiveSEthree, and in 2026, up to the launch, \MktMeanTwoZeroTwoSixSEthree. In the two southern zones, November 2026 and the first days of December were the most expensive period of the whole series. This matters for the models, because most of their training data come from a cheaper market than the one they were launched into.
+
+\paragraph{Daily pattern.} On weekdays there is one peak in the morning and one in the early evening, with a dip around midday (Figure~\ref{fig:profile}). In SE4 the evening peak is the higher one, in the other zones the morning peak is slightly higher. At weekends the morning peak nearly disappears. The profile is much flatter in the north. The difference between cheap and expensive hours is what makes it worthwhile for a household to choose when to charge a car, and it is larger in the south.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{daily-profile}
+\caption[Mean price by hour of the day]{Mean price by hour of the day, on weekdays and at weekends, \DescStart{} to \DescEnd{} (\MktDays{} days). SE1 and SE2 nearly coincide.}
+\label{fig:profile}
+\end{figure}
+
+\paragraph{Skewness.} Most hours are cheap and a few are very expensive (Figure~\ref{fig:distribution}). In SE1 half of all hours cost less than \MktMedianSEone{} \eurmwh, while the mean is \MktMeanSEone{} and the maximum \MktMaxSEone. A skewness of about two or more in every zone says the same in one number; a normal distribution has zero. Between four and six hours in a hundred were negative. Section~\ref{sec:loss} derives the consequence: a good forecast of the median lies below the mean price.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{price-distribution}
+\caption[Distribution of hourly prices in SE1 and SE3]{Distribution of hourly prices in SE1 and SE3, \DescStart{} to \DescEnd{} (\MktHours{} hours per zone). The first and last bars collect the hours beyond the axis.}
+\label{fig:distribution}
+\end{figure}

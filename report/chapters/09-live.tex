@@ -1,0 +1,173 @@
+\chapter{Live results}
+\label{ch:live}
+
+Everything in this chapter that can change is made by code from the scores in the repository: every number, table and figure, and, from day 30, every sentence that compares models. The explanations around them were written once and do not depend on the numbers. The chapter covers the official forecasts only, that is, those issued before the auction closed. % static-ok
+
+\input{generated/text-phase}
+
+\section{The record so far}
+
+\input{generated/text-status}%
+Table~\ref{tab:live-status} counts the files. A forecast is usable if the model ran without an error and its output passed validation. It is scored if it was also on time by both checks described in Section~\ref{sec:gate}.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Forecast files per model]{Forecast files per model since \LaunchDay. A day counts as scored when the forecast was on time and the auction result is confirmed.}
+\label{tab:live-status}
+\widetable{\input{generated/tab-live-status}}
+\end{table}
+
+\input{generated/tab-live-excluded}
+
+An average error cannot be read without the prices it refers to. Table~\ref{tab:live-prices} shows the prices of the days that were forecast. An error of a given size means something else in SE4 than in SE1, and something else in a cold December than in a mild May.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Prices on the scored days]{Hourly prices on the \NDays{} scored delivery days up to \LastDay, in \eurmwh.}
+\label{tab:live-prices}
+\input{generated/tab-live-prices}
+\end{table}
+
+\section{Accuracy}
+\label{sec:live-accuracy}
+
+Table~\ref{tab:live-accuracy} gives the mean absolute error (MAE): the average distance in \eurmwh{} between the forecast P50 and the price, first over the hours of a day and then over days. The relative MAE divides by the error of the benchmark that repeats last week, so a value below one means a smaller error than that benchmark made on the same days.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Live mean absolute error by model and zone]{Live mean absolute error by model and zone in \eurmwh, with the number of scored days. ``Mean'' is the average of the four zones and rMAE is relative to ``Naive last week''. The table is descriptive: it does not say whether a difference is larger than chance would give.}
+\label{tab:live-accuracy}
+\widetable{\input{generated/tab-live-accuracy}}
+\end{table}
+
+\input{generated/text-accuracy}
+
+Table~\ref{tab:live-spread} shows the spread of the daily errors in SE3, the zone of the primary hypothesis, and each model's hardest day. The standard deviation describes how one model's errors vary from day to day. It is not a margin of error for the average, and it says nothing about the difference between two models: they face the same days, so their errors rise and fall together.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Daily live errors in SE3]{Daily live errors in SE3 in \eurmwh: mean, median and standard deviation of the daily MAE, mean daily RMSE, and the day with the largest MAE.}
+\label{tab:live-spread}
+\widetable{\input{generated/tab-live-spread}}
+\end{table}
+
+\iftimeseries
+\section{Error over time}
+
+Figure~\ref{fig:rolling-mae} follows the error through the experiment. All curves jump at the same time when prices do something unusual, which is why models have to be compared on the same days.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{rolling-mae}
+\caption[Live error over time in SE3 and SE4]{Live MAE in SE3 and SE4 over the last thirty scored days, up to delivery day \Day. The first point averages seven days.}
+\label{fig:rolling-mae}
+\end{figure}
+\fi
+
+\section{Error by hour of the day}
+
+At night demand is low and varies little, so one would expect night prices to be easier to forecast than those of the day. Figure~\ref{fig:error-by-hour} shows how each model's error depends on the hour.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{error-by-hour}
+\caption[Live error by delivery hour]{Live MAE by delivery hour, averaged over the four zones and \NDays{} scored days.}
+\label{fig:error-by-hour}
+\end{figure}
+
+\section{Quantiles and intervals}
+\label{sec:live-intervals}
+
+Three models state how uncertain they are by giving a P10 and a P90 as well as a P50. If the quantiles are calibrated, one price in ten falls below P10, half fall below P50 and nine in ten fall below P90. Figure~\ref{fig:quantile-calibration} compares the promise with the outcome. A point above the diagonal at P10 means that prices fell below the interval too often. A point below the diagonal at P90 means that they rose above it too often.
+
+\begin{figure}[htbp]
+\centering
+\figurefile{quantile-calibration}
+\caption[Calibration of the live quantiles in SE1 and SE3]{Share of hours in which the price was at or below each forecast quantile, in SE1 and SE3. The two GBMs are shown for \LiveQuantileDays{} and Claude for all its scored days. A calibrated model lies on the dotted line.}
+\label{fig:quantile-calibration}
+\end{figure}
+
+The intervals of the two GBMs are adjusted by conformal calibration (Section~\ref{sec:conformal}) as soon as twenty-eight live days exist. The first delivery day with an adjusted interval is \FirstCalibratedDate. Days before that are a warm-up. They are listed separately in Table~\ref{tab:live-intervals} and are not mixed with the calibrated days there. Claude's intervals are left as the model states them.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Live coverage of the prediction intervals]{Live coverage of the 80\% intervals: share of hours inside, below and above the interval, and the mean width in \eurmwh. The aim is 80\% inside and 10\% on each side. The shares may not add up to 100\% because of rounding.} % static-ok
+\label{tab:live-intervals}
+\widetable{\input{generated/tab-live-intervals}}
+\end{table}
+
+\input{generated/text-coverage}
+
+\iftimeseries
+\begin{figure}[htbp]
+\centering
+\figurefile{coverage-over-time}
+\caption[Live interval coverage over time in SE3]{Share of hours inside the 80\% interval in SE3 over the last thirty scored days, up to delivery day \Day. The band marks the range registered in H6.} % static-ok
+\label{fig:coverage-over-time}
+\end{figure}
+\fi
+
+Coverage alone is not enough. An interval can cover well by being uselessly wide, and it can miss on one side only. The mean error in Table~\ref{tab:live-bias} shows whether a model's P50 tends to be too low (negative) or too high, together with the share of hours in which the price ended above P50. Over many days that share should be close to one half. A mean error that is not zero is no fault in itself when prices are skewed (Section~\ref{sec:loss}).
+
+\begin{table}[htbp]
+\centering\small
+\caption[Live mean error and share of prices above P50]{Live mean error, forecast minus price, and the share of hours with a price above P50, over \NDays{} scored days.}
+\label{tab:live-bias}
+\widetable{\input{generated/tab-live-bias}}
+\end{table}
+
+\section{The cheapest three hours}
+\label{sec:live-cheapest}
+
+A household with an electric car needs to know when to charge it. For each day I take the three hours in a row that the forecast says are cheapest, look up their average price, and subtract that of the three hours in a row that turned out to be cheapest. The difference is what it cost to follow the forecast instead of knowing the future.
+
+\input{generated/text-cheapest}
+
+\begin{table}[htbp]
+\centering\small
+\caption[Extra cost of the cheapest three hours chosen by each forecast]{Extra cost of the cheapest three hours according to each forecast, compared with perfect foresight, in \eurmwh{} (divide by ten for euro cents per kWh). ``Exact hit'' is the share of days on which the forecast named the right three hours. ``Direction'' is the share of days on which it said correctly whether the day's mean price would be higher or lower than the day before. It is not given for the naive models, whose forecast repeats old prices. ``Mean'', ``Exact hit'' and ``Direction'' are averages over the four zones.}
+\label{tab:live-cheapest}
+\widetable{\input{generated/tab-live-cheapest}}
+\end{table}
+
+A low MAE does not guarantee a good choice of hours. A forecast can be far too low all day and still have the right shape, and then it picks the right hours. On one day the stored figures for Claude in SE1 break the rule for ties, that the earliest period is chosen, in its favour (Appendix~\ref{app:incidents}).
+
+\section{A language model as a competitor}
+\label{sec:live-claude}
+
+Section~\ref{sec:claude} describes how Claude is asked. Nothing in it was fitted to Swedish prices for this project.
+
+\input{generated/text-claude}
+
+A second answer is requested only when the first one fails validation. A language model reads and writes text in pieces called tokens, and is paid for by the token. One forecast, including any second answer, used \LiveClaudeTokensIn{} input tokens and \LiveClaudeTokensOut{} output tokens on average, and the median forecast took \LiveClaudeSeconds{} seconds.
+
+\section{Three days chosen by a rule}
+
+Examples are easy to pick so that a model looks good. The three days in Figure~\ref{fig:three-days} follow a fixed rule: the latest scored day, and the days on which the ensemble had its smallest and its largest error in SE3. % static-ok
+
+\begin{figure}[htbp]
+\centering
+\figurefile{three-days}
+\caption[Forecast and price in SE3 on three days]{Forecast P50 and actual price in SE3 on the latest day and on the ensemble's best and worst day among \NDays{} scored days. The shaded area is GBM's 80\% interval. The vertical scales differ.} % static-ok
+\label{fig:three-days}
+\end{figure}
+
+\section{The registered hypotheses}
+\label{sec:hypotheses}
+
+Section~\ref{sec:prereg} lists the hypotheses and the three dates on which they are tested. On the same dates the program also computes uncorrected tests for other pairs of models and other zones. They are stored with the scores as a description, were not registered, and are not used here.
+
+\input{generated/hypotheses}
+
+\section{Without the two degraded days}
+\label{sec:sensitivity}
+
+The forecasts for 11 and 12 December 2026 were issued too early in the morning and used older weather forecasts, or none (Appendix~\ref{app:incidents}). They count, because the first forecast on time is the official one. Table~\ref{tab:live-sensitivity} repeats the registered comparisons without them. This analysis was added in an amendment, is descriptive and cannot replace the main one. % static-ok
+\input{generated/text-sensitivity}
+
+\begin{table}[htbp]
+\centering\small
+\caption[The registered pairs without the two degraded days]{Live MAE in \eurmwh{} of the model pairs in H1 to H5 on their common days, with and without the two degraded days.}
+\label{tab:live-sensitivity}
+\widetable{\input{generated/tab-live-sensitivity}}
+\end{table}

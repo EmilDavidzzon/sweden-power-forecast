@@ -1,0 +1,22 @@
+% Where the data come from, what is stored, and what the public sees.
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=2mm]},
+  box/.style={draw=ink,rounded corners=2pt,align=center,text width=3.35cm,minimum height=1.15cm,fill=white},
+  store/.style={box,fill=pale},
+  every edge/.style={draw=ink,->}]
+  \node[box] (prices) at (0,0) {elprisetjustnu.se\\day-ahead prices};
+  \node[box] (weather) at (0,-1.7) {Open-Meteo\\ECMWF forecasts};
+  \node[box] (entsoe) at (0,-6.0) {ENTSO-E\\cross-check only};
+  \node[store] (raw) at (5.1,-0.85) {\code{data/raw/}\\responses as received};
+  \node[box] (features) at (10.2,-0.85) {inputs public at\\issue time};
+  \node[box] (models) at (10.2,-2.75) {seven models};
+  \node[store] (forecasts) at (5.1,-2.75) {\code{forecasts/}\\one file per model and day};
+  \node[store] (ledger) at (0,-3.7) {\code{ledger/}\\hash chain};
+  \node[box] (scoring) at (5.1,-4.75) {scoring, after\\the auction};
+  \node[store] (scores) at (10.2,-4.75) {\code{scores/}\\errors per day};
+  \node[box] (public) at (10.2,-6.65) {dashboard\\and this report};
+  \path (prices) edge (raw) (weather) edge (raw) (raw) edge (features) (features) edge (models)
+    (models) edge (forecasts) (forecasts) edge (ledger) (forecasts) edge (scoring)
+    (scoring) edge (scores) (scores) edge (public);
+  \draw[->,ink] (raw.west) ++(0,-0.35) -- ++(-0.45,0) |- (scoring.west);
+  \draw[->,ink,dashed] (entsoe.east) -| (scoring.south);
+\end{tikzpicture}

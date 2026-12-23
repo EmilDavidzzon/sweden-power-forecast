@@ -6,7 +6,7 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 [![Forecast](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/forecast.yml/badge.svg)](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/forecast.yml)
 [![Pages](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/site.yml/badge.svg)](https://github.com/EmilDavidzzon/sweden-power-forecast/actions/workflows/site.yml)
 
-**Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)**
+**Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)** · **Full report: [PDF](https://emildavidzzon.github.io/sweden-power-forecast/report.pdf)**, with the theory, proofs, models and results, rebuilt when a new day has been scored
 
 <!-- STATUS:START -->
 **Status:** Results through delivery day 20. Too early to compare models: the first descriptive look is at day 30, and nothing is tested before day 90. Last scored delivery day: 2026-12-24.
@@ -128,7 +128,7 @@ Only on-time forecasts are scored. Every metric is computed per model, zone and 
 
 **Backtest.** Before launch the pipeline was replayed on history to find bugs. That backtest is not a result and is kept apart: [backtest/report.md](backtest/report.md). Monthly reports of the live results are in [reports/monthly/](reports/monthly/).
 
-The full method, in plain language: [METHODOLOGY.md](METHODOLOGY.md).
+The full method, in plain language: [METHODOLOGY.md](METHODOLOGY.md). The mathematics, with proofs and worked examples, is in the [report](https://emildavidzzon.github.io/sweden-power-forecast/report.pdf).
 
 Reference: Lago, J., Marcjasz, G., De Schutter, B., and Weron, R. (2021). Forecasting day-ahead electricity prices: A review of state-of-the-art algorithms, best practices and an open-access benchmark. *Applied Energy*, 293, 116983. [doi:10.1016/j.apenergy.2021.116983](https://doi.org/10.1016/j.apenergy.2021.116983)
 
@@ -145,15 +145,17 @@ src/spf/            Python package, CLI entry point `spf`
   eval/             metrics, phases, hypotheses, Diebold-Mariano, reports, cross-check
   audit/            independent checks and the exact replay
   site/             dashboard data builder
+  report/           numbers, tables, figures and texts of the PDF report; linter and build
 config/             settings, weather locations, frozen model configs
 models/             registry and model cards
 prompts/            frozen Claude prompt
 schemas/            JSON schemas for forecast and score files
 site/               static dashboard (HTML, CSS, JS, vendored uPlot)
 tests/              unit and end-to-end tests on recorded data
-.github/workflows/  forecast, score, site, audit, keepalive, CI
+report/             the report's LaTeX source, dated notes and citation audit
+.github/workflows/  forecast, score, site, report, audit, keepalive, CI
 backtest/           the pre-launch backtest, never mixed with live results
-docs/               audits, backlog, setup
+docs/               audits, backlog, setup, guide to the report's checkpoints
 data/raw/           raw API responses, compressed and append-only (data/processed/ is rebuilt)
 forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 ```
@@ -170,6 +172,7 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 | `backtest --end DAY` | The pre-launch backtest; writes only to `backtest/` |
 | `backfill --start --end [--only prices\|weather]` | Fetches raw history; resumable, with a saved call budget for Open-Meteo |
 | `rebuild`, `coverage` | Rebuild `data/processed/` from `data/raw/`; write the coverage report |
+| `report build`, `report lint` | Build the PDF report; check its text (needs `--group report` and a LaTeX installation) |
 | `crosscheck` | ENTSO-E vs elprisetjustnu.se on fixed days |
 | `site build`, `site serve` | Build `site/data/*.json`; serve the dashboard locally |
 | `tune-gbm --round 2` | The last GBM tuning round (target days up to 2025-06-30 only) |
@@ -181,6 +184,7 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 | [`forecast.yml`](.github/workflows/forecast.yml) | 06:42, 07:54, 08:48 daily, when `SPF_LIVE` is `true` | Morning job; verify; commit and push; deploy | `contents: write` |
 | [`score.yml`](.github/workflows/score.yml) | 12:30, 14:18, 17:44, 21:14 daily, when `SPF_LIVE` is `true` | Afternoon job; verify; push; health issue; deploy | `contents: write`, `issues: write` |
 | [`site.yml`](.github/workflows/site.yml) | After a forecast or score push, or manually | Builds the data files and deploys to GitHub Pages | `pages: write`, `id-token: write` |
+| [`report.yml`](.github/workflows/report.yml) | After every score run, and when the report changes | Builds the PDF report and deploys it with the dashboard. If it fails, the last good PDF stays online and an issue is opened | `pages: write`, `id-token: write`, `issues: write` |
 | [`audit.yml`](.github/workflows/audit.yml) | 03:26 on the 4th | `spf audit` with a replay of the last 31 delivery days; opens an issue if the record does not hold; pushes nothing | `contents: read`, `issues: write` |
 | [`keepalive.yml`](.github/workflows/keepalive.yml) | 06:23 on the 1st and 15th | Re-enables the scheduled workflows (GitHub pauses them after 60 inactive days) | `actions: write` |
 | [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request, and 05:38 daily | Lint, tests, `spf verify` with the add-only check | `contents: read` |
@@ -213,6 +217,12 @@ uv run spf site build && uv run spf site serve
 ```
 
 A dry run writes to a temporary directory and commits nothing. Leave `claude_v1` out of dry runs unless you mean to spend money on API calls.
+
+The report needs matplotlib and a LaTeX installation with pdfLaTeX (TeX Live or TinyTeX; the packages are listed in [`report.yml`](.github/workflows/report.yml)):
+
+```bash
+uv run --group report spf report build
+```
 
 The raw data is committed, so a fresh clone needs only `spf rebuild`. To make past forecasts again and compare them with the committed ones: `uv run spf audit --replay 2`.
 

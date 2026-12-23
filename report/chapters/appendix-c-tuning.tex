@@ -1,0 +1,8 @@
+\chapter{Tuning of the tree models}
+\label{app:tuning}
+
+Table~\ref{tab:tuning} lists every setting that was tried, in two rounds: 60 rows with 56 different settings, since four were tried in both rounds. The best settings of the first round had the fewest trees and the lowest learning rate on offer, which suggested that the grid had been placed too high. The second round therefore added fewer trees and lower learning rates. The four settings tried in both rounds got the same score each time, as they should, because the seed of the random numbers is fixed.
+
+The test months were March to June 2025, each forecast by a model trained on all earlier days from 15 March 2024. The score is the mean pinball loss over three quantiles and four zones in \eurmwh. The setting in use has 300 trees, a learning rate of 0.02, 15 leaves and at least 60 rows per leaf. Its score, 4.8151, is 0.9\% above the best.
+
+\longtablefile{tuning}{tab:tuning}{All settings tried for the tree models}{All settings tried for the tree models, best first within each round. These are cross-validation scores on data up to June 2025, not results.}

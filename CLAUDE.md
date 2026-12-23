@@ -38,6 +38,7 @@ If a request conflicts with these rules, stop and say so.
 - GitHub's scheduler fired no run in the repository's first day (STOP 2), so the Cloudflare Worker is the primary scheduler and GitHub cron the second; forecast and score check out the tip of `main` so a queued run sees the previous run's push (decided 2026-12-03).
 - STOP 3 (approved 2026-12-03): both GBMs use conformal (CQR) intervals with option A, live forecasts only, no adjustment before 28 live days (`conformal:` in their configs, `spf.pipeline.calibration`); files keep `p10_raw`/`p90_raw` and a `calibration` block. `claude_v1` stays uncalibrated. H6 uses days 29 to 180. The score job also requires GitHub's `completed_at` of the forecast job to be before gate closure (`spf.sources.github_actions`); if GitHub cannot be asked, the day waits. The dashboard shows direction as n/a for naive models. Daily backtest refit kept despite the 60-minute guide.
 - Audit (2026-12-23, `docs/audit/2026-12.md`): numpy rounds `wind3` differently with and without AVX-512, so the tree models replay exactly only with the live run's processor setting (`spf.audit.replay` picks it per day). Never change `wind3` or force a CPU setting for v1. Never backfill the 00 UTC runs of 2026-12-10 and 2026-12-11. One stored score breaks the tie rule and stays (`KNOWN_SCORES` in `spf.audit.checks`).
+- Report (2026-12-23, `report/DECISIONS.md`): live numbers in `report/` are macros or generated text, never typed; old notes and snapshots are never edited; no p-value exists before day 90. Every cited source must be in `report/citation_audit.md` with what was read.
 - ENTSO-E A44 uses curve type A03: omitted points repeat the previous price and must be filled forward (`spf.sources.entsoe.parse_day_ahead`).
 
 ## Layout
@@ -53,11 +54,13 @@ src/spf/            Python package (CLI: `uv run spf <command>`)
   eval/             metrics, phase, hypotheses H1 to H7, Diebold-Mariano tests, reports
   audit/            spf audit: checks that do not use spf.eval, exact replay
   site/             dashboard data builder
+  report/           numbers, tables, figures, texts, linter and build of the PDF report
 config/             settings.yaml, locations.yaml, models/*.yaml
 models/             registry.yaml and model cards
 prompts/            frozen LLM prompts
 data/raw/           raw API responses (committed); data/processed/ is rebuilt
 forecasts/{T}/      immutable forecast files
+report/             LaTeX source of the report, dated notes, citation audit, PROGRESS.md, DECISIONS.md
 scores/, ledger/, logs/, backtest/, reports/, site/, tests/
 ```
 
@@ -78,6 +81,8 @@ uv run spf verify [--since REV]   # ledger chain, hashes, schemas, registry, for
 uv run spf health [--sync-issue]  # tomorrow's forecasts and truth; GitHub issue
 uv run spf site build [--from DIR] && uv run spf site serve             # dashboard
 uv run spf audit [--replay N|all]  # check the whole record; exit 1 if it does not hold
+uv run --group report spf report build|lint   # the PDF report (report/), needs pdfLaTeX
+uv run --group report spf report note|snapshot --day N   # dated note, frozen PDF; docs/report-checkpoints.md
 uv run spf tune-gbm               # one-off, data up to 2025-06-30 only
 uv run spf stop2                  # STOP 2 report: coverage, gaps, probe timings, GitHub dry run
 uv run spf backtest --end <day before launch> [--workers N] [--report-only]   # backtest/ only, never claude_v1
@@ -91,7 +96,9 @@ owner's go-ahead: every call costs money.
 Workflows: `forecast.yml` and `score.yml` run on schedule only when the repository
 variable `SPF_LIVE` is `true`; manual runs default to dry runs. `site.yml` deploys
 the dashboard; `keepalive.yml` re-enables schedules; `ci.yml` runs lint, tests and
-`spf verify`; `audit.yml` runs `spf audit` monthly and pushes nothing. The backup trigger `ops/dispatch-worker/` dispatches forecast and score
+`spf verify`; `audit.yml` runs `spf audit` monthly and pushes nothing;
+`report.yml` builds and publishes the PDF report after each score run and is the only one that installs LaTeX or
+matplotlib. `forecast.yml`, `score.yml` and `site.yml` must never depend on it (`tests/test_report_workflow.py`). The backup trigger `ops/dispatch-worker/` dispatches forecast and score
 on its own cron, with inputs `source: cf-cron` and `slot`.
 
 ```text

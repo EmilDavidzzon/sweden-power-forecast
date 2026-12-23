@@ -94,11 +94,11 @@ def describe(phase: Phase, day: int) -> str:
         Phase.DESCRIPTIVE: "First descriptive look: averages only, no significance tests "
         "before day 90.",
         Phase.INTERIM: "Interim: the tests cover delivery days 1 to 90 and are not updated, and "
-        "no conclusions are drawn before the primary analysis at day 180.",
+        "no conclusions are drawn before the primary analysis after 180 common days.",
         Phase.PRIMARY: "The primary analysis covers the first 180 common days. "
-        "Averages here include later days.",
+        "Averages here also include any later days.",
         Phase.FINAL: "The final analysis covers the first 365 delivery days. It does not replace "
         "the conclusions of the primary analysis. "
-        "Averages here include later days.",
+        "Averages here also include any later days.",
     }[phase]
     return f"Results through delivery day {day}. {text}"

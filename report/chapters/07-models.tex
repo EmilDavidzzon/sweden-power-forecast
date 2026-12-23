@@ -1,0 +1,77 @@
+\chapter{The models as implemented}
+\label{ch:models}
+
+Seven models take part. Two are rules without parameters, one is linear, two are built from regression trees, one is an average and one is a language model. All of them forecast the 24 hours of delivery day $T$ for each of the four zones, from the information public in the morning of day $T-1$. That includes the prices of day $T-1$ itself, which were set the day before. In the formulas the zone is left out, since each zone has its own forecast by the same rule. $y_{t,h}$ is the price in hour $h$ of day $t$.
+
+\section{The naive rules}
+
+\code{naive\_d7} (``Naive last week'') sets $\hat y_{T,h}=y_{T-7,h}$. \code{naive\_sd} (``Naive similar day'') sets
+\[
+\hat y_{T,h}=\begin{cases}y_{T-1,h}&\text{if $T$ is a Tuesday, Wednesday, Thursday or Friday},\\y_{T-7,h}&\text{if $T$ is a Saturday, Sunday or Monday.}\end{cases}
+\]
+Neither knows about public holidays.
+
+\section{LEAR}
+\label{sec:lear}
+
+\code{lear\_v1} is a linear model with one equation for each hour. For an estimation window of $w$ days ending on day $T-1$, let $c$ be the median and $s$ the scaled median absolute deviation of all hourly prices in the window, and $g(y)=\asinh((y-c)/s)$ as in Section~\ref{sec:asinh}. The equation for hour $h$ is
+\begin{multline}
+\label{eq:lear}
+g(y_{t,h})=\beta_{0}+\sum_{k\in\{1,2,3,7\}}\ \sum_{i=0}^{23}\beta_{k,i}\,g(y_{t-k,i})\\
++\theta_1\,\mathrm{temp}_{t,h}+\theta_2\,\mathrm{wind}_{t,h}+\theta_3\,\overline{\mathrm{temp}}_t+\theta_4\,\overline{\mathrm{wind}}_t
++\sum_{j=1}^{7}\delta_j\,\ind{\text{weekday}(t)=j}+\varepsilon_{t,h},
+\end{multline}
+with a separate set of coefficients $\beta$, $\theta$ and $\delta$ for each $h$. The bar denotes the mean over the day. Table~\ref{tab:lear-inputs} counts the inputs. All of them are standardised to mean zero and variance one within the window. The coefficients are estimated with the lasso~\eqref{eq:lasso}. The penalty is the one that minimises~\eqref{eq:aic} along the path, with $\tilde\sigma^2$ equal to the variance of the left-hand side. The same lasso problem, with that penalty, is then solved once more by another algorithm, coordinate descent. The coefficients remain shrunken; this is not a least-squares fit on the chosen inputs. An intercept and seven weekday indicators are collinear, which would stop least squares but not the lasso. It means that the coefficient of a single weekday has no meaning of its own.
+
+\begin{table}[htbp]
+\centering\small
+\caption[Inputs of LEAR]{The inputs of LEAR for one zone and one hour.}
+\label{tab:lear-inputs}
+\widetable{\input{generated/tab-lear-inputs}}
+\end{table}
+
+The forecast of one window is $c+s\sinh(\cdot)$ of the fitted value. The model's forecast is the average over the windows of 56, 84, 364 and 728 days. A window takes part only if it starts on 15 March 2024 or later and at least 90\% of its days have complete inputs. The longest window has therefore taken part since March 2026. No intervals are given.
+
+\paragraph{Differences from \citet{lago2021forecasting}.} Their LEAR has 247 inputs, because it uses forecasts of demand and wind power for all 24 hours of three days. Mine uses four weather values, since no comparable forecast for the Swedish zones was collected. Their long windows are three and four years, mine one and two, because the weather archive is short. Their code transforms every input except the weekday indicators with a median and MAD of its own. Mine uses one pair for all prices in the window and leaves the weather untransformed. The rule for the penalty is the same, including the unusual variance discussed in Section~\ref{sec:lasso}. With these changes \code{lear\_v1} is a relative of the published benchmark, and its errors should not be read as those of the original.
+
+\section{The tree models}
+
+\code{gbm\_v1} consists of twelve LightGBM models, one for each zone and each of the levels 0.1, 0.5 and 0.9. Unlike LEAR it handles all hours in one model, with the hour as an input. Training rows are all hours since 15 March 2024, more than 23\,000 per zone at launch, with equal weights. The 32 inputs are listed in Table~\ref{tab:gbm-features}, the settings in Table~\ref{tab:gbm-params}. The three forecasts for an hour are sorted. Prices are not transformed.
+
+\longtablefile{gbm-features}{tab:gbm-features}{Inputs of the two tree models}{Inputs of the two tree models. $T$ is the delivery day. Prices are in the model's own zone unless a zone is named.}
+
+\begin{table}[htbp]
+\centering\small
+\caption[Settings of the tree models]{Settings of the tree models. Everything else that affects the forecasts has LightGBM's default value.}
+\label{tab:gbm-params}
+\input{generated/tab-gbm-params}
+\end{table}
+
+\code{gbm\_adaptive\_v1} is the same model with one change: a training row of day $t$ gets the weight $0.5^{\,(T-1-t)/60}$. The weights enter both the search for splits and the leaf values.
+
+\subsection*{How the settings were chosen}
+
+The settings of the trees were chosen in two rounds, before the backtest, on delivery days up to 30 June 2025 only. For each of 56 candidate settings the model was trained on all data before March 2025 and tested on March, then trained on all data before April and tested on April, and likewise for May and June. The score was the pinball loss averaged over the three levels and the four zones. The best setting reached 4.771. The setting in use was not the best: it scored 4.815. I had decided to treat everything within 1\% of the best as equal and to take the simplest among those, with the fewest leaves and then the fewest trees. Four months of data cannot tell such small differences apart, and the simpler model is less likely to have been lucky. Appendix~\ref{app:tuning} lists all candidates. The half-life of 60 days was not tuned. It is a guess, and H7 depends on it.
+
+\subsection*{Calibration of the intervals}
+
+Both tree models adjust P10 and P90 by the method of Section~\ref{sec:conformal}. For each zone, take the model's own live forecasts for the last 56 days that are marked as on time, with the interval as it was \emph{before} adjustment, and compute the score $\max(\mathrm{P10}-y,\,y-\mathrm{P90})$ for every hour. With $N$ scores, $Q$ is the one with rank $\lceil0.8\,(N+1)\rceil$. The published interval is P10${}-Q$ to P90${}+Q$, limited so that it always contains P50. P50 never changes. Until 28 days exist, nothing is adjusted, so the first adjusted delivery day is \FirstCalibratedDate. Seeding the window with backtest forecasts would have avoided the wait. I decided against it, because a backtest would then have fed into a live forecast.
+
+\section{The ensemble}
+
+\code{ensemble\_v1} is $\tfrac12(\mathrm{P50}_{\text{LEAR}}+\mathrm{P50}_{\text{GBM}})$, hour by hour. If one of the two is missing, so is the ensemble.
+
+\section{Claude}
+\label{sec:claude}
+
+\code{claude\_v1} is Claude Sonnet 5.5, a commercial language model from Anthropic, called once per day through its programming interface \citep{anthropic2026sonnet}. The prompt has a fixed text and six tables: the hourly prices of the last 14 days, one table per zone, the weather forecast for $T$ from the same run that the other models use, summarised in the same indices, and calendar facts. It asks for P10, P50 and P90 for every hour and zone and a rationale of at most 80 words. Appendix~\ref{app:prompt} shows the whole prompt and an answer. The model has no tools, cannot search the web, does not see the other models' forecasts, and is not told how it did yesterday.
+
+It thinks before it answers, at the setting ``high''. This version does not accept settings that control randomness, so the same prompt can give different answers.
+
+The answer must follow a fixed format and is then checked: the right hours in the right order, finite numbers, P10 $\le$ P50 $\le$ P90, all values between $-500$ and 5000 \eurmwh, and a rationale that is short enough. If a check fails, the model is told what was wrong and gets one more try. The new answer is a new draw, and its numbers can differ throughout. That is a small advantage or disadvantage that the other models do not have, and it is counted in Section~\ref{sec:live-claude}. If the second answer fails too, or the model refuses, the next scheduled attempt of the morning starts again, and if the last attempt fails, the day is recorded as failed. The provider offers to switch to another model automatically when one is unavailable or refuses. That is turned off, since the competitor would then change without notice.
+
+Claude sees 14 days of prices, while the other models learn from prices since March 2024. They were also fitted to data by minimising an error, while Claude was only told in words what the quantiles mean.
+
+\section{Time and cost}
+
+A morning run with all seven models takes a few minutes on a standard GitHub server, which is free for public repositories. The only cost is Claude, about \LiveClaudeCostDay{} US dollars per day on average. A monthly limit stops further calls if something goes wrong.
