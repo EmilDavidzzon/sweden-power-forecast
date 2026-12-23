@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import multiprocessing
+import os
 import platform
 import tempfile
 from collections.abc import Iterator
@@ -44,6 +45,7 @@ from spf.pipeline.forecast import (
 log = logging.getLogger(__name__)
 
 NOT_REPLAYED = {"claude", "external"}  # paid and not deterministic; someone else's forecast
+LIGHTGBM_THREADS = 4
 QUANTILES = ("p10", "p50", "p90", "p10_raw", "p90_raw")
 
 
@@ -164,8 +166,15 @@ def _worker_day(day: date) -> dict[str, Any]:
     return replay_day(day, w["prices"], w["weather"], w["table"], w["root"])
 
 
-def replay(days: list[date], root: Path = REPO_ROOT, workers: int = 2) -> Iterator[dict[str, Any]]:
-    """Replay ``days``, yielding each day's result as soon as it is done, in order."""
+def replay(
+    days: list[date], root: Path = REPO_ROOT, workers: int | None = None
+) -> Iterator[dict[str, Any]]:
+    """Replay ``days``, yielding each day's result as soon as it is done, in order.
+
+    By default one worker per four cores: LightGBM uses four threads (its frozen
+    config), and more threads than cores make it many times slower.
+    """
+    workers = workers or max(1, (os.cpu_count() or 4) // LIGHTGBM_THREADS)
     processed.rebuild_prices(root)
     processed.rebuild_weather(root)
     prices, weather = features.load_inputs(root)

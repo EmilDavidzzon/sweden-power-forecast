@@ -15,6 +15,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from spf import health, stop2, timeutil, verify
+from spf.audit import report as audit
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
 from spf.eval import backtest_report, crosscheck, reports
@@ -150,6 +151,19 @@ def _cmd_health(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_audit(args: argparse.Namespace) -> int:
+    now = datetime.now(UTC)
+    days = {None: None, "all": 0}.get(args.replay, args.replay)
+    checks = audit.run(now.date(), None if days is None else int(days), out=args.out)
+    for c in checks:
+        print(f"{'ok' if c.ok else 'FAILED' if c.integrity else 'note'}: {c.name}: {c.detail}")
+    failed = [f"{c.name}: {c.detail}" for c in checks if not c.ok and c.integrity]
+    if args.sync_issue:
+        print(f"issue: {health.sync_issue(failed, now, title=audit.ISSUE_TITLE)}")
+    print("audit: ok" if not failed else f"audit: {len(failed)} integrity check(s) failed")
+    return 1 if failed else 0
+
+
 def _cmd_site(args: argparse.Namespace) -> int:
     if args.action == "build":
         source = args.source or REPO_ROOT
@@ -283,6 +297,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--sync-issue", action="store_true", help="open/update/close the GitHub issue"
     )
     healthy.set_defaults(handler=_cmd_health)
+
+    auditing = commands.add_parser("audit", help="check the whole record; writes reports/audit/")
+    auditing.add_argument(
+        "--replay", metavar="N|all", help="also re-make the last N delivery days' forecasts"
+    )
+    auditing.add_argument("--out", type=Path, help="write the report here instead")
+    auditing.add_argument(
+        "--sync-issue", action="store_true", help="open or close the audit's GitHub issue"
+    )
+    auditing.set_defaults(handler=_cmd_audit)
 
     site = commands.add_parser("site", help="build or serve the dashboard")
     site.add_argument("action", choices=["build", "serve"])

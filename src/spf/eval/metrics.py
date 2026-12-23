@@ -71,9 +71,13 @@ def interval_width(p10, p90) -> float:
 
 
 def cheapest_window(prices, length: int = CHEAPEST_WINDOW_HOURS) -> int:
-    """Start index of the contiguous block of ``length`` hours with the lowest mean."""
+    """Start index of the contiguous block of ``length`` hours with the lowest mean.
+
+    The earliest block wins a tie. The means are rounded before they are
+    compared, because equal blocks can differ in the last binary digit.
+    """
     means = np.convolve(_arr(prices), np.ones(length) / length, mode="valid")
-    return int(np.argmin(means))  # the earliest block on ties
+    return int(np.argmin(np.round(means, 9)))
 
 
 def cheapest_window_regret(truth, p50, length: int = CHEAPEST_WINDOW_HOURS) -> tuple[float, bool]:

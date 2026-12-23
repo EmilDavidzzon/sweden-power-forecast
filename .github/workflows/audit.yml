@@ -1,0 +1,50 @@
+name: Audit
+
+# Monthly check of the whole record (spf audit): ledger, raw data, every score
+# recomputed, and the last month's forecasts made again and compared exactly.
+# It changes and pushes nothing. If an integrity check fails, it opens an issue.
+
+on:
+  schedule:
+    - cron: "26 3 4 * *"
+  workflow_dispatch:
+    inputs:
+      replay:
+        description: "Delivery days to replay: a number, or all (about 2 minutes per day)"
+        default: "31"
+
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      issues: write  # the audit's own issue
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPLAY: ${{ inputs.replay || '31' }}
+        run: |
+          [[ "$REPLAY" =~ ^([0-9]{1,4}|all)$ ]] || { echo "bad replay: $REPLAY"; exit 1; }
+          uv run spf audit --replay "$REPLAY" --out audit --sync-issue
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: audit
+          path: audit
+          if-no-files-found: ignore
