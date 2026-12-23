@@ -274,6 +274,8 @@ def example_numbers() -> dict[str, str]:
         "ExDmStatHac": number(dm.statistic_hac, 2),
         "ExDmPHac": number(dm.p_value_hac, 3),
         "ExDmLag": number(dm.hac_lag, 0),
+        "ExLooksOneSided": percent(examples.false_alarm(examples.CHECKPOINTS), 0),
+        "ExLooksFive": percent(examples.false_alarm((1, 2, 3, 4, 5), two_sided=True), 0),
     }
     for n in (56, 84, 364, 728):
         out[f"ExAicStep{letters(n)}"] = number(100 * 2 / n, 1)

@@ -16,6 +16,7 @@ import pandas as pd
 
 from spf.config import REPO_ROOT
 from spf.eval.reports import exclusions
+from spf.models import lear
 from spf.report import examples, numbers
 from spf.report.data import ReportData, daily_means
 from spf.report.names import INTERVAL_MODELS, MODEL_TEXT, MODELS, ZONE_MACRO, ZONES
@@ -438,6 +439,24 @@ def gbm_features() -> str:
     return tabular("rlll", [["", "Name", "Meaning", "Unit"]], rows, long=True)
 
 
+def lear_inputs() -> str:
+    """LEAR's inputs in groups, from the lists the model itself uses."""
+    lags = ", ".join(str(k) for k in lear.LAGS)
+    names = {
+        "temp": ("Temperature index, target hour", "\\textdegree C"),
+        "wind": ("Wind index, target hour", "m/s"),
+        "temp_daily_mean": ("Temperature index, mean of day $T$", "\\textdegree C"),
+        "wind_daily_mean": ("Wind index, mean of day $T$", "m/s"),
+    }
+    prices = f"Own zone's price in each of the 24 hours of days $T-k$, $k$ = {lags}"
+    rows = [[code("p1_h0 ... p7_h23"), prices, "EUR/MWh", number(len(lear.PRICE_INPUTS), 0)]]
+    rows += [[code(name), *names[name], "1"] for name in lear.WEATHER_INPUTS]
+    rows.append(["weekday", "One indicator per day of the week", "0/1", "7"])
+    total = len(lear.PRICE_INPUTS) + len(lear.WEATHER_INPUTS) + 7
+    rows += [[r"\midrule"], ["", "Total", "", number(total, 0)]]
+    return tabular("lllr", [["Name", "Meaning", "Unit", "Inputs"]], rows)
+
+
 def gbm_params() -> str:
     """The hyperparameters of the two GBMs side by side."""
     configs = numbers.model_configs()
@@ -534,6 +553,7 @@ def all_tables(data: ReportData) -> dict[str, str]:
         "backtest-monthly": monthly(data.backtest["by_month"]),
         "backtest-power": power(data),
         "market": market(data),
+        "lear-inputs": lear_inputs(),
         "gbm-features": gbm_features(),
         "gbm-params": gbm_params(),
         "tuning": tuning(),

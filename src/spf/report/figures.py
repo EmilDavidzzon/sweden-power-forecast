@@ -200,12 +200,10 @@ def pinball(_: ReportData) -> Figure:
     fig, axes = _figure(2.5)
     ax = axes[0, 0]
     u = np.linspace(-60, 60, 241)
-    for alpha, line in ((0.1, ":"), (0.5, "-"), (0.9, "--")):
-        loss = np.maximum(alpha * u, (alpha - 1) * u)
-        ax.plot(u, loss, color=ACCENT, linestyle=line, label=rf"$\alpha={alpha}$")
-    ax.set(
-        xlabel=f"Price minus forecast $y-q$ ({PRICE})", ylabel=r"Pinball loss $\rho_\alpha(y-q)$"
-    )
+    for level, line in ((0.1, ":"), (0.5, "-"), (0.9, "--")):
+        loss = np.maximum(level * u, (level - 1) * u)
+        ax.plot(u, loss, color=ACCENT, linestyle=line, label=f"$a={level}$")
+    ax.set(xlabel=f"Price minus forecast $y-q$ ({PRICE})", ylabel=r"Pinball loss $\rho_a(y-q)$")
     ax.legend(loc="upper center", ncols=3)
     ax.set_ylim(0, 64)
     return fig

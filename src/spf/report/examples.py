@@ -13,6 +13,7 @@ from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
+from scipy.stats import multivariate_normal
 from sklearn.linear_model import LassoLarsIC
 
 from spf.eval import dm_test, metrics
@@ -181,6 +182,26 @@ def diebold_mariano() -> dm_test.DmResult:
 
 def holm() -> dict[str, float]:
     return dm_test.holm(HOLM_P)
+
+
+CHECKPOINTS = (90, 180, 365)
+
+
+def false_alarm(looks: tuple[int, ...], two_sided: bool = False, alpha: float = 0.05) -> float:
+    """Chance that at least one look rejects at ``alpha`` when nothing differs.
+
+    Each look tests the mean of all days up to then. For independent days with a
+    known variance the statistics of looks at n1 < n2 days have correlation
+    sqrt(n1 / n2).
+    """
+    n = np.array(looks, dtype=float)
+    correlation = np.sqrt(np.minimum.outer(n, n) / np.maximum.outer(n, n))
+    limit = NormalDist().inv_cdf(1 - alpha / (2 if two_sided else 1))
+    lower = np.full(len(n), -limit if two_sided else -np.inf)
+    quiet = multivariate_normal.cdf(
+        np.full(len(n), limit), cov=correlation, lower_limit=lower, abseps=1e-6, releps=1e-6, rng=1
+    )
+    return 1 - float(quiet)
 
 
 # --- Power, from the backtest ---------------------------------------------------
