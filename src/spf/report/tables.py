@@ -406,7 +406,7 @@ FEATURE_TEXT = {
     "month": ("Month", ""),
     "doy_sin": ("Day of the year, sine", ""),
     "doy_cos": ("Day of the year, cosine", ""),
-    "is_holiday": ("Swedish public holiday", "0/1"),
+    "is_holiday": ("Public holiday, Midsummer Eve or Christmas Eve", "0/1"),
     "is_bridge_day": ("Working day between a holiday and a weekend", "0/1"),
     "is_day_before_holiday": ("Day before a public holiday", "0/1"),
     "price_d1": ("Price, same hour, one day before", "EUR/MWh"),

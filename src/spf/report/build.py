@@ -222,7 +222,11 @@ def _run(command: tuple[str, ...], folder: Path, built_at: datetime) -> str:
     done = subprocess.run(command, cwd=folder, env=env, capture_output=True, check=False)
     output = done.stdout.decode("utf-8", errors="replace")
     if done.returncode:
-        errors = [line for line in output.splitlines() if re.match(r"\S+:\d+: |! ", line)]
+        errors = [
+            line
+            for line in output.splitlines()
+            if re.match(r"\S+:\d+: |! ", line) and "ignored error" not in line
+        ]
         raise BuildError(
             f"{command[0]} failed: " + " | ".join(errors[:5] or output[-500:].split("\n"))
         )
