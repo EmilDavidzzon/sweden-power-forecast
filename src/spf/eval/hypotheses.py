@@ -8,7 +8,8 @@ registered range, H7 is exploratory; neither is part of the family.
 ``evaluate`` refuses to run before day 90, when the first tests are allowed.
 That lock has no override: tests of this module use made-up scores for enough
 days. Every result carries the standard statistic and the Newey-West (HAC)
-version, so a reader can see whether they agree.
+version, so a reader can see whether they agree. H6 also carries the bootstrap
+interval of amendment 8, which decides nothing.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from typing import Any
 import pandas as pd
 from scipy.stats import norm
 
-from spf.eval import dm_test
+from spf.eval import dm_test, supplements
 from spf.eval.phase import (
     FINAL_DAY,
     INTERIM_DAY,
@@ -148,6 +149,7 @@ def coverage(rows: pd.DataFrame, launch: date, calibrated_days: set[date]) -> di
         "first_day": used["target_day"].min().isoformat() if len(used) else None,
         "coverage": value,
         "in_range": None if value is None else H6_RANGE[0] <= value <= H6_RANGE[1],
+        "bootstrap_interval": supplements.coverage_interval(used["coverage"].astype(float)),
     }
 
 

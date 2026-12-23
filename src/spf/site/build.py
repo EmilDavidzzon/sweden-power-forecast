@@ -3,6 +3,7 @@
 - ``registry.json``: every model with its colour, line style and description;
 - ``latest.json``: the newest delivery day with forecasts, and its truth once known;
 - ``leaderboard.json``: since launch and last 30 days, per zone and all zones, and the phase;
+- ``checkpoints.json``: the three days on which tests are computed, and their results so far;
 - ``timeseries.json``: rolling 30-day MAE per model, version markers, and daily
   average prices per zone;
 - ``status.json``: last runs, failures, missed days, Claude's cost this month,
@@ -22,7 +23,7 @@ import pandas as pd
 
 from spf import health, timeutil
 from spf.config import REPO_ROOT, settings, zones
-from spf.eval import reports
+from spf.eval import hypotheses, phase, reports
 from spf.models import registry
 from spf.models.claude import month_spend
 
@@ -122,6 +123,24 @@ def leaderboard_data(root: Path) -> dict[str, Any]:
     }
 
 
+def checkpoints_data(root: Path) -> dict[str, Any]:
+    """The three test checkpoints (PREREGISTRATION.md, amendment 6) and the results that exist.
+
+    Before delivery day 90 there are none, and the page only says when the first look comes.
+    """
+    summary_path = root / settings()["paths"]["scores"] / "summary.json"
+    summary = _read(summary_path) if summary_path.exists() else {}
+    launch = phase.launch_day()
+    first_look = launch + timedelta(days=phase.INTERIM_DAY - 1) if launch else None
+    keep = ("checkpoint", "label", "last_day", "waiting_for", "alpha", "hypotheses")
+    return {
+        "launch_day": launch,
+        "first_look": {"day": phase.INTERIM_DAY, "date": first_look},
+        "h6_range": hypotheses.H6_RANGE,
+        "results": [{k: r[k] for k in keep if k in r} for r in summary.get("tests", [])],
+    }
+
+
 def timeseries_data(root: Path) -> dict[str, Any]:
     scores_dir = root / settings()["paths"]["scores"]
     rows = reports.official_rows(scores_dir)
@@ -212,6 +231,7 @@ def build_site_data(
         "registry.json": _write(out / "registry.json", registry_data()),
         "latest.json": _write(out / "latest.json", latest_data(source_root)),
         "leaderboard.json": _write(out / "leaderboard.json", leaderboard_data(source_root)),
+        "checkpoints.json": _write(out / "checkpoints.json", checkpoints_data(source_root)),
         "timeseries.json": _write(out / "timeseries.json", timeseries_data(source_root)),
         "status.json": _write(out / "status.json", status_data(source_root, dry_run, now)),
     }
