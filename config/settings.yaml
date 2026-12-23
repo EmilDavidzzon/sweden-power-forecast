@@ -33,6 +33,13 @@ schedule:
   # retried.
   final_attempt_from_utc: "08:45"
 
+# 00 UTC weather runs that were not stored when they were due and must never be
+# fetched afterwards: they would replace the substitute weather in later training
+# data, and the forecasts made since could no longer be reproduced
+# (METHODOLOGY.md, section 11). `spf backfill` and the forecast job skip them, and
+# `spf verify` fails if one is in data/raw/.
+weather_runs_never_fetched: [2026-12-10, 2026-12-11]
+
 # `spf health --sync-issue` (every score run) opens one GitHub issue per reminder,
 # from its date on. Closing the issue means it is dealt with.
 reminders:

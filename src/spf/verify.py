@@ -4,6 +4,7 @@
 - each forecast file's input snapshot still has the hash recorded in it;
 - forecast and score files match their JSON schemas (``schemas/``);
 - the model registry still matches the frozen configs and prompts;
+- weather runs that must stay missing are not in ``data/raw/``;
 - optionally, git history since a commit only *adds* files under ``forecasts/``
   (hard rule 1: an ``M``, ``D`` or rename fails).
 """
@@ -19,7 +20,9 @@ from jsonschema import Draft202012Validator
 
 from spf import ledger
 from spf.config import REPO_ROOT, settings
+from spf.data.store import raw_path
 from spf.models import registry
+from spf.sources import openmeteo
 
 SCHEMAS = REPO_ROOT / "schemas"
 
@@ -49,6 +52,17 @@ def schema_problems(root: Path) -> list[str]:
         for error in _validator("score").iter_errors(document):
             problems.append(f"{path.relative_to(root)}: {error.message}")
     return problems
+
+
+def weather_run_problems(root: Path) -> list[str]:
+    """Weather runs in ``data/raw/`` that must never be fetched afterwards."""
+    keys = [openmeteo.single_run_key(run) for run in openmeteo.never_fetched_runs()]
+    paths = [raw_path(openmeteo.SOURCE_SINGLE_RUNS, key, root) for key in keys]
+    return [
+        f"{path.relative_to(root)}: must stay missing (weather_runs_never_fetched); delete it"
+        for path in paths
+        if path.exists()
+    ]
 
 
 def immutability_problems(root: Path, since: str) -> list[str]:
@@ -88,6 +102,7 @@ def verify(root: Path = REPO_ROOT, since: str | None = None) -> list[str]:
     problems = ledger.verify(root / paths["ledger"], root, root / paths["forecasts"])
     problems += schema_problems(root)
     problems += registry.check_registry()
+    problems += weather_run_problems(root)
     if since:
         problems += immutability_problems(root, since)
     return problems

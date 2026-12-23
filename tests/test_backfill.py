@@ -1,9 +1,11 @@
 from datetime import UTC, date, datetime, timedelta
 
 import httpx
+import pytest
 
+from spf import verify
 from spf.data.store import RawResponse, load_raw, raw_path, save_raw
-from spf.pipeline import backfill
+from spf.pipeline import backfill, forecast
 from spf.sources import openmeteo
 
 from .conftest import load_fixture
@@ -125,6 +127,33 @@ def test_missing_run_is_filled_from_previous_runs(tmp_path) -> None:
     assert summary.missing == ["2026-11-29"]
     filled = raw_path(openmeteo.SOURCE_PREVIOUS_RUNS, "2026/2026-11-29_2026-11-30", tmp_path)
     assert filled.exists()
+
+
+def test_runs_that_must_stay_missing_are_never_fetched(tmp_path) -> None:
+    """2026-12-10 and 2026-12-11: fetching them would change later training data."""
+    client = FakeOpenMeteo()
+    summary = backfill.backfill_weather(
+        client, date(2026, 12, 9), date(2026, 12, 12), unlimited(), tmp_path
+    )
+    assert client.runs == ["2026-12-09T00:00", "2026-12-12T00:00"]
+    assert (summary.fetched, summary.skipped, summary.missing) == (2, 2, [])  # no substitute either
+    assert verify.weather_run_problems(tmp_path) == []
+
+
+def test_a_dry_run_of_a_past_day_does_not_fetch_them(tmp_path) -> None:
+    client = FakeOpenMeteo()
+    assert not forecast.ingest_weather_run(client, tmp_path, date(2026, 12, 11))
+    assert not forecast.ingest_weather_run(client, tmp_path, date(2026, 12, 12))
+    assert client.runs == []
+
+
+@pytest.mark.parametrize("day", ["2026-12-10", "2026-12-11"])
+def test_verify_fails_if_one_of_them_appears(tmp_path, day) -> None:
+    path = raw_path(openmeteo.SOURCE_SINGLE_RUNS, f"2026/{day}T00Z", tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"")
+    problems = [p for p in verify.verify(tmp_path) if "must stay missing" in p]
+    assert len(problems) == 1 and day in problems[0]
 
 
 def test_rate_limit_stops_the_backfill(tmp_path) -> None:

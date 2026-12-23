@@ -20,12 +20,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import httpx
 import pandas as pd
 
-from spf.config import Location
+from spf.config import Location, settings
 from spf.data.store import RawResponse
 from spf.sources.http import HttpGetter
 
@@ -130,6 +130,12 @@ def fetch_latest(
         "forecast_days": str(forecast_days),
     }
     return _fetch(client, SOURCE_FORECAST_API, FORECAST_URL, params)
+
+
+def never_fetched_runs() -> list[datetime]:
+    """Runs that must stay missing (``weather_runs_never_fetched`` in settings.yaml)."""
+    days = settings()["weather_runs_never_fetched"]
+    return [datetime.combine(day, time(0), UTC) for day in days]
 
 
 def single_run_key(run_init_utc: datetime) -> str:

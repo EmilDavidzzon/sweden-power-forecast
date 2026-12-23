@@ -24,6 +24,7 @@ No model version changed: same recipes, configurations, prompts and locked packa
 - The monthly report waits until every day of the month is scored or past the retry window, and lists all missing days and days with weaker inputs.
 - Dated reminder issues: Claude's model may be retired (from 2027-08-01), and the backup trigger's token expires (from 2027-11-01). Issues no longer close each other.
 - New forecast files record the processor and the CPU features numpy used. Files of naive models no longer say `weather_fallback: true`.
+- The 00 UTC weather runs of 2026-12-10 and 2026-12-11, never stored, are blocked in `config/settings.yaml`: fetching them now would change later training data.
 - `spf audit` and a monthly `audit.yml` check the whole record and repeat past forecasts.
 
 ## 2026-12-11: pipeline fix after forecasts issued too early

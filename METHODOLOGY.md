@@ -145,7 +145,7 @@ Before launch, the pipeline is replayed on history to find bugs, not to claim pe
 
 The prices they used were complete. All of them were on time, so under first write wins they stay in the official record and are scored like any other day: nothing was rerun, replaced or excluded. Since 2026-12-11 a run before 06:30 UTC on D issues nothing, and models that use weather wait for it (section 2). Details are in [CHANGELOG.md](CHANGELOG.md).
 
-The 00 UTC weather runs of 2026-12-10 and 2026-12-11 were never stored and must not be fetched afterwards: they would replace the substitute weather in later training data, and the forecasts made since could no longer be reproduced.
+The 00 UTC weather runs of 2026-12-10 and 2026-12-11 were never stored and must not be fetched afterwards: they would replace the substitute weather in later training data, and the forecasts made since could no longer be reproduced. `spf backfill` and the forecast job skip them, and `spf verify` fails if one appears.
 
 ## Reference
 

@@ -206,6 +206,8 @@ def ingest_weather_run(client: HttpGetter, root: Path, target_day: date) -> bool
     path = raw_path(openmeteo.SOURCE_SINGLE_RUNS, openmeteo.single_run_key(run), root)
     if path.exists():
         return True
+    if run in openmeteo.never_fetched_runs():  # only a dry run of a past day can ask for one
+        return False
     raw = _or_none(openmeteo.fetch_single_run, client, run, locations())
     if raw is None:
         return False

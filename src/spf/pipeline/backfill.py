@@ -197,7 +197,10 @@ def backfill_prices_elpris(
 def backfill_weather(
     client: HttpGetter, start: date, end: date, budget: CallBudget, root: Path = REPO_ROOT
 ) -> Summary:
-    """The 00 UTC Single Run of every day; Previous Runs where a run is missing."""
+    """The 00 UTC Single Run of every day; Previous Runs where a run is missing.
+
+    Runs that must stay missing are skipped, and nothing is fetched in their place.
+    """
     locs = locations()
     summary = Summary()
     first_day = max(start, openmeteo.FIRST_SINGLE_RUN.date())
@@ -205,7 +208,7 @@ def backfill_weather(
         for day in days_between(first_day, end):
             run = datetime.combine(day, datetime.min.time(), UTC)
             path = raw_path(openmeteo.SOURCE_SINGLE_RUNS, openmeteo.single_run_key(run), root)
-            if path.exists():
+            if path.exists() or run in openmeteo.never_fetched_runs():
                 summary.skipped += 1
                 continue
             if not budget.acquire(len(locs)):
