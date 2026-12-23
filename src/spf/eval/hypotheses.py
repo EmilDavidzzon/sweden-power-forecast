@@ -25,6 +25,7 @@ from scipy.stats import norm
 from spf.eval import dm_test
 from spf.eval.phase import (
     FINAL_DAY,
+    INTERIM_DAY,
     PRIMARY_COMMON_DAYS,
     PRIMARY_ENDPOINT,
     Phase,
@@ -36,6 +37,12 @@ ALPHA = 0.05
 # Decides "supported"; the other is shown next to it. SPEC.md Section 8: the standard
 # statistic is reported, HAC is the robustness check.
 MAIN_STATISTIC, ROBUSTNESS_STATISTIC = "p_value", "p_value_hac"
+LABELS = {
+    Phase.INTERIM: "Interim look at delivery days 1 to 90, not updated. No conclusion is drawn from it.",
+    Phase.PRIMARY: "Primary analysis: the only one that draws conclusions on H1 to H5.",
+    Phase.FINAL: "Final analysis of delivery days 1 to 365. It is reported next to the conclusions "
+    "of the primary analysis and does not replace them.",
+}
 H6_RANGE = (0.75, 0.85)
 H6_MODEL, H6_ZONE, H6_LAST_DAY = "gbm_v1", "SE3", 180
 
@@ -78,10 +85,8 @@ def cutoff(rows: pd.DataFrame, launch: date, checkpoint: Phase) -> date:
     """The last delivery day a checkpoint's analysis uses; later days never enter it."""
     if checkpoint is Phase.PRIMARY:
         return common_days(rows, *PRIMARY_ENDPOINT)[PRIMARY_COMMON_DAYS - 1]
-    last = rows["target_day"].max()
-    if checkpoint is Phase.FINAL:
-        return min(last, launch + timedelta(days=FINAL_DAY - 1))
-    return last
+    last_day = INTERIM_DAY if checkpoint is Phase.INTERIM else FINAL_DAY
+    return launch + timedelta(days=last_day - 1)
 
 
 def compare(rows: pd.DataFrame, comparison: Comparison) -> dict[str, Any]:
@@ -160,7 +165,7 @@ def calibrated_days(forecasts_dir: Path) -> set[date]:
 def evaluate(
     rows: pd.DataFrame, launch: date, calibrated: set[date], checkpoint: Phase | None = None
 ) -> dict[str, Any]:
-    """H1 to H7 at ``checkpoint`` (default: the current phase).
+    """H1 to H7 at ``checkpoint`` (default: the current phase), on that checkpoint's days only.
 
     ``rows`` are official daily scores (``reports.official_rows``). Raises
     ``TooEarly`` before day 90, or for a checkpoint that has not been reached.
@@ -176,7 +181,7 @@ def evaluate(
     used = rows[rows["target_day"] <= last]
     records = [compare(used, c) for c in COMPARISONS]
     add_holm(records)
-    if checkpoint.conclusions_allowed:
+    if checkpoint is Phase.PRIMARY:  # conclusions are drawn once
         for r in records:
             if r["confirmatory"] and "p_value" in r:
                 r["supported"] = r[f"{MAIN_STATISTIC}_holm"] < ALPHA
@@ -186,6 +191,7 @@ def evaluate(
     records.sort(key=lambda r: r["id"])
     return {
         "checkpoint": str(checkpoint),
+        "label": LABELS[checkpoint],
         "last_day": last.isoformat(),
         "alpha": ALPHA,
         "main_statistic": MAIN_STATISTIC,

@@ -100,16 +100,17 @@ def test_the_registered_pairs_zones_and_directions() -> None:
 
 
 def test_p_values_by_hand() -> None:
-    # d alternates 1, -3: mean -1, variance 4, so DM = -1 / sqrt(4 / 100) = -5
+    # d alternates 1, -3: mean -1, variance 4, so over days 1 to 90 DM = -1 / sqrt(4 / 90)
     gbm = np.tile([21.0, 17.0], 50)
     table = rows(
         100, {"gbm_v1": gbm, "naive_sd": np.full(100, 20.0), "lear_v1": np.full(100, 20.0)}
     )
     result = by_id(hypotheses.evaluate(table, LAUNCH, set()))
-    phi = 0.5 * math.erfc(5 / math.sqrt(2))
-    assert result["H1"]["statistic"] == pytest.approx(-5)
+    dm = -math.sqrt(90) / 2
+    phi = 0.5 * math.erfc(-dm / math.sqrt(2))
+    assert result["H1"]["statistic"] == pytest.approx(dm)
     assert result["H1"]["p_value"] == pytest.approx(phi)
-    assert result["H4"]["statistic"] == pytest.approx(-5)
+    assert result["H4"]["statistic"] == pytest.approx(dm)
     assert result["H4"]["p_value"] == pytest.approx(2 * phi)  # two-sided
     assert result["H1"]["mae_a"] == 19.0 and result["H1"]["mae_b"] == 20.0
 
@@ -151,6 +152,15 @@ def test_the_interim_look_draws_no_conclusion() -> None:
     result = hypotheses.evaluate(rows(100, {"gbm_v1": 10.0}), LAUNCH, set())
     assert result["checkpoint"] == "interim"
     assert all("supported" not in r for r in result["hypotheses"])
+
+
+def test_the_interim_look_uses_days_1_to_90_only() -> None:
+    table = rows(120, {"gbm_v1": 15.0})
+    at_90 = table[table["target_day"] <= LAUNCH + timedelta(days=89)]
+    first = hypotheses.evaluate(at_90, LAUNCH, days(29, 90))
+    assert first["last_day"] == "2027-03-04" and by_id(first)["H1"]["n"] == 90
+    table.loc[table["target_day"] > LAUNCH + timedelta(days=89), "mae"] = 500.0
+    assert hypotheses.evaluate(table, LAUNCH, days(29, 120)) == first
 
 
 def test_the_primary_analysis_never_changes_with_later_days() -> None:

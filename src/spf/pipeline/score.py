@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -35,6 +36,7 @@ from spf.data.store import raw_path, save_raw
 from spf.data.validate import CROSS_CHECK_TOLERANCE
 from spf.eval import dm_test, hypotheses, metrics, phase, reports
 from spf.models import registry
+from spf.pipeline.backfill import days_between
 from spf.pipeline.forecast import provenance
 from spf.sources import elpris, entsoe, github_actions
 from spf.sources.http import HttpGetter
@@ -289,14 +291,14 @@ def run_score(
                     f"{day}: truth differs from ENTSO-E by > 0.01 EUR/MWh in {flagged}"
                 )
 
-    summary = build_summary(scores_dir, forecasts_dir)
+    summary = build_summary(scores_dir, forecasts_dir, today)
     write_summary(scores_dir / "summary.json", summary)
     if not dry_run and run.out_root == root:
         reports.update_readme(root / "README.md", summary)
     month = _month_just_ended(today)
     report = run.out_root / settings()["paths"]["reports"] / f"{month}.md"
     if summary["n_days"] and not report.exists() and _has_scores_in(scores_dir, month):
-        unsettled = _unsettled_days(month, scores_dir, today)
+        unsettled = _unsettled(reports.delivery_days(month, phase.launch_day()), scores_dir, today)
         if unsettled:  # written once, so it waits for days that may still be scored
             run.notes.append(f"monthly report {month} waits for {', '.join(map(str, unsettled))}")
             return run
@@ -363,7 +365,32 @@ def write_summary(path: Path, summary: dict[str, Any]) -> bool:
     return True
 
 
-def build_summary(scores_dir: Path, forecasts_dir: Path) -> dict[str, Any]:
+def checkpoint_tests(
+    rows: pd.DataFrame, launch: date, scores_dir: Path, forecasts_dir: Path, today: date
+) -> list[dict[str, Any]]:
+    """The test results of the checkpoints that apply now (PREREGISTRATION.md, amendment 6).
+
+    Each checkpoint has a fixed range of delivery days, for H1 to H7 and for the
+    descriptive tests alike. Later days never enter it, so every run gives the
+    same numbers. It waits while a day in its range may still be scored late.
+    """
+    now, _ = phase.current(rows, launch)
+    calibrated = hypotheses.calibrated_days(forecasts_dir)
+    results = []
+    for checkpoint in now.checkpoints:
+        last = hypotheses.cutoff(rows, launch, checkpoint)
+        waiting = _unsettled(days_between(launch, last), scores_dir, today)
+        if waiting:
+            results.append({"checkpoint": str(checkpoint), "waiting_for": list(map(str, waiting))})
+            continue
+        results.append(
+            hypotheses.evaluate(rows, launch, calibrated, checkpoint)
+            | {"descriptive_tests": dm_tests(rows[rows["target_day"] <= last])}
+        )
+    return results
+
+
+def build_summary(scores_dir: Path, forecasts_dir: Path, today: date) -> dict[str, Any]:
     """Averages for every model and, only when the phase allows them, tests."""
     rows = reports.official_rows(scores_dir)
     if rows.empty:
@@ -392,12 +419,7 @@ def build_summary(scores_dir: Path, forecasts_dir: Path) -> dict[str, Any]:
         },
     }
     if now.tests_allowed:
-        calibrated = hypotheses.calibrated_days(forecasts_dir)
-        summary["hypotheses"] = [
-            hypotheses.evaluate(rows, launch, calibrated, checkpoint)
-            for checkpoint in now.checkpoints
-        ]
-        summary["descriptive_tests"] = dm_tests(rows)
+        summary["tests"] = checkpoint_tests(rows, launch, scores_dir, forecasts_dir, today)
         summary["descriptive_tests_note"] = (
             "Descriptive only: one-sided Diebold-Mariano tests (multivariate L1), not corrected "
             "for their number. Only the hypotheses H1 to H5 are inferential."
@@ -409,11 +431,11 @@ def _month_just_ended(today: date) -> str:
     return f"{today.replace(day=1) - timedelta(days=1):%Y-%m}"
 
 
-def _unsettled_days(month: str, scores_dir: Path, today: date) -> list[date]:
-    """Delivery days of ``month`` without a score that a later run may still score."""
+def _unsettled(days: Iterable[date], scores_dir: Path, today: date) -> list[date]:
+    """Those of ``days`` without a score that a later run may still score."""
     return [
         day
-        for day in reports.delivery_days(month, phase.launch_day())
+        for day in days
         if not (scores_dir / "daily" / f"{day}.json").exists()
         and day >= today - timedelta(days=LOOKBACK_DAYS)
     ]

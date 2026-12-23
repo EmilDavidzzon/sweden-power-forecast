@@ -4,10 +4,12 @@ One function decides it for the scoring job, the dashboard and the report:
 
 - ``start`` (days 1 to 29): descriptive tables, too early to compare models;
 - ``descriptive`` (days 30 to 89): the first descriptive look, still no tests;
-- ``interim`` (from day 90): H1 to H7, labelled interim, no conclusions;
+- ``interim`` (from day 90): H1 to H7 on days 1 to 90, labelled interim, no
+  conclusions, not updated;
 - ``primary`` (from the 180th common day of the primary endpoint): the
-  registered analysis;
-- ``final`` (from day 365).
+  registered analysis, the only one that draws conclusions;
+- ``final`` (from day 365): the tests once more on days 1 to 365, next to the
+  primary analysis, which they do not replace.
 
 Day N counts delivery days from the first official one, whether or not they
 were scored. Nothing in the project may compute a significance test on live
@@ -43,16 +45,11 @@ class Phase(StrEnum):
         return self in (Phase.INTERIM, Phase.PRIMARY, Phase.FINAL)
 
     @property
-    def conclusions_allowed(self) -> bool:
-        """Whether the registered analysis, and so a formal conclusion, exists."""
-        return self in (Phase.PRIMARY, Phase.FINAL)
-
-    @property
     def checkpoints(self) -> list[Phase]:
-        """The analyses of H1 to H7 that exist in this phase."""
-        if self.conclusions_allowed:
-            return [p for p in (Phase.PRIMARY, Phase.FINAL) if p is self or p is Phase.PRIMARY]
-        return [Phase.INTERIM] if self is Phase.INTERIM else []
+        """The analyses of H1 to H7 shown in this phase (amendment 6)."""
+        if self is Phase.FINAL:
+            return [Phase.PRIMARY, Phase.FINAL]
+        return [self] if self.tests_allowed else []
 
 
 def launch_day() -> date | None:
@@ -96,10 +93,12 @@ def describe(phase: Phase, day: int) -> str:
         "and nothing is tested before day 90.",
         Phase.DESCRIPTIVE: "First descriptive look: averages only, no significance tests "
         "before day 90.",
-        Phase.INTERIM: "Interim: no conclusions are drawn before the primary analysis at day 180.",
+        Phase.INTERIM: "Interim: the tests cover delivery days 1 to 90 and are not updated, and "
+        "no conclusions are drawn before the primary analysis at day 180.",
         Phase.PRIMARY: "The primary analysis covers the first 180 common days. "
         "Averages here include later days.",
-        Phase.FINAL: "The final analysis covers the first 365 delivery days. "
+        Phase.FINAL: "The final analysis covers the first 365 delivery days. It does not replace "
+        "the conclusions of the primary analysis. "
         "Averages here include later days.",
     }[phase]
     return f"Results through delivery day {day}. {text}"

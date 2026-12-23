@@ -224,6 +224,11 @@ def simulated_scores(scores_dir, n_days):
     return maes
 
 
+def summary_after(scores_dir, n_days):
+    """The summary on the afternoon when delivery day ``n_days`` is scored."""
+    return score.build_summary(scores_dir, NO_FORECASTS, LAUNCH + timedelta(days=n_days - 2))
+
+
 @pytest.mark.parametrize(
     ("n_days", "phase"), [(29, "start"), (30, "descriptive"), (89, "descriptive")]
 )
@@ -233,7 +238,7 @@ def test_nothing_shows_a_test_before_day_90(tmp_path, monkeypatch, n_days, phase
 
     monkeypatch.setattr(dm_test, "dm_test", forbidden)
     simulated_scores(tmp_path, n_days)
-    summary = score.build_summary(tmp_path, NO_FORECASTS)
+    summary = summary_after(tmp_path, n_days)
     assert summary["phase"] == phase and summary["day_number"] == n_days
     month = reports.monthly_report("2026-12", tmp_path, NO_FORECASTS)
     everything = json.dumps(summary) + reports.leaderboard_markdown(summary)
@@ -246,30 +251,73 @@ def test_nothing_shows_a_test_before_day_90(tmp_path, monkeypatch, n_days, phase
 
 def test_tests_appear_from_day_90_labelled(tmp_path) -> None:
     maes = simulated_scores(tmp_path, 90)
-    summary = score.build_summary(tmp_path, NO_FORECASTS)
+    summary = summary_after(tmp_path, 90)
     assert summary["phase"] == "interim" and "no conclusions" in summary["phase_note"]
-    assert [h["checkpoint"] for h in summary["hypotheses"]] == ["interim"]
+    (interim,) = summary["tests"]
+    assert interim["checkpoint"] == "interim" and "No conclusion" in interim["label"]
     assert summary["descriptive_tests_note"].startswith("Descriptive only")
     found = [
         t
-        for t in summary["descriptive_tests"]
+        for t in interim["descriptive_tests"]
         if t["model_id"] == "gbm_v1" and t["versus"] == "naive_sd" and t["zone"] == "SE3"
     ]
     expected = dm_test.dm_test(maes["gbm_v1"] - maes["naive_sd"])
     assert len(found) == 1 and found[0]["statistic"] == pytest.approx(expected.statistic)
 
 
+@pytest.mark.parametrize("later", [91, 179])
+def test_the_interim_tests_do_not_change_after_day_90(tmp_path, later) -> None:
+    maes = simulated_scores(tmp_path, 90)
+    at_90 = summary_after(tmp_path, 90)
+    extreme = {model: np.full(later - 90, 500.0 * i) for i, model in enumerate(maes)}
+    write_scores(tmp_path, [LAUNCH + timedelta(days=i) for i in range(90, later)], extreme)
+    after = summary_after(tmp_path, later)
+    assert after["n_days"] == later and after["since_launch"] != at_90["since_launch"]
+    assert after["tests"] == at_90["tests"]  # H1 to H7 and the descriptive tests
+
+
+def test_a_checkpoint_waits_for_a_day_that_may_still_be_scored(tmp_path) -> None:
+    simulated_scores(tmp_path, 91)
+    late = tmp_path / "daily" / f"{LAUNCH + timedelta(days=87)}.json"  # day 88
+    stored = late.read_text()
+    late.unlink()
+    assert summary_after(tmp_path, 91)["tests"] == [
+        {"checkpoint": "interim", "waiting_for": ["2027-03-02"]}
+    ]
+    given_up = summary_after(tmp_path, 97)["tests"][0]  # past the week in which it is retried
+    assert given_up["hypotheses"][0]["n"] == 89
+    late.write_text(stored)
+    assert summary_after(tmp_path, 91)["tests"][0]["hypotheses"][0]["n"] == 90
+
+
+def test_the_final_analysis_stands_next_to_the_primary_one(tmp_path) -> None:
+    simulated_scores(tmp_path, 366)
+    rows = reports.official_rows(tmp_path)
+    at_200 = rows[rows["target_day"] < LAUNCH + timedelta(days=200)]
+    today = LAUNCH + timedelta(days=198)
+    primary_before = score.checkpoint_tests(at_200, LAUNCH, tmp_path, NO_FORECASTS, today)
+    summary = summary_after(tmp_path, 366)
+    primary, final = summary["tests"]
+    assert [primary] == primary_before and primary["last_day"] == "2027-06-02"
+    assert final["last_day"] == "2027-12-04" and final["hypotheses"][0]["n"] == 365
+    assert "does not replace" in final["label"] and "does not replace" in summary["phase_note"]
+    assert "supported" in primary["hypotheses"][0]
+    assert not any("supported" in h or "robust" in h for h in final["hypotheses"])
+    assert {t["n"] for t in primary["descriptive_tests"]} == {180}
+    assert {t["n"] for t in final["descriptive_tests"]} == {365}
+
+
 def test_an_unchanged_summary_is_not_rewritten(tmp_path) -> None:
     simulated_scores(tmp_path, 3)
     path = tmp_path / "summary.json"
-    assert score.write_summary(path, score.build_summary(tmp_path, NO_FORECASTS))
+    assert score.write_summary(path, score.build_summary(tmp_path, NO_FORECASTS, LAUNCH))
     before = path.read_bytes()
-    later = score.build_summary(tmp_path, NO_FORECASTS) | {
+    later = score.build_summary(tmp_path, NO_FORECASTS, LAUNCH) | {
         "generated_at_utc": "2030-01-01T00:00:00Z"
     }
     assert not score.write_summary(path, later) and path.read_bytes() == before
     simulated_scores(tmp_path, 4)
-    assert score.write_summary(path, score.build_summary(tmp_path, NO_FORECASTS))
+    assert score.write_summary(path, score.build_summary(tmp_path, NO_FORECASTS, LAUNCH))
 
 
 def test_monthly_report_lists_everything_that_does_not_count(tmp_path) -> None:
@@ -305,9 +353,13 @@ def test_monthly_report_lists_everything_that_does_not_count(tmp_path) -> None:
 
 def test_monthly_report_waits_for_days_that_may_still_be_scored(tmp_path) -> None:
     simulated_scores(tmp_path, 26)  # 31 December is not scored yet
-    assert score._unsettled_days("2026-12", tmp_path, date(2027, 1, 1)) == [date(2026, 12, 31)]
+    assert score._unsettled(
+        reports.delivery_days("2026-12", LAUNCH), tmp_path, date(2027, 1, 1)
+    ) == [date(2026, 12, 31)]
     # after the lookback no run will score it any more: the report is written without it
-    assert score._unsettled_days("2026-12", tmp_path, date(2027, 1, 8)) == []
+    assert (
+        score._unsettled(reports.delivery_days("2026-12", LAUNCH), tmp_path, date(2027, 1, 8)) == []
+    )
 
 
 def test_readme_leaderboard(tmp_path) -> None:

@@ -504,10 +504,8 @@ def no_early_tests(root: Path) -> Check:
     """The published summary holds test results only in a phase that allows them."""
     summary = _read(_dir(root, "scores") / "summary.json")
     allowed = phase.Phase(summary.get("phase", "start")).tests_allowed
-    early = [k for k in ("tests", "hypotheses", "descriptive_tests") if summary.get(k)]
-    problems = (
-        [] if allowed else [f"{key} published in phase {summary.get('phase')}" for key in early]
-    )
+    published = summary.get("tests") and not allowed
+    problems = [f"published in phase {summary.get('phase')}"] if published else []
     return _result("statistics", "No tests before day 90", problems, "none published")
 
 
