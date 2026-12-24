@@ -20,7 +20,7 @@ from spf.audit.checks import Check, run_checks
 from spf.config import REPO_ROOT, settings
 from spf.data import processed
 
-ISSUE_TITLE = "Audit: an integrity check failed"
+ISSUE_TITLE = "Audit: failed or did not finish"
 
 
 def replay_check(results: list[dict[str, Any]]) -> Check:

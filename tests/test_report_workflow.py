@@ -68,3 +68,28 @@ def test_a_pull_request_publishes_nothing() -> None:
     assert report["jobs"]["site"]["if"] == "needs.build.outputs.built == 'true'"
     assert "github.event_name != 'pull_request'" in report["env"]["PUBLISH"]
     assert "github.ref == 'refs/heads/main'" in report["env"]["PUBLISH"]
+
+
+def test_a_hung_latex_install_is_stopped_and_tried_again() -> None:
+    build = load("report.yml")["jobs"]["build"]
+    script = next(s for s in build["steps"] if s.get("name") == "Install LaTeX")["run"]
+    attempts = re.search(r"for attempt in ([\d ]+);", script)[1].split()
+    minutes = int(re.search(r"RuntimeMaxSec=(\d+)min", script)[1])
+    assert (len(attempts), minutes) == (3, 5)
+    assert "systemd-run" in script  # stops everything the attempt started, dpkg included
+    assert len(attempts) * minutes <= build["timeout-minutes"] - 10  # time left to build
+
+
+def test_a_job_stopped_by_its_timeout_opens_an_issue() -> None:
+    """GitHub ends such a job as "cancelled". Taken for healthy, it would close an open issue."""
+    report = load("report.yml")["jobs"]["issue"]
+    failed = report["steps"][-1]["env"]["FAILED"]
+    assert report["needs"] == ["build", "site"]
+    assert "contains(needs.*.result, 'failure')" in failed
+    assert "contains(needs.*.result, 'cancelled')" in failed
+
+    audit = load("audit.yml")["jobs"]["issue"]
+    assert audit["needs"] == "audit"
+    assert audit["if"].startswith("${{ !cancelled()")  # not when a person cancels the run
+    assert '["failure", "cancelled"]' in audit["if"]
+    assert "spf audit --problem" in audit["steps"][-1]["run"]

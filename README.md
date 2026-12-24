@@ -185,7 +185,7 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 | [`score.yml`](.github/workflows/score.yml) | 12:30, 14:18, 17:44, 21:14 daily, when `SPF_LIVE` is `true` | Afternoon job; verify; push; health issue; deploy | `contents: write`, `issues: write` |
 | [`site.yml`](.github/workflows/site.yml) | After a forecast or score push, or manually | Builds the data files and deploys to GitHub Pages | `pages: write`, `id-token: write` |
 | [`report.yml`](.github/workflows/report.yml) | After every score run, and when the report changes | Builds the PDF report and deploys it with the dashboard. If it fails, the last good PDF stays online and an issue is opened | `pages: write`, `id-token: write`, `issues: write` |
-| [`audit.yml`](.github/workflows/audit.yml) | 03:26 on the 4th | `spf audit` with a replay of the last 31 delivery days; opens an issue if the record does not hold; pushes nothing | `contents: read`, `issues: write` |
+| [`audit.yml`](.github/workflows/audit.yml) | 03:26 on the 4th | `spf audit` with a replay of the last 31 delivery days; opens an issue if the record does not hold or the audit does not finish; pushes nothing | `contents: read`, `issues: write` |
 | [`keepalive.yml`](.github/workflows/keepalive.yml) | 06:23 on the 1st and 15th | Re-enables the scheduled workflows (GitHub pauses them after 60 inactive days) | `actions: write` |
 | [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request, and 05:38 daily | Lint, tests, `spf verify` with the add-only check | `contents: read` |
 

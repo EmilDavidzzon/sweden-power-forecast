@@ -63,12 +63,22 @@ jobs:
           fi
 
       - name: Install LaTeX
+        # The download sometimes hangs. Each attempt is a systemd unit of its own, so that
+        # when its time is up everything it started is stopped and no apt or dpkg lock is
+        # left behind. Packages that were already downloaded are kept for the next attempt.
         if: steps.changed.outputs.build == 'true'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends texlive-latex-base \
+          install="dpkg --configure -a && apt-get update -qq &&
+            apt-get install -y -qq --no-install-recommends --fix-broken texlive-latex-base \
             texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
-            texlive-pictures texlive-lang-english lmodern
+            texlive-pictures texlive-lang-english lmodern"
+          for attempt in 1 2 3; do
+            sudo systemd-run --quiet --wait --pipe --collect \
+              --property=RuntimeMaxSec=5min --property=TimeoutStopSec=10s \
+              --setenv=DEBIAN_FRONTEND=noninteractive bash -c "$install" && exit 0
+            echo "::warning::Installing LaTeX: attempt $attempt of 3 failed or took more than 5 minutes"
+          done
+          exit 1
 
       - name: Check the text
         if: steps.changed.outputs.build == 'true'
@@ -130,7 +140,9 @@ jobs:
       - name: Open or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
-          FAILED: ${{ needs.build.result == 'failure' || needs.site.result == 'failure' }}
+          # a job stopped by its timeout-minutes counts as cancelled, not as failed
+          FAILED: >-
+            ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: |
           uv sync --locked
           args=()
