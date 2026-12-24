@@ -1,8 +1,8 @@
 # Citation audit
 
-Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 23 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
+Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 24 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
 
-79 sources: 11 full text, 46 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
+86 sources: 14 full text, 50 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
 
 - **Full text**: read from start to finish.
 - **Relevant sections**: the sections named were read in the published or arXiv version.
@@ -35,6 +35,15 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Read: relevant sections. Published version (university course copy, scanned with OCR). Read the abstract, sections IV-V and the start of VI.
 - Used in `04-theory.tex`: LEAR uses Akaike's criterion [akaike1974new].
 - Supports: AIC(theta_hat) = (-2) log(maximum likelihood) + 2k, k = number of independently adjusted parameters. (abstract p. 716; section V, p. 719)
+
+### `alghumayjan2026fewshot`
+
+- Link: <https://arxiv.org/abs/2602.16735>
+- Read: full text. arXiv 2602.16735v1 (17 February 2026).
+- Used in `03-related-work.tex`: [alghumayjan2026fewshot] asked GPT-4.1 whether the next day in Texas would bring price spikes. On past data, with nine such days in the test year, they found it comparable to two trained models.
+- Supports: GPT-4.1 gets a text with the day's features and a few similar past days, and answers yes or no with a confidence. ERCOT, real-time prices, 2021 to 2023 for training and 2024 for testing. (sections II and III.A)
+- Supports: The authors call the results comparable to SVM and XGBoost. Nine spike days in the test year (true positives plus false negatives); with the thresholds that suit each model best, F1 is 33 for XGBoost, 35 for SVM and 31 for GPT-4.1. (section III.C, table II)
+- Note: The thresholds were chosen on the test year, and the paper does not discuss whether GPT-4.1 had read about 2024. It is a yes or no question, not a price forecast.
 
 ### `anthropic2026sonnet`
 
@@ -70,6 +79,15 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `04-theory.tex`: How far it can fall is bounded by how much the joint distribution of the scores changes when a past score and the new one change places [barber2023conformal], and for prices that is unknown.
 - Supports: Theorem 2: with fixed weights, coverage is at least 1-alpha minus the weighted sum of total-variation distances between the residual vector and the same vector with point i and the test point swapped. No assumption on the joint distribution. (section 4, theorem 2)
 - Supports: With equal weights the theorem bounds the loss of ordinary (split) conformal prediction when exchangeability fails. (section 4, discussion of theorem 2)
+
+### `bi2025nswepnews`
+
+- Link: <https://arxiv.org/abs/2506.11050>
+- Read: relevant sections. arXiv 2506.11050v1 (22 May 2025): abstract, sections 1 to 5, tables 2 to 4, start of appendix A.
+- Used in `03-related-work.tex`: [bi2025nswepnews] did test two general chat models, ChatGPT-4o and Gemini 1.5 Pro, on past prices in New South Wales, and report that the answers were often faulty: ChatGPT-4o tended to repeat prices it had been given, and Gemini often broke the required format when asked to reason step by step.
+- Supports: Half-hourly prices in New South Wales with news and temperature, 2015 to 2024. The models are asked for the 48 prices of the next day with four kinds of prompt. (abstract; section 3)
+- Supports: The abstract speaks of frequent hallucinations, such as fabricated and malformed price sequences. What is counted is narrower. ChatGPT-4o copied at least ten of the 48 input prices in 47% to 96% of the answers, depending on the prompt, and broke the format in at most 1.2%. Gemini 1.5 Pro broke the format in 36% (without examples) and 45% (with examples) of the answers with step-by-step reasoning, and in at most 1.1% without it. (section 4, tables 3 and 4)
+- Note: The text and table 2 contradict each other on which model is better, so the report does not cite a ranking.
 
 ### `chernozhukov2010quantile`
 
@@ -164,6 +182,14 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: In that example every exchange that is possible with CNTC is also possible with flow-based, while flow-based allows more. (Fig. 3-4, pp. 28-29)
 - Supports: With the older method, capacity must be set aside in advance for flows caused by other trades; if the forecast is wrong the capacity is wasted. Flow-based brings these flows into the auction. (section 3.1, pp. 24-25)
 
+### `energyarena2026challenges`
+
+- Link: <https://energy-arena.org/challenges>
+- Read: relevant sections. The list of challenges on the website, opened on 24 December 2026, the entries for day-ahead prices.
+- Used in `03-related-work.tex`: The zones here are the four Swedish ones, of which Energy-Arena also takes price forecasts for SE4 [energyarena2026challenges].
+- Supports: Three challenges for day-ahead prices in SE4 (point, quantile and ensemble forecasts), with the deadline at 12:00 the day before delivery. SE1, SE2 and SE3 are not in the list. (list of challenges)
+- Note: Whether anyone takes part in the challenges for SE4 could not be seen.
+
 ### `epftoolbox2025software`
 
 - Link: <https://github.com/jeslago/epftoolbox>
@@ -180,6 +206,18 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `04-theory.tex`: [friedman2001greedy] does this for the median, and LightGBM, the software library used here, for any quantile [lightgbm2026parameters].
 - Supports: Boosting as gradient descent in function space: each step fits a small tree to the negative gradient (pseudo-responses) of the loss at the current fit, then adds it. (sections 1-4 (1999 report))
 - Supports: For absolute loss the pseudo-response is sign(y_i - F(x_i)); the tree is grown by least squares on these signs, and the value in each leaf is then replaced by the MEDIAN of the residuals in the leaf (LAD_TreeBoost). The start value is the median of y. (section 4.2, eq. (12), Algorithm 3 (1999 report))
+
+### `genov2026energybench`
+
+- Link: <https://arxiv.org/abs/2611.07784>
+- Read: full text. arXiv 2611.07784v1 (5 November 2026). The daily scores on energybench.live were looked at on 24 December 2026.
+- Used in `03-related-work.tex`: EnergyBench [genov2026energybench] has forecast prices daily since October 2026, now in six European zones, before the same auction as here and with some forty models.
+- Used in `03-related-work.tex`: Neither is described in the papers on the other three.
+- Supports: Every model runs at 11:30, before the day-ahead auction (SDAC) closes at 12:00, and forecasts price, wind, solar and load for the next day in BE, NL, FR, DE-LU, DK1 and DK2. (abstract; section 3.2)
+- Supports: Operation began on 2 October 2026 with BE, NL and FR; DE-LU, DK1 and DK2 followed on 15 October. (section 1)
+- Supports: 43 active entries on 31 October: baselines, trained models, foundation models for time series and combinations. No chat model is among them. (section 3, table 4)
+- Supports: The forecasts are fixed before the outcome is known, but the analyses were not registered in advance. (section 5)
+- Note: On the website, live price scores exist for every day from 2 October to 23 December except 15 November, when all zones are missing, and one or two further days in FR and NL. The report therefore says "daily" and not "every day".
 
 ### `giacomini2006tests`
 
@@ -307,6 +345,15 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: Design effect from unequal weights: Deff = n sum w_i^2 / (sum w_i)^2; effective sample size n/Deff = (sum w_i)^2 / sum w_i^2. (Sarig et al., eqs (9) and (11), appendix C, attributing it to Kish (1965))
 - Supports: Valid when the observations are uncorrelated with equal variance and the weights are fixed and unrelated to the outcome. (Sarig et al., appendix C.2)
 
+### `kleinebrahm2026energyarena`
+
+- Link: <https://arxiv.org/abs/2604.24705>
+- Read: full text. arXiv 2604.24705 (27 April 2026); venue, pages and DOI from Crossref.
+- Used in `03-related-work.tex`: TS-Arena [meyer2026tsarena] and Energy-Arena [kleinebrahm2026energyarena] collect forecasts before the outcome is known.
+- Used in `03-related-work.tex`: Neither is described in the papers on the other three.
+- Supports: Participants send forecasts through an interface before a deadline that follows the closing time of the market, and they are scored when the outcome is known. (abstract; section II)
+- Supports: The paper mentions no registered hypotheses and no chat model. (whole paper)
+
 ### `koenker1978regression`
 
 - Link: <https://www.econometricsociety.org/publications/econometrica/1978/01/01/regression-quantiles>
@@ -366,6 +413,15 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: num_leaves (default 31) is the maximum number of leaves of one tree; growth is leaf-wise (best-first): split the leaf with the largest loss reduction. This can overfit small data sets. (Parameters.rst l. 227; Features.rst)
 - Supports: Quantile objective at level a: gradient = 1 - a if prediction >= label, else -a; hessian = 1 (both multiplied by the row weight if weights are given). This is the (sub)gradient of the pinball loss with a constant in place of the second derivative. (regression_objective.hpp l. 494-519)
 - Supports: The start value is the a-quantile of the labels. (regression_objective.hpp l. 525-537)
+
+### `lin2026spikes`
+
+- Link: <https://arxiv.org/abs/2611.04354>
+- Read: relevant sections. arXiv 2611.04354v1 (3 November 2026): abstract, sections 1 and 2, the parts on the protocol, the hypotheses and the held-out period, the limitations, and parts of appendix A.
+- Used in `03-related-work.tex`: Outside them, the closest I have found is [lin2026spikes]. They fixed three hypotheses about price spikes in Australia before opening a held-out period of past data, but did not deposit the plan publicly.
+- Supports: Three hypotheses, H1 to H3, in a protocol that was frozen and hashed locally before the held-out period (15 August to 17 October 2026) was opened once. It was not deposited in a public registry. (abstract; section 1, table 3)
+- Supports: The language model reads market notices and turns them into inputs for a boosted-tree model. It does not make the forecast itself. (abstract)
+- Supports: The authors found no preregistered study of price forecasting in the literature they reviewed. (section 2.2)
 
 ### `lipiecki2024postprocessing`
 
@@ -430,6 +486,16 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: Directly relevant to Sweden: bidding zone SE3 (and Belgium), test year 2024, forecasts from an average of LEAR and DNN models over windows of 56, 112, 365 and 730 days with daily recalibration. (Section 2, in particular 2.2.4)
 - Supports: SE3 in 2024: weekly naive MAE 26.41 EUR/MWh; ensemble without foreign prices 11.79 (rMAE 0.45); with the German-Luxembourg price of the earlier 10:15 auction 10.89 (rMAE 0.41), the best result. A later version (September 2026) prints 10.98 and 0.42 for the last pair in its Table 5 and 10.89 in the text, so the report says "about 11". (Table 5)
 - Supports: The inputs for SE3 include day-ahead forecasts of demand and onshore wind power. (Table 1)
+
+### `meyer2026tsarena`
+
+- Link: <https://arxiv.org/abs/2512.20761>
+- Read: relevant sections. arXiv 2512.20761v3 (24 April 2026): sections 1 to 7, appendices A and B and the start of C; venue, pages and DOI from Crossref.
+- Used in `03-related-work.tex`: TS-Arena [meyer2026tsarena] and Energy-Arena [kleinebrahm2026energyarena] collect forecasts before the outcome is known.
+- Used in `03-related-work.tex`: TS-Arena calls this pre-registration, but it registers forecasts and not analyses.
+- Used in `03-related-work.tex`: Neither is described in the papers on the other three.
+- Supports: Under the "forecast pre-registration protocol", forecasts must be handed in before the first true value exists. (abstract; section 2)
+- Supports: Foundation models for time series and statistical baselines on German, American and Finnish series, among them prices. No chat model, and no hypothesis or analysis fixed in advance. (sections 3 to 6)
 
 ### `nemo2025euphemia`
 
