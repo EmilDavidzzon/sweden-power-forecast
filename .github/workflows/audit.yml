@@ -2,7 +2,8 @@ name: Audit
 
 # Monthly check of the whole record (spf audit): ledger, raw data, every score
 # recomputed, and the last month's forecasts made again and compared exactly.
-# It changes and pushes nothing. If an integrity check fails, it opens an issue.
+# It changes and pushes nothing. If an integrity check fails, or the audit does not
+# finish, it opens an issue.
 
 on:
   schedule:
@@ -48,3 +49,29 @@ jobs:
           name: audit
           path: audit
           if-no-files-found: ignore
+
+  issue:
+    # spf audit opens the issue itself when a check fails. This is for an audit that did not
+    # get that far: it crashed (failure) or was stopped by its timeout-minutes (cancelled).
+    needs: audit
+    if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.audit.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write  # the audit's own issue
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.7"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv sync --locked
+          uv run spf audit --problem "The audit failed or was stopped before it finished. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

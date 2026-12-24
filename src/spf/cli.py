@@ -154,6 +154,9 @@ def _cmd_health(args: argparse.Namespace) -> int:
 
 def _cmd_audit(args: argparse.Namespace) -> int:
     now = datetime.now(UTC)
+    if args.problem:
+        print(f"issue: {health.sync_issue([args.problem], now, title=audit.ISSUE_TITLE)}")
+        return 0
     days = {None: None, "all": 0}.get(args.replay, args.replay)
     checks = audit.run(now.date(), None if days is None else int(days), out=args.out)
     for c in checks:
@@ -345,6 +348,9 @@ def build_parser() -> argparse.ArgumentParser:
     auditing.add_argument("--out", type=Path, help="write the report here instead")
     auditing.add_argument(
         "--sync-issue", action="store_true", help="open or close the audit's GitHub issue"
+    )
+    auditing.add_argument(
+        "--problem", help="check nothing, only open the audit's GitHub issue with this text"
     )
     auditing.set_defaults(handler=_cmd_audit)
 

@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from spf import cli, health
 from spf.audit import behaviour, checks, replay, report
 from spf.data import features
 from spf.eval import metrics
@@ -178,3 +179,13 @@ def test_the_report_names_failures_and_notes() -> None:
     text = report.markdown(date(2027, 1, 4), items, {})
     assert "**1 integrity check(s) failed.**" in text
     assert "| FAILED | 2026-12-05: 0.1 |" in text and "| note | 2026-12-11 |" in text
+
+
+def test_an_audit_that_did_not_finish_can_open_its_issue(monkeypatch) -> None:
+    opened = []
+    monkeypatch.setattr(
+        health, "sync_issue", lambda problems, now, title: opened.append((problems, title))
+    )
+    monkeypatch.setattr(report, "run", lambda *a, **k: pytest.fail("the audit must not start"))
+    assert cli.main(["audit", "--problem", "stopped"]) == 0
+    assert opened == [(["stopped"], report.ISSUE_TITLE)]
