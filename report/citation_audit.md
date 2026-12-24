@@ -418,7 +418,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://arxiv.org/abs/2611.04354>
 - Read: relevant sections. arXiv 2611.04354v1 (3 November 2026): abstract, sections 1 and 2, the parts on the protocol, the hypotheses and the held-out period, the limitations, and parts of appendix A.
-- Used in `03-related-work.tex`: Outside them, the closest I have found is [lin2026spikes]. They fixed three hypotheses about price spikes in Australia before opening a held-out period of past data, but did not deposit the plan publicly.
+- Used in `03-related-work.tex`: [lin2026spikes] report that they found no pre-registered study of price forecasting in the literature they reviewed. Their own three hypotheses, about price spikes in Australia, were fixed before a held-out period of past data was opened, but the plan was not deposited publicly.
 - Supports: Three hypotheses, H1 to H3, in a protocol that was frozen and hashed locally before the held-out period (15 August to 17 October 2026) was opened once. It was not deposited in a public registry. (abstract; section 1, table 3)
 - Supports: The language model reads market notices and turns them into inputs for a boosted-tree model. It does not make the forecast itself. (abstract)
 - Supports: The authors found no preregistered study of price forecasting in the literature they reviewed. (section 2.2)
