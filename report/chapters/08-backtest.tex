@@ -75,7 +75,7 @@ Table~\ref{tab:bt-bias} shows the main weakness of \code{gbm\_v1}. Its mean erro
 
 The probable cause is the rise in prices. \code{gbm\_v1} gives the cheap summer of 2024 the same weight as last week, so when the level goes up it lags behind. The adaptive version, which forgets, came close to 50\% in all zones. The pattern fits the explanation without proving it. In November 2026 the mean error in SE3 was $-39.9$ \eurmwh{} for \code{gbm\_v1}, $-18.1$ for the adaptive version and $-32.9$ for LEAR in the backtest. LEAR has short windows and was still far too low, so old training days are not the only cause. For the trees, the ceiling described in Section~\ref{sec:gbm} is another.
 
-I saw this before the launch and left the model as it was. H1, H2, H4 and H5 therefore include the weakness. A successor with a remedy can be added under the rules in Section~\ref{sec:frozen}.
+This was first measured in the audit of 23 December. The backtest report from before the launch gives the size of the errors but not their direction. The recipe is frozen, so the model stays as it is. H1, H2, H4 and H5 therefore include the weakness. A successor with a remedy can be added under the rules in Section~\ref{sec:frozen}.
 
 \section{Compared with the literature}
 
