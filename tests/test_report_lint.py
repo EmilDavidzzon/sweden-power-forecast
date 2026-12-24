@@ -56,6 +56,26 @@ def test_wording() -> None:
     assert prose(r"In the backtest the MAE is \BtMaeGbmSEthree.") == []
 
 
+def test_the_report_has_sections_and_no_chapters() -> None:
+    def found(line: str) -> list[str]:
+        return [f.text for f in lint.check_chapter("09-live.tex", line)]
+
+    assert found("Every other chapter can wait.") == ["chapter"]
+    assert found(r"See Chapter~\ref{ch:live}.") == ["Chapter"]
+    assert found(r"Chapters~\ref{ch:data} to~\ref{ch:models}") == ["Chapters"]
+    assert found(r"\emph{chapter}") == ["chapter"]
+    for command in (
+        r"\chapter{Theory}",
+        r"\chapter*{Abstract}",
+        r"\addcontentsline{toc}{chapter}{Abstract}",
+        r"\newtheorem{theorem}{Theorem}[chapter]",
+        r"\input{chapters/04-theory}",
+        r"\citep[chapter 3]{vovk2005algorithmic}",
+        r"See Section~\ref{ch:live}. % the old chapter 9",
+    ):
+        assert found(command) == [], command
+
+
 def test_references_citations_and_audit() -> None:
     files = {"a.tex": r"\label{sec:x} \ref{sec:x} \ref{sec:y} \citep{lago} \citet{nobody}"}
     bib = "@article{lago,\n title={A}}\n@article{unused,\n title={B}}"

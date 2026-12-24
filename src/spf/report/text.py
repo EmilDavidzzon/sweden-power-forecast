@@ -423,7 +423,7 @@ def results(data: ReportData) -> str:
 
 
 def conclusion(data: ReportData) -> str:
-    """The whole of chapter 11 that depends on the phase."""
+    """The whole of section 11 that depends on the phase."""
     if not data.phase.checkpoints or data.phase is Phase.INTERIM:
         looked = (
             " The interim look in Section~\\ref{sec:hypotheses} does not change that."
@@ -434,7 +434,7 @@ def conclusion(data: ReportData) -> str:
             f"There is no conclusion yet.{looked} The registered analysis uses the first 180 days on "
             f"which both GBM and the similar-day benchmark are scored in SE3. "
             f"{_primary_when(data)} Until then the tables in "
-            "Chapter~\\ref{ch:live} are descriptive."
+            "Section~\\ref{ch:live} are descriptive."
         )
     primary = data.tests["primary"]
     family = [r for r in primary["hypotheses"] if r["confirmatory"]]

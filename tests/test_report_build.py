@@ -17,7 +17,7 @@ from spf.report.simulate import PHASE_DAYS, write_record
 
 pytest.importorskip("matplotlib")
 
-from spf.report import build, figures, tables, text
+from spf.report import build, figures, lint, tables, text
 from spf.report.data import ReportData
 
 REACHED = {
@@ -50,6 +50,11 @@ def test_only_reached_checkpoints_appear(simulated) -> None:
     else:
         assert "H1 is" in texts["conclusion"]
         assert texts["conclusion"].split("\n\n")[-len(names)].startswith("H6")
+
+
+def test_no_generated_text_says_chapter(simulated) -> None:
+    generated = text.all_texts(simulated) | tables.all_tables(simulated)
+    assert [f for n, t in generated.items() for f in lint.check_chapter(n, t)] == []
 
 
 def test_no_sentence_compares_two_models_before_day_30(simulated) -> None:

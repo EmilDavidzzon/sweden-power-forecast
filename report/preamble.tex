@@ -39,6 +39,17 @@
 \setlength{\LTcapwidth}{\textwidth}
 \renewcommand{\arraystretch}{1.05}
 
+% Headings of the main sections: "4  Theory" at the top of a new page, "Appendix A  ..." after
+% \appendix. LaTeX calls this level "chapter"; the report's own text does not.
+\makeatletter
+\newcommand{\headingnumber}{\thechapter}
+\g@addto@macro\appendix{\renewcommand{\headingnumber}{\appendixname~\thechapter}}
+\newcommand{\mainheading}[1]{{\parindent\z@\raggedright\normalfont\huge\bfseries
+  \interlinepenalty\@M #1\par\nobreak\vskip 20\p@}}
+\renewcommand{\@makechapterhead}[1]{\mainheading{\@hangfrom{\headingnumber\quad}#1}}
+\renewcommand{\@makeschapterhead}[1]{\mainheading{#1}}
+\makeatother
+
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[chapter]
 \newtheorem{proposition}[theorem]{Proposition}

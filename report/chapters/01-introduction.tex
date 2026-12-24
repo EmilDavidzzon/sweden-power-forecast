@@ -8,7 +8,7 @@ This report describes an experiment built on this daily auction. Every morning, 
 \section{Why not a backtest}
 \label{sec:why-live}
 
-Forecasting methods are usually compared on historical data. The past is replayed, the method is asked to forecast days whose outcome is already known, and the errors are averaged. This is fast and cheap, and I do it too (Chapter~\ref{ch:backtest}). But a backtest can go wrong in ways that are hard to see from the outside.
+Forecasting methods are usually compared on historical data. The past is replayed, the method is asked to forecast days whose outcome is already known, and the errors are averaged. This is fast and cheap, and I do it too (Section~\ref{ch:backtest}). But a backtest can go wrong in ways that are hard to see from the outside.
 
 The first is information from the future. A weather forecast that was published after the auction, or a data series that was revised later, may slip in among the inputs. This is one form of what is called leakage. \citet{kapoor2023leakage} collect surveys that found leakage of some form in at least 294 papers from 17 fields, and it generally made results look better than they were.
 
@@ -41,4 +41,4 @@ It does not present a new forecasting method. The models are standard or modest 
 
 \section{Outline}
 
-Chapter~\ref{ch:market} explains the market and Chapter~\ref{ch:related} the literature. Chapter~\ref{ch:theory} derives the methods. Chapters~\ref{ch:data} to~\ref{ch:models} describe the data, the design and the models as implemented, and Chapter~\ref{ch:backtest} the backtest. Chapter~\ref{ch:live} has the live results. Chapters~\ref{ch:discussion} and~\ref{ch:conclusion} discuss and conclude, as far as the number of days allows.
+Section~\ref{ch:market} explains the market and Section~\ref{ch:related} the literature. Section~\ref{ch:theory} derives the methods. Sections~\ref{ch:data} to~\ref{ch:models} describe the data, the design and the models as implemented, and Section~\ref{ch:backtest} the backtest. Section~\ref{ch:live} has the live results. Sections~\ref{ch:discussion} and~\ref{ch:conclusion} discuss and conclude, as far as the number of days allows.
