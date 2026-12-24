@@ -1,0 +1,717 @@
+{
+ "schema_version": 1,
+ "model_id": "lear_v1",
+ "target_date": "2026-12-25",
+ "issued_at_utc": "2026-12-24T07:50:41Z",
+ "gate_closure_utc": "2026-12-24T11:00:00Z",
+ "on_time": true,
+ "status": "ok",
+ "code_commit": "b18c20d243697f8c3c5942cc9e69b84e981c8191",
+ "github_run_url": "https://github.com/EmilDavidzzon/sweden-power-forecast/actions/runs/51539557964/attempts/1",
+ "trigger": {
+  "event": "workflow_dispatch",
+  "actor": "EmilDavidzzon",
+  "source": "cf-cron",
+  "slot": "2026-12-24T07:50:17Z"
+ },
+ "processor": {
+  "model": "AMD EPYC 7763 64-Core Processor",
+  "machine": "x86_64",
+  "numpy_cpu_features": [
+   "X86_V3"
+  ]
+ },
+ "config_sha256": "c7036111d68a974779279e7d60d2b9680874ef636894cc58721cd89e590f2346",
+ "inputs": {
+  "prices_through": "2026-12-24",
+  "weather_source": "single_run",
+  "weather_run_init_utc": "2026-12-24T00:00Z",
+  "input_snapshot": "inputs_075041.parquet",
+  "input_snapshot_sha256": "f1d6333273299557e65ceb9f09324d31d1cd0c92c238abc980e51b597b80bb28",
+  "weather_fallback": false
+ },
+ "unit": "EUR/MWh",
+ "zones": {
+  "SE1": [
+   {
+    "hour_start_utc": "2026-12-24T23:00:00Z",
+    "hour_local": "00:00",
+    "p10": null,
+    "p50": 42.936,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T00:00:00Z",
+    "hour_local": "01:00",
+    "p10": null,
+    "p50": 41.003,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T01:00:00Z",
+    "hour_local": "02:00",
+    "p10": null,
+    "p50": 39.985,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T02:00:00Z",
+    "hour_local": "03:00",
+    "p10": null,
+    "p50": 39.384,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T03:00:00Z",
+    "hour_local": "04:00",
+    "p10": null,
+    "p50": 39.4,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T04:00:00Z",
+    "hour_local": "05:00",
+    "p10": null,
+    "p50": 43.006,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T05:00:00Z",
+    "hour_local": "06:00",
+    "p10": null,
+    "p50": 47.026,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T06:00:00Z",
+    "hour_local": "07:00",
+    "p10": null,
+    "p50": 52.06,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T07:00:00Z",
+    "hour_local": "08:00",
+    "p10": null,
+    "p50": 55.421,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T08:00:00Z",
+    "hour_local": "09:00",
+    "p10": null,
+    "p50": 55.64,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T09:00:00Z",
+    "hour_local": "10:00",
+    "p10": null,
+    "p50": 52.285,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T10:00:00Z",
+    "hour_local": "11:00",
+    "p10": null,
+    "p50": 51.402,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T11:00:00Z",
+    "hour_local": "12:00",
+    "p10": null,
+    "p50": 51.67,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T12:00:00Z",
+    "hour_local": "13:00",
+    "p10": null,
+    "p50": 46.562,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T13:00:00Z",
+    "hour_local": "14:00",
+    "p10": null,
+    "p50": 46.671,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T14:00:00Z",
+    "hour_local": "15:00",
+    "p10": null,
+    "p50": 44.859,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T15:00:00Z",
+    "hour_local": "16:00",
+    "p10": null,
+    "p50": 47.037,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T16:00:00Z",
+    "hour_local": "17:00",
+    "p10": null,
+    "p50": 52.864,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T17:00:00Z",
+    "hour_local": "18:00",
+    "p10": null,
+    "p50": 55.079,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T18:00:00Z",
+    "hour_local": "19:00",
+    "p10": null,
+    "p50": 53.001,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T19:00:00Z",
+    "hour_local": "20:00",
+    "p10": null,
+    "p50": 46.769,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T20:00:00Z",
+    "hour_local": "21:00",
+    "p10": null,
+    "p50": 39.919,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T21:00:00Z",
+    "hour_local": "22:00",
+    "p10": null,
+    "p50": 32.685,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T22:00:00Z",
+    "hour_local": "23:00",
+    "p10": null,
+    "p50": 28.7,
+    "p90": null
+   }
+  ],
+  "SE2": [
+   {
+    "hour_start_utc": "2026-12-24T23:00:00Z",
+    "hour_local": "00:00",
+    "p10": null,
+    "p50": 47.467,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T00:00:00Z",
+    "hour_local": "01:00",
+    "p10": null,
+    "p50": 44.478,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T01:00:00Z",
+    "hour_local": "02:00",
+    "p10": null,
+    "p50": 43.075,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T02:00:00Z",
+    "hour_local": "03:00",
+    "p10": null,
+    "p50": 42.084,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T03:00:00Z",
+    "hour_local": "04:00",
+    "p10": null,
+    "p50": 41.421,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T04:00:00Z",
+    "hour_local": "05:00",
+    "p10": null,
+    "p50": 43.564,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T05:00:00Z",
+    "hour_local": "06:00",
+    "p10": null,
+    "p50": 44.171,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T06:00:00Z",
+    "hour_local": "07:00",
+    "p10": null,
+    "p50": 43.714,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T07:00:00Z",
+    "hour_local": "08:00",
+    "p10": null,
+    "p50": 48.723,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T08:00:00Z",
+    "hour_local": "09:00",
+    "p10": null,
+    "p50": 48.424,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T09:00:00Z",
+    "hour_local": "10:00",
+    "p10": null,
+    "p50": 46.061,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T10:00:00Z",
+    "hour_local": "11:00",
+    "p10": null,
+    "p50": 46.179,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T11:00:00Z",
+    "hour_local": "12:00",
+    "p10": null,
+    "p50": 47.025,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T12:00:00Z",
+    "hour_local": "13:00",
+    "p10": null,
+    "p50": 50.393,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T13:00:00Z",
+    "hour_local": "14:00",
+    "p10": null,
+    "p50": 51.045,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T14:00:00Z",
+    "hour_local": "15:00",
+    "p10": null,
+    "p50": 50.069,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T15:00:00Z",
+    "hour_local": "16:00",
+    "p10": null,
+    "p50": 49.586,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T16:00:00Z",
+    "hour_local": "17:00",
+    "p10": null,
+    "p50": 52.744,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T17:00:00Z",
+    "hour_local": "18:00",
+    "p10": null,
+    "p50": 51.217,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T18:00:00Z",
+    "hour_local": "19:00",
+    "p10": null,
+    "p50": 48.13,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T19:00:00Z",
+    "hour_local": "20:00",
+    "p10": null,
+    "p50": 42.055,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T20:00:00Z",
+    "hour_local": "21:00",
+    "p10": null,
+    "p50": 43.706,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T21:00:00Z",
+    "hour_local": "22:00",
+    "p10": null,
+    "p50": 45.358,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T22:00:00Z",
+    "hour_local": "23:00",
+    "p10": null,
+    "p50": 46.19,
+    "p90": null
+   }
+  ],
+  "SE3": [
+   {
+    "hour_start_utc": "2026-12-24T23:00:00Z",
+    "hour_local": "00:00",
+    "p10": null,
+    "p50": 94.606,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T00:00:00Z",
+    "hour_local": "01:00",
+    "p10": null,
+    "p50": 92.01,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T01:00:00Z",
+    "hour_local": "02:00",
+    "p10": null,
+    "p50": 89.891,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T02:00:00Z",
+    "hour_local": "03:00",
+    "p10": null,
+    "p50": 89.004,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T03:00:00Z",
+    "hour_local": "04:00",
+    "p10": null,
+    "p50": 89.454,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T04:00:00Z",
+    "hour_local": "05:00",
+    "p10": null,
+    "p50": 93.869,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T05:00:00Z",
+    "hour_local": "06:00",
+    "p10": null,
+    "p50": 112.239,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T06:00:00Z",
+    "hour_local": "07:00",
+    "p10": null,
+    "p50": 126.836,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T07:00:00Z",
+    "hour_local": "08:00",
+    "p10": null,
+    "p50": 133.807,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T08:00:00Z",
+    "hour_local": "09:00",
+    "p10": null,
+    "p50": 127.152,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T09:00:00Z",
+    "hour_local": "10:00",
+    "p10": null,
+    "p50": 126.027,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T10:00:00Z",
+    "hour_local": "11:00",
+    "p10": null,
+    "p50": 123.761,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T11:00:00Z",
+    "hour_local": "12:00",
+    "p10": null,
+    "p50": 116.263,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T12:00:00Z",
+    "hour_local": "13:00",
+    "p10": null,
+    "p50": 112.411,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T13:00:00Z",
+    "hour_local": "14:00",
+    "p10": null,
+    "p50": 119.164,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T14:00:00Z",
+    "hour_local": "15:00",
+    "p10": null,
+    "p50": 122.807,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T15:00:00Z",
+    "hour_local": "16:00",
+    "p10": null,
+    "p50": 128.944,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T16:00:00Z",
+    "hour_local": "17:00",
+    "p10": null,
+    "p50": 129.236,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T17:00:00Z",
+    "hour_local": "18:00",
+    "p10": null,
+    "p50": 125.531,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T18:00:00Z",
+    "hour_local": "19:00",
+    "p10": null,
+    "p50": 124.934,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T19:00:00Z",
+    "hour_local": "20:00",
+    "p10": null,
+    "p50": 116.574,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T20:00:00Z",
+    "hour_local": "21:00",
+    "p10": null,
+    "p50": 111.836,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T21:00:00Z",
+    "hour_local": "22:00",
+    "p10": null,
+    "p50": 102.917,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T22:00:00Z",
+    "hour_local": "23:00",
+    "p10": null,
+    "p50": 88.524,
+    "p90": null
+   }
+  ],
+  "SE4": [
+   {
+    "hour_start_utc": "2026-12-24T23:00:00Z",
+    "hour_local": "00:00",
+    "p10": null,
+    "p50": 129.049,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T00:00:00Z",
+    "hour_local": "01:00",
+    "p10": null,
+    "p50": 123.047,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T01:00:00Z",
+    "hour_local": "02:00",
+    "p10": null,
+    "p50": 119.948,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T02:00:00Z",
+    "hour_local": "03:00",
+    "p10": null,
+    "p50": 117.77,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T03:00:00Z",
+    "hour_local": "04:00",
+    "p10": null,
+    "p50": 124.935,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T04:00:00Z",
+    "hour_local": "05:00",
+    "p10": null,
+    "p50": 127.704,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T05:00:00Z",
+    "hour_local": "06:00",
+    "p10": null,
+    "p50": 149.827,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T06:00:00Z",
+    "hour_local": "07:00",
+    "p10": null,
+    "p50": 169.78,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T07:00:00Z",
+    "hour_local": "08:00",
+    "p10": null,
+    "p50": 175.709,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T08:00:00Z",
+    "hour_local": "09:00",
+    "p10": null,
+    "p50": 165.459,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T09:00:00Z",
+    "hour_local": "10:00",
+    "p10": null,
+    "p50": 154.426,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T10:00:00Z",
+    "hour_local": "11:00",
+    "p10": null,
+    "p50": 144.427,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T11:00:00Z",
+    "hour_local": "12:00",
+    "p10": null,
+    "p50": 141.835,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T12:00:00Z",
+    "hour_local": "13:00",
+    "p10": null,
+    "p50": 141.08,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T13:00:00Z",
+    "hour_local": "14:00",
+    "p10": null,
+    "p50": 149.828,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T14:00:00Z",
+    "hour_local": "15:00",
+    "p10": null,
+    "p50": 160.036,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T15:00:00Z",
+    "hour_local": "16:00",
+    "p10": null,
+    "p50": 166.963,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T16:00:00Z",
+    "hour_local": "17:00",
+    "p10": null,
+    "p50": 177.345,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T17:00:00Z",
+    "hour_local": "18:00",
+    "p10": null,
+    "p50": 177.901,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T18:00:00Z",
+    "hour_local": "19:00",
+    "p10": null,
+    "p50": 176.352,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T19:00:00Z",
+    "hour_local": "20:00",
+    "p10": null,
+    "p50": 159.594,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T20:00:00Z",
+    "hour_local": "21:00",
+    "p10": null,
+    "p50": 149.444,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T21:00:00Z",
+    "hour_local": "22:00",
+    "p10": null,
+    "p50": 138.314,
+    "p90": null
+   },
+   {
+    "hour_start_utc": "2026-12-25T22:00:00Z",
+    "hour_local": "23:00",
+    "p10": null,
+    "p50": 117.767,
+    "p90": null
+   }
+  ]
+ },
+ "notes": null
+}
