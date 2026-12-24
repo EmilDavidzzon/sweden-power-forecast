@@ -31,6 +31,9 @@ COMPARISON = (
     r"\b(better|worse|best|worst|lower|higher|lowest|highest|leads?|leading|ahead|behind|"
     r"beats?|outperforms?|wins?|(more|less|most|least) accurate)\b"
 )
+# The report has sections. LaTeX's own name for them may only stand in its commands:
+# \chapter{...}, {toc}{chapter}, \newtheorem{...}[chapter].
+CHAPTER = re.compile(r"(?<!\\)(?<!\{toc\}\{)(?<!\}\[)\bchapters?\b", re.I)
 P_VALUE = re.compile(r"\\?\$?\bp\b\$?(-values?)?\s*(=|<|of|is|below)\s*\$?\s*0?[.,]\d")
 MACRO = re.compile(r"\\((?:Live|Bt|Power|Mkt|Ex|Day|NForecasts|Desc|Trigger|Ledger)[A-Za-z]*)")
 IGNORED = re.compile(
@@ -112,6 +115,13 @@ def check_text(name: str, text: str, tests_allowed: bool) -> Iterator[Finding]:
             yield Finding(name, i, "backtest number without the word", sentence[:60])
 
 
+def check_chapter(name: str, text: str) -> Iterator[Finding]:
+    """The word "chapter" in the report's own text, hand-written or generated."""
+    for i, raw in enumerate(text.splitlines(), 1):
+        if found := CHAPTER.search(_words(_strip_comment(raw))):
+            yield Finding(name, i, 'write "section"', found[0])
+
+
 def check_references(files: dict[str, str], bib: str, audit: str) -> Iterator[Finding]:
     """Labels, references and citations across all files, and the citation audit."""
     everything = {
@@ -184,6 +194,9 @@ def run(defined: set[str], phase: Phase, folder: Path = REPORT_DIR) -> list[Find
             findings += check_live(name, text)
     generated = folder / "generated"
     labels = {p.name: p.read_text(encoding="utf-8") for p in generated.glob("*.tex")}
+    for name, text in (files | labels).items():
+        if name != "preregistration.tex":  # its wording is fixed
+            findings += check_chapter(name, text)
     findings += check_references(
         files | labels, _read(folder / "references.bib"), _read(folder / "citation_audit.md")
     )

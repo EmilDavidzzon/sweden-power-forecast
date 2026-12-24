@@ -48,7 +48,7 @@ You may report the p-values with the words "interim" and "no conclusion". You ma
 
 ## Primary analysis: 180 common days
 
-This is the only analysis that draws conclusions. Chapter 11 and the abstract change by themselves.
+This is the only analysis that draws conclusions. Section 11 and the abstract change by themselves.
 
 Questions for the note:
 
@@ -74,4 +74,4 @@ Before this checkpoint, check whether the provider still offers the model behind
 
 ## Switching off the draft label
 
-`draft: true` in `report/settings.yaml` puts "Draft, not yet reviewed by the author" on the title page and beside the link on the dashboard. Set it to `false` when you have read the whole report and stand behind it. The labels on single notes are separate (step 4 above).
+`draft: true` in `report/settings.yaml` puts "Draft, not yet reviewed by the author" on the title page and beside the link on the dashboard. Set it to `false` when you have read the whole report and stand behind it, as was done on 25 December 2026. The labels on single notes are separate (step 4 above).

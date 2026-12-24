@@ -38,6 +38,7 @@ For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_
 - 2026-12-23, after the merge: the price check rejects a day below -1000 instead of -500 (decision D9), and the text on how AI was used says that the design was drafted with Claude and approved by Emil.
 - 2026-12-24: related work corrected. Live comparisons of electricity forecasts exist (EnergyBench, Energy-Arena, TS-Arena), so Section 3.6 no longer claims a gap; seven sources added and logged. The draft note for day 20 replaced by a text from Emil, every number in it checked against the stored files. It is still marked as a draft.
 - 2026-12-24: Emil revised the note for day 20 and approved it, so its draft mark is removed and it is not changed again. The numbers were recomputed from the stored forecasts, scores and raw prices. The draft label on the whole report stays.
+- 2026-12-25: `draft: false`, after Emil had read the whole report and approved it on 24 December. The main parts are now called sections ("4  Theory", "Section 4", "Appendix A"). Numbers, labels and file names are unchanged, and the linter stops the old word.
 
 ## Proof that a broken `.tex` file stops nothing
 

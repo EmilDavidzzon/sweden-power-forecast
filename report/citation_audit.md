@@ -125,7 +125,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://pmc.ncbi.nlm.nih.gov/articles/PMC9169655/>
 - Read: full text. Published text through Europe PMC (main text and methods; not the SI appendix).
 - Used in `01-introduction.tex`: During the pandemic, dozens of models submitted weekly forecasts of deaths in the United States to a public repository, and the 28 that had taken part often enough, a simple baseline among them, were compared [cramer2022evaluation].
-- Used in `03-related-work.tex`: In the pandemic forecasts mentioned in Chapter \ref{ch:introduction}, the plain combination of all models was seldom the best on a given occasion but the most dependable over time [cramer2022evaluation].
+- Used in `03-related-work.tex`: In the pandemic forecasts mentioned in Section \ref{ch:introduction}, the plain combination of all models was seldom the best on a given occasion but the most dependable over time [cramer2022evaluation].
 - Supports: Forecasts were collected in real time in a public repository from April 2020 and scored later. 28 models met the fixed eligibility rule (at least 60% of the weeks), the baseline and the ensemble among them; more models had submitted. (introduction; methods, eligibility)
 - Supports: The ensemble was rarely the single best model for a given forecast but the most consistent one. (results, fig. 2)
 

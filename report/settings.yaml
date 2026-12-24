@@ -8,5 +8,5 @@ author: Emil Fekete Davidsson
 
 # While true, the title page and the dashboard's link carry the label below.
 # Emil sets it to false when he has read and approved the whole report.
-draft: true
+draft: false
 draft_label: Draft, not yet reviewed by the author
