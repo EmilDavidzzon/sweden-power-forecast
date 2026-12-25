@@ -2,6 +2,8 @@
 
 The numbers, tables and figures of the report update themselves after every scored day. The interpretation does not. This guide says what to do on days 30, 90, 180 and 365.
 
+**The short way:** open Claude Code in this repository and type `/checkpoint 30`, `/checkpoint 90`, `/checkpoint 180` (the primary analysis, whichever day it lands on) or `/checkpoint 365`. It does everything below except the thinking: it shows you the numbers and the questions, waits for your text, checks it, and publishes it when you say OK. If you stop half-way, type the same thing again another day.
+
 | Checkpoint | Delivery day | Scored at the earliest | Phase of the report |
 |---|---|---|---|
 | Day 30 | 3 January 2027 | 2 January 2027 | descriptive |
@@ -9,17 +11,23 @@ The numbers, tables and figures of the report update themselves after every scor
 | Primary | the 180th day on which `gbm_v1` and `naive_sd` are both scored in SE3, 2 June 2027 if no day is missed | the day before | primary |
 | Day 365 | 4 December 2027 | the day before | final |
 
-If a day is missed, the primary analysis moves. Days 30, 90 and 365 do not, because they count delivery days. While a day inside a checkpoint's range may still be scored late, the tests wait for it and the report stays in the phase before.
+**Too early.** The commands refuse and write nothing. A delivery day is scored the afternoon before.
+
+**Some days late.** That is fine. Use the checkpoint's own day: day 30 written on day 34 is still `--day 30`. The numbers are those of day 30, later days do not enter, and what you may say follows from the checkpoint, not from today.
+
+**A day was missed.** The primary analysis moves one day for each missed day. Days 30, 90 and 365 do not, because they count delivery days, with two exceptions. If the checkpoint's own day has no score, use the next day that has one. If a day inside the range is missing, the tests wait for it as long as it may still be scored, up to nine days, and the report stays in the phase before. The day to use is then the first one on which the report shows the checkpoint. `/checkpoint` finds the right day by itself.
 
 ## The same every time
 
-1. `git pull`, then `uv run spf rebuild`, `uv run spf verify` and `uv run spf audit --replay 1`. Stop if one of them fails.
-2. `uv run --group report spf report note --day N` creates `report/notes/day-NNN.tex` and a file with the numbers of that day. The numbers are frozen: the note will always show what you saw.
-3. Write the note in your own words. Use the macros from the numbers file (`\LiveMaeGbmSEthree` and so on). A line with a typed number needs `% static-ok` at the end, and it is your job to check it.
-4. Remove the line `% draft: true` when the note is yours.
-5. `uv run --group report spf report lint` and `uv run --group report spf report build`, then read the PDF.
-6. On days 90, 180 and 365 also run `uv run --group report spf report snapshot --day N`. It stores the PDF, the numbers and the test results of that day in `report/snapshots/`, and refuses to replace an older snapshot.
-7. Commit and push to `main`. The report is built and published by itself.
+1. `git pull`, then `uv run spf rebuild`, `uv run spf verify` and `uv run spf audit --replay 1 --out /tmp/spf-checkpoint-audit`. Stop if one of them fails. "Not testable on this processor" is a note and not a failure: a Mac rounds differently from GitHub's computers.
+2. `uv run --group report spf report note --day N` creates `report/notes/day-NNN.tex` and a file with the numbers of that day. The numbers are frozen: the note will always show what you saw. The command never replaces a note.
+3. Write the note in your own words. Use the macros from the numbers file (`\LiveMaeGbmSEthree` and so on). A line with a typed number, or one that compares two models, needs `% static-ok` at the end, and it is your job to check it. Refer to sections only, not to tables or figures: some of them exist only in some phases, and the note is not changed later.
+4. When the note is yours, remove the line `% draft: true` and set `% written:` to today's date.
+5. Update the sentence on the notes in `report/chapters/12-acknowledgements.tex`, so that it says truthfully what an AI helped with.
+6. `uv run --group report spf report lint`, `uv run --group report pytest tests/test_report_*.py` and `uv run --group report spf report build --strict`, then read the PDF in `report/out/`.
+7. Commit and push to `main`, but not between 06:30 and 09:00 or between 12:20 and 13:00 UTC. The report is built and published by itself.
+8. On days 90, 180 and 365 also run `uv run --group report spf report snapshot --day N`, commit and push again. It stores the PDF, the numbers and the test results of that day in `report/snapshots/`, and refuses to replace an older snapshot. It comes after the first push so that the title page names a public commit.
+9. Check that the workflow "Report" is green and that the public PDF has the note, then close the reminder on GitHub.
 
 Never change an old note. If it was wrong, say so in the next one. Never change `PREREGISTRATION.md` except by adding a dated amendment, and never after having seen the test it concerns.
 
@@ -70,7 +78,7 @@ Questions for the note:
 - How did the models do in each season?
 - What would you do differently, and which ideas deserve a new model version and a new registration?
 
-Before this checkpoint, check whether the provider still offers the model behind `claude_v1`. It is promised until 28 September 2027 at the earliest. If it is withdrawn, the days after that are missing for Claude and H5 at day 365 covers only the days it was scored. It must not be replaced by a newer model under the same name.
+Before this checkpoint, check whether the provider still offers the model behind `claude_v1`. It is promised until 28 September 2027 at the earliest. If it is withdrawn, the days after that are missing for Claude and H5 at day 365 covers only the days it was scored. It must not be replaced by a newer model under the same name. What to do is in [when-a-model-ends.md](when-a-model-ends.md).
 
 ## Switching off the draft label
 
