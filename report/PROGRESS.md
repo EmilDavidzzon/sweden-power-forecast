@@ -1,6 +1,6 @@
 # Progress on the report (Part B)
 
-For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_AND_REPORT_SPEC.md` sections 5 to 13. Work happens on the branch `report`. Emil has authorised pushing, the pull request, the merge and the deployment, if the merge gate at the end of this file holds. STOP C, D and E are replaced by the four reviews.
+For a new session: read this file, then `report/DECISIONS.md`, then `docs/AUDIT_AND_REPORT_SPEC.md` sections 5 to 13. The work was done on the branch `report` and merged through pull request 4 on 23 December 2026; the authorisation given for it ended there. STOP C, D and E are replaced by the four reviews.
 
 ## Plan
 

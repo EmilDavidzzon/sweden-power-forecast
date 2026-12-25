@@ -88,9 +88,13 @@ def _model_style(model_id: str) -> dict[str, object]:
     }
 
 
-def _legend_below(fig: Figure, ax: Axes, columns: int = 4) -> None:
-    handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside lower center", ncols=columns)
+def _legend_below(fig: Figure, *panels: Axes, columns: int = 4) -> None:
+    """One legend for all ``panels``: a line that only some of them have is named too."""
+    named = {}
+    for ax in panels:
+        for handle, label in zip(*ax.get_legend_handles_labels(), strict=True):
+            named.setdefault(label, handle)
+    fig.legend(named.values(), named.keys(), loc="outside lower center", ncols=columns)
 
 
 def _quiet(ax: Axes) -> None:
@@ -358,7 +362,7 @@ def backtest_months(data: ReportData) -> Figure:
         ax.set_xticks(x[::6], [f"{d:%b %Y}" for d in labels[::6]])
         ax.set_ylim(bottom=0)
     axes[0, 0].set(ylabel=f"Backtest MAE ({PRICE})")
-    _legend_below(fig, axes[0, 0], 3)
+    _legend_below(fig, *axes[0], columns=3)
     return fig
 
 
@@ -476,7 +480,7 @@ def three_days(data: ReportData) -> Figure:
         ax.set(title=f"{title}\n{day.day} {day:%b %Y}", xlabel="Hour")
         ax.xaxis.set_major_locator(MultipleLocator(6))
     axes[0, 0].set_ylabel(PRICE)
-    _legend_below(fig, axes[0, 0], 3)
+    _legend_below(fig, *axes[0], columns=3)
     return fig
 
 
