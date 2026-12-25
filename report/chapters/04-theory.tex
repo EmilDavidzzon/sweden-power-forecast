@@ -201,7 +201,7 @@ A coefficient smaller than $\lambda$ becomes zero, and a larger one is moved tow
 
 \subsection*{Choosing the penalty}
 
-As $\lambda$ falls from a value at which all coefficients are zero, inputs enter and sometimes leave, and between those points the coefficients move along straight lines. A small modification of least angle regression computes the whole path at a cost of the same order as one least-squares fit when there are more observations than inputs \citep{efron2004least}. What remains is to choose a point on it. LEAR uses Akaike's criterion \citep{akaike1974new}. It is minus twice the log-likelihood plus twice the number of parameters. For Gaussian errors with a given variance $\tilde\sigma^2$ this becomes
+As $\lambda$ falls from a value at which all coefficients are zero, inputs enter and sometimes leave, and between those points the coefficients move along straight lines. A small modification of least angle regression computes the whole path at a cost of the same order as one least-squares fit when there are more observations than inputs \citep{efron2004least}. What remains is to choose a point on it. LEAR uses Akaike's criterion, which is minus twice the log-likelihood plus twice the number of parameters \citep{sklearn2026lassolarsic}. For Gaussian errors with a given variance $\tilde\sigma^2$ this becomes
 \begin{equation}
 \label{eq:aic}
 \mathrm{AIC}(\lambda)=n\ln(2\pi\tilde\sigma^2)+\frac{\mathrm{RSS}(\lambda)}{\tilde\sigma^2}+2\,\mathrm{df}(\lambda),
@@ -270,7 +270,7 @@ The ceiling is not the whole explanation. The mean error in SE3 was $-46$ \eurmw
 \label{eq:neff}
 n_{\text{eff}}=\frac{(\sum_iw_i)^2}{\sum_iw_i^2}
 \end{equation}
-days. This is Kish's effective sample size \citep{kish1965survey}.
+days. This is Kish's effective sample size, as given by \citet{sarig2023balance}.
 
 \begin{proposition}
 \label{prop:neff}
@@ -362,7 +362,7 @@ The answer is random. Write it as $f(x_t,U_t)$ with $U_t$ for the draw, and let 
 \section{Conformal prediction}
 \label{sec:conformal}
 
-A model that promises 80\% intervals and covers 70\% of the prices can be corrected by looking at its own recent misses. Conformal prediction is the theory of how far to move the interval. It goes back to Vovk and co-authors \citep{vovk2005algorithmic}. The version used here is conformalised quantile regression, CQR \citep{romano2019conformalized}.
+A model that promises 80\% intervals and covers 70\% of the prices can be corrected by looking at its own recent misses. Conformal prediction is the theory of how far to move the interval. It goes back to Vovk and co-authors, whose work \citet{romano2019conformalized} build on. The version used here is theirs, conformalised quantile regression, CQR.
 
 \begin{definition}
 Random variables $E_1,\dots,E_{N+1}$ are \emph{exchangeable} if their joint distribution is the same for every order in which they are listed.
@@ -464,7 +464,7 @@ Let the daily differences be $-5,-4,-1,1,-1,-2$. Their mean is \ExDmMean. The de
 \end{example}
 
 \paragraph{In this project.} Conclusions follow the version with $\hat\gamma_0$, as in \citet{lago2021forecasting}. The HAC version is always printed next to it, and if the two disagree the report must say that the result is not robust. This was fixed in an amendment before any test had been computed on live data. In the backtest the two versions had agreed. The weakness is known: the backtest suggests that the registered version rejects a true null hypothesis in about \PowerSizeHOne{} to \PowerSizeHThree{} of cases instead of 5\%, judging by the autocorrelation in the backtest differences (Table~\ref{tab:power}). That estimate uses five lags. With 28 lags it becomes 10\% for H1 and H2, 15\% for H3 and 19\% for H4 in the backtest, so the true rate may be higher still, above all for the last two. % static-ok
- The small-sample correction of \citet{harvey1997testing} multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days, and compares it with Student's $t$ instead of the normal distribution. It was not registered and is not used.
+ The small-sample correction of Harvey, Leybourne and Newbold, as given by Harvey, Leybourne and Whitehouse \citeyearpar{harvey2017forecast}, multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days, and compares it with Student's $t$ instead of the normal distribution. It was not registered and is not used.
 
 \subsection*{Models that change every day}
 

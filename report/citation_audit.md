@@ -2,21 +2,11 @@
 
 Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 25 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
 
-86 sources: 14 full text, 50 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
+84 sources: 14 full text, 52 relevant sections, 18 working paper version.
 
 - **Full text**: read from start to finish.
 - **Relevant sections**: the sections named were read in the published or arXiv version.
 - **Working paper version**: the published article was not opened. Numbers of theorems and pages are those of the version named.
-- **Abstract only**: the report claims no more than the abstract says.
-- **Secondary sources only**: the original was not opened. The formula or result was read in the later sources named and, where possible, derived or computed again.
-
-## Behind a paywall
-
-These should be fetched through a library, to replace an abstract, a working paper or a secondary source:
-
-- Most useful: `armitage1969repeated`, `harvey1997testing`, `holm1979simple`, `kish1965survey`, `koenker1978regression`.
-- To compare with the version that was read: `barber2023conformal`, `claeskens2016forecast`, `diebold1995comparing`, `diebold2015comparing`, `giacomini2006tests`, `kath2021conformal`, `nowotarski2018recent`, `sensfuss2008merit`, `tangeras2018real`, `timmermann2006forecast`, `uniejewski2018variance`, `ziel2018dayahead`.
-- Free on the publisher's site, but closed to automated downloads: `weron2014electricity`, `nosek2018preregistration`, `bailey2014pseudo`.
 
 ## Sources
 
@@ -28,13 +18,6 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: The reference limits for the day-ahead auction are +4000 and -500 EUR/MWh. (Annex I, Art. 3, p. 5)
 - Supports: The maximum rises by 500 EUR/MWh when the price in at least one zone exceeds 70 percent of the maximum in at least two market time units on at least two different days within 30 rolling days. (Annex I, Art. 4(1), p. 5)
 - Supports: The minimum falls by 100 EUR/MWh when the price in at least one zone goes below 70 percent of the minimum under the same counting rule. (Annex I, Art. 4(2)(a), p. 6)
-
-### `akaike1974new`
-
-- Link: <https://doi.org/10.1109/TAC.1974.1100705>
-- Read: relevant sections. Published version, in a scan on a university course page. This entry linked to the scan until 25 December 2026; the link was replaced because it is not clear that the scan may be shared. Read the abstract, sections IV-V and the start of VI.
-- Used in `04-theory.tex`: LEAR uses Akaike's criterion [akaike1974new].
-- Supports: AIC(theta_hat) = (-2) log(maximum likelihood) + 2k, k = number of independently adjusted parameters. (abstract p. 716; section V, p. 719)
 
 ### `alghumayjan2026fewshot`
 
@@ -57,10 +40,10 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 ### `armitage1969repeated`
 
-- Link: <https://lakens.github.io/statistical_inferences/10-sequential.html>
-- Read: secondary sources only. The 1969 article was not opened. Its numbers were read in Lakens (online textbook, section 10.1) and in Ludbrook (2003, Table 2, open access), and recomputed.
+- Link: <https://www.jstor.org/stable/2343787>
+- Read: relevant sections. Published version (JSTOR): summary, section 1, section 3 up to 3.1 and Table 2 (pp. 235-239). The numbers were also read in Lakens (online textbook, section 10.1) and in Ludbrook (2003, Table 2, open access), and recomputed.
 - Used in `04-theory.tex`: With five equally spaced looks a two-sided 5% test on normally distributed data finds a difference that does not exist in \ExLooksFive{} of cases [armitage1969repeated].
-- Supports: Testing a true null at 5% at each of 5 equally spaced looks gives a false-positive probability of 0.142; 0.374 at 100 looks, 0.530 at 1000 looks. (Lakens, section 10.1, citing Armitage et al. (1969))
+- Supports: Repeated two-sided tests at 5% on normally distributed data with known variance, one after each observation: the probability of at least one significant result under a true null is 0.142 with 5 tests, 0.374 with 100 and 0.530 with 1000. (Table 2, p. 239, column 0.05, Q)
 - Supports: Independent check by numerical integration for a normal mean with known variance, two-sided 5%: 0.050, 0.083, 0.107, 0.126, 0.142 for 1 to 5 equally spaced looks and 0.193 for 10. (own computation (theory only, no project data))
 
 ### `bailey2014pseudo`
@@ -264,12 +247,12 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: A retrieval-augmented language model system answers yes/no questions from forecasting platforms; the 914 test questions were published from June 2023, after the models' training cutoffs. (section 3.1)
 - Supports: Brier score 0.179 against 0.149 for the human crowd; accuracy 71.5% against 77.0%; always answering 50% scores 0.250. (section 6.1, main results table)
 
-### `harvey1997testing`
+### `harvey2017forecast`
 
 - Link: <https://www.nottingham.ac.uk/research/groups/grangercentre/documents/17-03.pdf>
-- Read: secondary sources only. The 1997 article is behind a paywall and was not opened. The formula was read in a later paper that shares two of its authors: Harvey, Leybourne and Whitehouse, Granger Centre Discussion Paper 17/03, section 2.
-- Used in `04-theory.tex`: The small-sample correction of [harvey1997testing] multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days, and compares it with Student's $t$ instead of the normal distribution.
-- Supports: Corrected statistic: DM* = DM x sqrt( [T + 1 - 2h + h(h-1)/T] / T ), compared with Student's t with T - 1 degrees of freedom. (eq. (2), section 2 of Harvey, Leybourne and Whitehouse (2017), attributing it to the 1997 paper)
+- Read: working paper version. Granger Centre Discussion Paper 17/03, dated 3 May 2017: section 2 (pp. 3-4). Metadata of the journal article checked in Crossref.
+- Used in `04-theory.tex`: The small-sample correction of Harvey, Leybourne and Newbold, as given by Harvey, Leybourne and Whitehouse [harvey2017forecast], multiplies the statistic by $\sqrt{(n-1)/n}$ for forecasts one step ahead, 0.997 at 180 days, and compares it with Student's $t$ instead of the normal distribution.
+- Supports: Corrected statistic: DM* = DM x sqrt( [T + 1 - 2h + h(h-1)/T] / T ), compared with Student's t with T - 1 degrees of freedom. The paper credits it to Harvey, Leybourne and Newbold (1997), which was not read. (section 2, eq. (2), p. 4)
 - Supports: For h = 1 the factor is sqrt((T-1)/T). (direct consequence of the formula)
 
 ### `hofman2023preregistration`
@@ -282,11 +265,11 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 ### `holm1979simple`
 
-- Link: <https://arxiv.org/abs/1211.3313>
-- Read: secondary sources only. The 1979 article was not opened (copies blocked; the title is not in Crossref; volume and pages from a web search of JSTOR and library records). Procedure and proof idea were read in Shaffer (1986, pp. 826-827), Goeman and Solari (2010, section 3) and Lehmann, Romano and Shaffer (2005, Remark 3.2).
+- Link: <https://www.jstor.org/stable/4615733>
+- Read: relevant sections. Published version (JSTOR): the abstract, section 1 and section 2 up to the proof of Theorem 1 (pp. 65-67). Goeman and Solari (2010, section 3) and Lehmann, Romano and Shaffer (2005, Remark 3.2) were read as well and agree.
 - Used in `04-theory.tex`: Holm's procedure [holm1979simple] keeps the family-wise error rate, the probability of rejecting at least one true null hypothesis, at $\alpha$.
-- Supports: Procedure: order the p-values p(1) <= ... <= p(m); reject H(1) if p(1) <= a/m, then H(2) if p(2) <= a/(m-1), and so on, a/(m-j+1) at step j; stop at the first non-rejection. (Shaffer (1986), p. 826)
-- Supports: Theorem (Holm): the probability of rejecting one or more true hypotheses is at most a, whatever the number of true hypotheses and whatever the dependence between the tests. (Shaffer (1986), pp. 826-827; Lehmann et al. (2005), Remark 3.2)
+- Supports: Procedure: order the p-values p(1) <= ... <= p(m); reject H(1) if p(1) <= a/m, then H(2) if p(2) <= a/(m-1), and so on, a/(m-j+1) at step j; stop at the first non-rejection. (Scheme 1, p. 67, where the number of hypotheses is called n)
+- Supports: The probability of rejecting any true hypothesis is at most a, whatever the number of true hypotheses and whichever they are. The proof uses only the Boole inequality, so it needs no assumption about the dependence between the tests. (definition, p. 65; Theorem 1 and its proof, p. 67)
 
 ### `holmberg2023swedish`
 
@@ -337,14 +320,6 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Supports: Histogram algorithm: feature values are put into bins, which makes the search for splits fast. This idea is from earlier work. The number 255 is not in the paper but in the LightGBM documentation. (section 2.1)
 - Supports: Trees are grown leaf-wise in the experiments. Training is reported as up to over 20 times faster at almost the same accuracy. (section 5; abstract)
 
-### `kish1965survey`
-
-- Link: <https://arxiv.org/abs/2307.06024>
-- Read: secondary sources only. The book was not read. Attribution and formula were read in Sarig, Galili and Eilat (arXiv 2307.06024, section 3.4.4 and appendix C), which also lists Kish (1992), 'Weighting for unequal P_i', Journal of Official Statistics 8, 183-200.
-- Used in `04-theory.tex`: This is Kish's effective sample size [kish1965survey].
-- Supports: Design effect from unequal weights: Deff = n sum w_i^2 / (sum w_i)^2; effective sample size n/Deff = (sum w_i)^2 / sum w_i^2. (Sarig et al., eqs (9) and (11), appendix C, attributing it to Kish (1965))
-- Supports: Valid when the observations are uncorrelated with equal variance and the weights are fixed and unrelated to the outcome. (Sarig et al., appendix C.2)
-
 ### `kleinebrahm2026energyarena`
 
 - Link: <https://arxiv.org/abs/2604.24705>
@@ -356,10 +331,10 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 ### `koenker1978regression`
 
-- Link: <https://www.econometricsociety.org/publications/econometrica/1978/01/01/regression-quantiles>
-- Read: abstract only. Abstract on the site of the Econometric Society. Free full-text copies were blocked.
+- Link: <https://www.jstor.org/stable/1913643>
+- Read: relevant sections. Published version (JSTOR): the abstract and sections 1 and 2 (pp. 33-37).
 - Used in `04-theory.tex`: The estimation of regression functions for quantiles goes back to [koenker1978regression].
-- Supports: Sample quantiles are the solution of a simple minimisation problem in the location model; the paper extends this to the linear model and calls the resulting estimators regression quantiles. (abstract)
+- Supports: A simple minimisation problem that gives the ordinary sample quantiles in the location model generalises to the linear model. The authors introduce the name regression quantiles for the resulting new class of statistics. (abstract, p. 33; announced in section 1, pp. 33-34)
 
 ### `lago2018forecasting`
 
@@ -462,11 +437,11 @@ These should be fetched through a library, to replace an abstract, a working pap
 ### `marchesi2025assessing`
 
 - Link: <https://www.mdpi.com/1996-1073/18/23/6269>
-- Read: relevant sections. Abstract in full (OpenAlex). The article page was read only through an automated page reader that answered questions; the table 4 values come from that reader. Check them by eye before quoting.
+- Read: relevant sections. Published open-access PDF: the abstract, sections 2.3, 2.5 and the start of 3, and Table 4.
 - Used in `03-related-work.tex`: [marchesi2025assessing] compare a pretrained model for time series with a specialised network on several markets including SE3, and find the specialised network ahead.
-- Supports: Tests the foundation model Moirai against a distributional neural network (Johnson's SU output) on day-ahead prices in Belgium, Germany, Spain and the Swedish zone SE3, October 2023 to September 2024. (abstract; data section; table 4)
+- Supports: Tests the foundation model Moirai against a distributional neural network (Johnson's SU output) on day-ahead prices in Belgium, Germany, Spain and the Swedish zone SE3, October 2023 to September 2024. (abstract; section 2.3)
 - Supports: Moirai's forecasts without training were promising but less accurate than the specialised network; fine-tuning gave mixed results and the model did not fully use external variables. (abstract; section 3)
-- Supports: SE3: CRPS 4.151 and MAE 11.183 for the network, against 5.090 and 13.514 for the largest Moirai model. (table 4 (via page reader))
+- Supports: SE3: MAE 11.183 and CRPS 4.151 for the network (JSU-DNN), against 13.514 and 5.090 for the best Moirai model, moirai-large. The network has the lowest MAE and CRPS in all four markets. (Table 4, p. 13)
 
 ### `marcjasz2018selection`
 
@@ -590,11 +565,20 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Link: <https://proceedings.neurips.cc/paper_files/paper/2019/file/5103c3584b063c431bd1268e9b5e76fb-Paper.pdf>
 - Read: full text. arXiv 1905.03222 in full; NeurIPS version sections 4 and 6; NeurIPS supplement appendices B and C (lemmas and proofs).
 - Used in `03-related-work.tex`: The version used in this project, conformalised quantile regression, comes from [romano2019conformalized].
-- Used in `04-theory.tex`: The version used here is conformalised quantile regression, CQR [romano2019conformalized].
+- Used in `04-theory.tex`: It goes back to Vovk and co-authors, whose work [romano2019conformalized] build on.
 - Used in `04-theory.tex`: [romano2019conformalized] also give a version with one adjustment per side, which gives wider intervals.
+- Supports: The method builds on conformal prediction and cites Vovk and co-authors for it, among them Vovk, Gammerman and Saunders (1999) and Vovk, Gammerman and Shafer (2005). Neither was read. (section 1, NeurIPS version, refs. [1] to [4])
 - Supports: Interval [qlo(x) - Q, qhi(x) + Q], with Q the (1-alpha)(1+1/|I2|)-th empirical quantile of the scores on the calibration set I2, i.e. the ceil((|I2|+1)(1-alpha))-th smallest. (section 4, eqs. (7)-(8) in NeurIPS, (10)-(11) in arXiv; lemma 2)
 - Supports: The symmetric version may spread its errors unevenly between the tails; the price of controlling each tail is somewhat longer intervals. (section 4, text around theorem 2)
 - Supports: In the experiments the asymmetric version raised the average length from 1.40 to 1.58 for neural networks (coverage about the same) and from 1.40 to 1.57 for random forests (coverage 90.34 to 90.94). (section 6, NeurIPS version (arXiv prints 1.41 to 1.57 and 90.33 to 90.99))
+
+### `sarig2023balance`
+
+- Link: <https://arxiv.org/abs/2307.06024>
+- Read: relevant sections. arXiv 2307.06024v2 (13 July 2023): section 3.4.4 and appendix C.
+- Used in `04-theory.tex`: This is Kish's effective sample size, as given by [sarig2023balance].
+- Supports: Design effect from unequal weights: Deff = n sum w_i^2 / (sum w_i)^2; effective sample size n/Deff = (sum w_i)^2 / sum w_i^2. The paper credits the design effect to Kish's book Survey Sampling (1965), which was not read. (section 3.4.4, eqs (9) and (11), pp. 18-19; appendix C)
+- Supports: Valid when the observations are uncorrelated with equal variance and the weights are fixed and unrelated to the outcome. (appendix C.2)
 
 ### `sarkar2024lookahead`
 
@@ -626,7 +610,9 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 - Link: <https://raw.githubusercontent.com/scikit-learn/scikit-learn/1.9.0/sklearn/linear_model/_least_angle.py>
 - Read: relevant sections. Source file at tag 1.9.0 (class LassoLarsIC, lines 2033-2353), user guide https://raw.githubusercontent.com/scikit-learn/scikit-learn/1.9.0/doc/modules/linear_model.rst (lines 398-497), and the same class at tags 1.0.1, 1.0.2, 1.1.0, 1.7.2, 1.8.0, 1.9.1, 1.10.0 (compared by diff), plus the 1.0 and 1.1 change logs.
+- Used in `04-theory.tex`: LEAR uses Akaike's criterion, which is minus twice the log-likelihood plus twice the number of parameters [sklearn2026lassolarsic].
 - Used in `04-theory.tex`: This project uses the variance of the transformed target itself, $\tilde\sigma^2=\var(y)$, as scikit-learn did for years, up to version 1.0.1, without documenting it [sklearn2026lassolarsic].
+- Supports: AIC = -2 log(L) + 2d, with L the maximum likelihood and d the number of parameters. For Gaussian errors this is n log(2 pi sigma2) + RSS/sigma2 + 2d, which is what the code computes. (user guide 1.9.0, l. 437-467; source file 1.9.0, l. 2307-2311)
 - Supports: Default noise_variance = None: sigma2 is the residual variance of an OLS fit on ALL features, RSS_ols/(n - p - 1) with an intercept. (l. 2300-2305 and 2319-2353)
 - Supports: Up to 1.0.1 the criterion used var(y) as noise variance, which the documentation did not say. The corrected criterion came with pull request 21481, in version 1.0.2. (tag 1.0.1 l. 2188-2204; change log)
 
@@ -657,9 +643,10 @@ These should be fetched through a library, to replace an abstract, a working pap
 ### `tibshirani1996regression`
 
 - Link: <https://doi.org/10.1111/j.2517-6161.1996.tb02080.x>
-- Read: relevant sections. Published version, in a copy on a university course page. This entry linked to the copy until 25 December 2026; the link was replaced because it is not clear that the copy may be shared. Read sections 1 and 2 (pp. 267-272).
+- Read: relevant sections. Published version, from the journal's site: sections 1, 2.1, 2.2 and 5 (pp. 267-269 and 277).
 - Used in `04-theory.tex`: [tibshirani1996regression] adds a cost for the size of the coefficients.
-- Supports: Definition in bound form: minimise sum_i (y_i - a - sum_j b_j x_ij)^2 subject to sum_j |b_j| <= t, with standardised predictors. (eq. (1), p. 268)
+- Supports: Definition in bound form: minimise sum_i (y_i - a - sum_j b_j x_ij)^2 subject to sum_j |b_j| <= t, with standardised predictors. (section 2.1, eq. (1), p. 268)
+- Supports: The constraint is equivalent to adding a penalty lambda * sum_j |b_j| to the residual sum of squares. (section 5, p. 277)
 - Supports: Orthonormal design (X'X = I): lasso estimate = sign(b_ols_j) * (|b_ols_j| - gamma)_+, with gamma fixed by sum|b_j| = t (soft thresholding). Ridge gives b_ols/(1+gamma); best-subset selection is hard thresholding. (eq. (3) and section 2.2, p. 269; Fig. 1)
 
 ### `tibshirani2012degrees`
@@ -695,13 +682,6 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `04-theory.tex`: [uniejewski2018variance] compare sixteen alternatives for this reason.
 - Supports: The logarithm cannot be used when prices are close to zero or negative, which motivates other variance stabilising transformations. (Abstract)
 - Supports: Sixteen variance stabilising transformations are compared on 12 datasets; the plain logarithm is not feasible with prices close to zero or negative. (abstract; introduction; Table II)
-
-### `vovk2005algorithmic`
-
-- Link: <https://link.springer.com/content/pdf/bfm:978-0-387-25061-8/1>
-- Read: relevant sections. Only the free front matter from Springer (title page, contents, preface, list of principal results) and the publisher's book page. No chapter was read.
-- Used in `04-theory.tex`: It goes back to Vovk and co-authors [vovk2005algorithmic].
-- Supports: The book develops conformal predictors and presents their validity as a main result; most of it assumes that examples are drawn independently from one distribution (randomness), relaxed in later chapters to on-line compression models. (preface, p. XIII; list of principal results, p. XV)
 
 ### `weron2014electricity`
 
