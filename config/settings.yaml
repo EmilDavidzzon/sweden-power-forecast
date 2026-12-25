@@ -122,7 +122,7 @@ reminders:
       What to do, step by step:
       https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/docs/when-a-model-ends.md
   - from: 2027-11-01
-    title: "Reminder: replace the backup trigger's GitHub token before 2027-12-02"
+    title: "Reminder: replace the Cloudflare Worker's GitHub token before 2027-12-02"
     body: >-
       The Cloudflare Worker's GitHub token expires on 2027-12-02, before the forecast for day 365
       (delivery day 2027-12-04, made on 2027-12-03). Create a new token and store it as described

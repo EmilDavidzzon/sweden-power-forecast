@@ -3,7 +3,8 @@ name: Audit
 # Monthly check of the whole record (spf audit): ledger, raw data, every score
 # recomputed, and the last month's forecasts made again and compared exactly.
 # It changes and pushes nothing. If an integrity check fails, or the audit does not
-# finish, it opens an issue.
+# finish, it opens an issue. So it does if GitHub's schedule, the backup for the morning
+# forecast, too often starts no run in time (src/spf/audit/backup.py).
 
 on:
   schedule:
@@ -22,7 +23,8 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-      issues: write  # the audit's own issue
+      issues: write  # the audit's own issues
+      actions: read  # GitHub's list of scheduled runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

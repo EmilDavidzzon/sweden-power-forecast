@@ -1,7 +1,7 @@
 /**
- * Backup trigger for Sweden Power Forecast: starts forecast.yml and score.yml
- * through GitHub's workflow_dispatch API on Cloudflare Cron Triggers, in case
- * GitHub's own scheduler does not fire. Deployed 2026-12-03: see README.md.
+ * Main scheduler of Sweden Power Forecast: starts forecast.yml and score.yml
+ * through GitHub's workflow_dispatch API on Cloudflare Cron Triggers, because
+ * GitHub's own scheduler is hours late. Deployed 2026-12-03: see README.md.
  *
  * The jobs are idempotent and first write wins, so a run that GitHub's
  * scheduler also started is harmless. Each dispatch passes source "cf-cron"
@@ -15,8 +15,8 @@
 
 // Cron expression (UTC, exactly as in wrangler.jsonc) -> workflow file.
 export const SCHEDULE = {
-  "50 6,7,8 * * *": "forecast.yml", // GitHub's own attempts: 06:42, 07:54, 08:48
-  "35 12,14,17,21 * * *": "score.yml", // GitHub's own attempts: 12:30, 14:18, 17:44, 21:14
+  "50 6,7,8 * * *": "forecast.yml", // GitHub's own runs: every hour at :37
+  "35 12,14,17,21 * * *": "score.yml", // GitHub's own runs: 12:30, 14:18, 17:44, 21:14
 };
 
 export default {

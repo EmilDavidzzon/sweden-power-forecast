@@ -1,4 +1,4 @@
-// Backup trigger for forecast.yml and score.yml. Deployed before launch:
+// Starts forecast.yml and score.yml. Deployed before launch:
 // see README.md. Cron Triggers run in UTC; the free plan allows 5 per account,
 // and this Worker uses 2.
 {

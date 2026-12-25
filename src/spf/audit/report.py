@@ -15,7 +15,7 @@ from typing import Any
 import pandas as pd
 
 from spf import processor
-from spf.audit import behaviour, replay
+from spf.audit import backup, behaviour, replay
 from spf.audit.checks import Check, run_checks
 from spf.config import REPO_ROOT, settings
 from spf.data import processed
@@ -110,7 +110,7 @@ def run(
     """Run the audit and write its report; ``replay_days`` 0 replays every delivery day."""
     processed.rebuild_prices(root)
     processed.rebuild_weather(root)
-    checks = run_checks(root)
+    checks = [*run_checks(root), backup.check(day)]
     results = []
     if replay_days is not None:
         results = replay.replay(replay.forecast_days(root)[-replay_days:], root)

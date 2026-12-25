@@ -27,10 +27,10 @@ on:
         description: "Dry runs only: comma-separated model ids (default: all active)"
         required: false
       source:
-        description: "Who dispatched it: cf-cron for the backup trigger (ops/dispatch-worker/); empty by hand"
+        description: "Who dispatched it: cf-cron for the Cloudflare Worker (ops/dispatch-worker/); empty by hand"
         required: false
       slot:
-        description: "Backup trigger only: its scheduled time, UTC"
+        description: "Cloudflare Worker only: its scheduled time, UTC"
         required: false
 
 concurrency:
@@ -42,7 +42,7 @@ permissions: {}
 
 jobs:
   forecast:
-    # Live runs (scheduled, by hand, or from the backup trigger in ops/dispatch-worker/)
+    # Live runs (scheduled, by hand, or from the Worker in ops/dispatch-worker/)
     # only while SPF_LIVE is "true"; dry runs always.
     if: vars.SPF_LIVE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
     runs-on: ubuntu-latest

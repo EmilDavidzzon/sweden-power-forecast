@@ -234,11 +234,11 @@ Cron times are UTC. The cron only wakes the job; all date logic uses `zoneinfo` 
 
 ### 7.1 `forecast.yml`
 
-Schedules: `41 6 * * *`, `53 7 * * *`, `47 8 * * *` (three attempts, all before the earliest GCT of 10:00 UTC in summer). Also `workflow_dispatch` with inputs `date` (optional) and `dry_run` (boolean).
+Schedules: the Cloudflare Worker (`ops/dispatch-worker/`) starts it through `workflow_dispatch` at 06:50, 07:50 and 08:50 UTC (three attempts, all before the earliest GCT of 10:00 UTC in summer). GitHub's own schedule is the backup: `37 * * * *`, every hour, because GitHub starts scheduled runs 3 to 22 hours late (since 2026-12-25; before that `42 6`, `54 7` and `48 8`). `spf audit` counts the mornings on which one of its runs started between 06:30 UTC and GCT. By hand: `workflow_dispatch` with inputs `date` (optional) and `dry_run` (boolean).
 
 Steps (`uv run spf forecast`):
 1. Compute D (today in Europe/Stockholm), T = D + 1, GCT, issue time = now.
-2. If every active model already has a forecast file for T, exit successfully.
+2. If it is before 06:30 UTC on D (live runs only), or if every active model already has a forecast file for T, write nothing and exit successfully. The workflow then commits nothing and deploys nothing.
 3. If now >= GCT: write forecasts anyway but flag `on_time: false`, and log a "late" event (they will not be scored officially).
 4. Ingest: make sure prices up to and including D are stored (fetch if missing); fetch the weather run; snapshot the external forecast.
 5. Build the feature snapshot with availability assertions. Save `forecasts/{T}/inputs.parquet` and its SHA-256.
@@ -248,7 +248,7 @@ Steps (`uv run spf forecast`):
 
 ### 7.2 `score.yml`
 
-Schedules: `29 12 * * *`, `17 14 * * *`, `43 17 * * *`, `13 21 * * *`. Also `workflow_dispatch`.
+Schedules: the Cloudflare Worker at 12:35, 14:35, 17:35 and 21:35 UTC, and GitHub's own `30 12 * * *`, `18 14 * * *`, `44 17 * * *`, `14 21 * * *`. Also `workflow_dispatch`.
 
 Steps (`uv run spf score`):
 1. For each delivery day with forecasts but no score (look back 7 days): fetch truth from elprisetjustnu (fallback ENTSO-E), validate the number of periods, and cross-check against ENTSO-E if the token is set (flag differences above 0.01 EUR/MWh).
@@ -276,7 +276,7 @@ Reusable workflow (`workflow_call`) plus `workflow_dispatch`. Builds `site/` (in
 
 ### 7.6 Workflow conventions
 
-- One shared concurrency group `pipeline` across forecast, score and site jobs with `cancel-in-progress: false`, so they never push at the same time.
+- One shared concurrency group `pipeline` for `forecast.yml` and `score.yml` with `cancel-in-progress: false`, so they never push at the same time, and `queue: max`, so a new run never cancels one that waits. `site.yml` has its own group `pages`.
 - Explicit `permissions` per job (least privilege). `timeout-minutes: 30`.
 - Python 3.12 via `astral-sh/setup-uv` with caching. Every action is pinned to a commit, with its release in a comment.
 - Secrets: `ANTHROPIC_API_KEY`, `ENTSOE_API_TOKEN` (optional).

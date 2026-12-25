@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 from spf import cli, health
-from spf.audit import behaviour, checks, replay, report
+from spf.audit import backup, behaviour, checks, replay, report
 from spf.data import features
 from spf.eval import metrics
 
@@ -210,3 +210,77 @@ def test_an_audit_that_did_not_finish_can_open_its_issue(monkeypatch) -> None:
     monkeypatch.setattr(report, "run", lambda *a, **k: pytest.fail("the audit must not start"))
     assert cli.main(["audit", "--problem", "stopped"]) == 0
     assert opened == [(["stopped"], report.ISSUE_TITLE)]
+
+
+# When GitHub's schedule started forecast.yml, recorded 2026-12-25 (UTC). 4 December is the
+# only morning on which it did so between 06:30 UTC and gate closure.
+RECORDED_STARTS = """
+2026-12-04T06:54:21Z 2026-12-04T15:23:09Z 2026-12-08T19:05:27Z 2026-12-11T00:45:45Z
+2026-12-12T01:56:10Z 2026-12-15T05:43:36Z 2026-12-19T12:47:01Z
+"""
+
+
+def github(starts: str):
+    calls: list[list[str]] = []
+
+    def runner(args: list[str]) -> str:
+        calls.append(args)
+        return starts
+
+    runner.calls = calls
+    return runner
+
+
+def test_the_backup_is_counted_from_the_first_whole_day_of_the_hourly_schedule() -> None:
+    asked = github("")
+    assert backup.check(date(2026, 12, 27), asked).ok and asked.calls == []
+    result = backup.check(date(2027, 1, 4), asked)
+    assert "on 0 of 8 mornings, 2026-12-27 to 2027-01-03" in result.detail
+    assert "created=2026-12-27..2027-01-03&" in asked.calls[0][2]
+    assert not result.ok and not result.integrity  # an issue, but the record holds
+    backup.check(date(2027, 3, 4), asked)
+    assert "created=2027-02-01..2027-03-03&" in asked.calls[1][2]  # 31 mornings
+
+
+def test_only_a_start_between_0630_utc_and_gate_closure_counts(monkeypatch) -> None:
+    monkeypatch.setattr(backup, "FIRST_MORNING", date(2026, 12, 4))
+    result = backup.check(date(2026, 12, 20), github(RECORDED_STARTS))
+    assert "on 1 of 16 mornings" in result.detail and "2026-12-04," not in result.detail
+    for day, start, counts in [
+        (date(2027, 1, 10), "2027-01-10T06:29:59Z", False),
+        (date(2027, 1, 10), "2027-01-10T06:30:00Z", True),
+        (date(2027, 1, 10), "2027-01-10T10:59:59Z", True),
+        (date(2027, 1, 10), "2027-01-10T11:00:00Z", False),
+        (date(2027, 7, 10), "2027-07-10T09:59:59Z", True),  # summer: the gate closes at 10:00
+        (date(2027, 7, 10), "2027-07-10T10:00:00Z", False),
+    ]:
+        detail = backup.check(day + timedelta(days=1), github(start)).detail
+        assert (str(day) not in detail.split("not on")[1]) == counts, start
+
+
+@pytest.mark.parametrize(("missed", "ok"), [(0, True), (6, True), (7, False), (31, False)])
+def test_a_week_without_a_backup_is_an_alarm(missed, ok) -> None:
+    first = date(2027, 2, 1)
+    starts = [f"{first + timedelta(days=i)}T08:15:00Z" for i in range(31 - missed)]
+    assert backup.check(date(2027, 3, 4), github("\n".join(starts))).ok == ok
+
+
+def test_github_not_answering_is_reported_not_raised() -> None:
+    def fail(args: list[str]) -> str:
+        raise subprocess.CalledProcessError(1, ["gh", *args])
+
+    result = backup.check(date(2027, 1, 4), fail)
+    assert not result.ok and "could not be asked" in result.detail
+
+
+def test_a_missed_backup_opens_its_own_issue_and_does_not_fail_the_audit(monkeypatch) -> None:
+    synced = {}
+    monkeypatch.setattr(
+        health, "sync_issue", lambda problems, now, title: synced.update({title: problems})
+    )
+    missed = checks.Check("operations", backup.NAME, False, "on 3 of 31", integrity=False)
+    monkeypatch.setattr(report, "run", lambda *a, **k: [missed])
+    assert cli.main(["audit", "--sync-issue"]) == 0
+    assert synced[report.ISSUE_TITLE] == []
+    (text,) = synced[backup.ISSUE_TITLE]
+    assert text.startswith("on 3 of 31. ") and text.endswith("#if-githubs-schedule-misses-mornings")

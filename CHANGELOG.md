@@ -4,6 +4,14 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-25: a backup that comes in time
+
+No model version, model configuration, prompt, forecast or stored score was changed, and forecasts are computed exactly as before.
+
+- **GitHub's own schedule starts `forecast.yml` every hour** (at 37 minutes past) instead of at 06:42, 07:54 and 08:48 UTC. It is the backup for the Cloudflare Worker, but from 5 to 25 December it never started a forecast run between 06:30 UTC and gate closure: it started all its runs, 3 to 22 hours late. With those delays, an hourly schedule would have given at least two starts in time every morning (an estimate, METHODOLOGY.md, section 2). A run that comes too early or finds the forecasts made does nothing: no commit, no Claude call, no new dashboard, no issue.
+- **A waiting run is no longer cancelled by a newer one** (`queue: max` in `forecast.yml` and `score.yml`). It had not happened, but with more runs it could have hit the Worker's forecast.
+- **The monthly audit counts the mornings** on which GitHub's schedule started a run in time, from 27 December. If more than one in five had none, it opens an issue. That is no error in the record, so the audit itself does not fail.
+
 ## 2026-12-25: ready to run by itself
 
 No model version, model configuration, prompt, forecast or stored score was changed, and forecasts are computed exactly as before.
