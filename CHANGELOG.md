@@ -4,6 +4,17 @@ Every model version, data change and rule change of the live experiment, newest 
 
 **Rules for model versions** (SPEC.md Section 2). A version's recipe never changes after its `effective_from` day. A change is a new version id (for example `gbm_v2`) that runs next to the old one. At most one new version per model family every 28 days. Each new version is added to `models/registry.yaml` and to this file with an `effective_from` at least one day after the commit, and is analysed separately from that day; it never replaces v1 in the pre-registered hypotheses. Retired versions keep their history.
 
+## 2026-12-25: ready to run by itself
+
+No model version, model configuration, prompt, forecast or stored score was changed, and forecasts are computed exactly as before.
+
+- **The health check** now opens the issue when a live model has no forecast that is `ok` and on time, and names the model, its status and its error. Before, a file was enough, and the last attempt of the morning also writes a file for a model that failed. An open issue gets a comment only when its problems have changed. A scoring run that starts after midnight no longer closes an issue about the morning before. Missed days in the dashboard's data follow the same rule.
+- **A model can have a last delivery day** (`last_delivery_day` in `models/registry.yaml`). No model has one now. After it the model is not run and not expected, and every forecast on record is still scored. The steps are in [docs/when-a-model-ends.md](docs/when-a-model-ends.md).
+- **`/checkpoint 30`, `90`, `180` and `365`** in Claude Code help Emil to write, check and publish the four notes of the report. Four dated reminders open as issues on GitHub.
+- **Every GitHub action is pinned to a commit**, the same code that ran before. `keepalive.yml` now covers every workflow with a schedule. The Worker's guide says how to renew its token.
+- **The audit** no longer stops with an error on a day when Claude failed in one attempt and answered in a later one.
+- **Corrections in the documents and the report**, found in a last reading. Among them: a scored day is compared with ENTSO-E only if ENTSO-E answers (it did not for SE4 on delivery day 2026-12-26), and the start condition for LEAR's calibration windows was missing from the README and METHODOLOGY.md.
+
 ## 2026-12-23: wider price check
 
 No model version, model configuration, prompt, forecast or stored score was changed.
