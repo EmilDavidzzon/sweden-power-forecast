@@ -45,27 +45,29 @@ class RegistryEntry:
     description: str
     has_intervals: bool
     prompt_sha256: str | None = None  # LLM models: the frozen prompt file
-    last_delivery_day: date | None = None  # the last day it forecasts; its results stay
+    last_delivery_day: date | None = None  # docs/when-a-model-ends.md
 
     def config(self, root: Path = REPO_ROOT) -> dict[str, Any]:
         return yaml.safe_load((root / self.config_path).read_text(encoding="utf-8"))
 
-    def is_live(self, target_day: date) -> bool:
-        """Active, effective and not ended for this delivery day.
-
-        The answer for a day in the past never changes when a model ends, so
-        its last forecasts are still scored and expected on record.
-        """
+    def has_started(self, target_day: date) -> bool:
+        """Active and effective for this delivery day: a forecast on record for it counts."""
         return (
             self.status == "active"
             and self.effective_from is not None
             and target_day >= self.effective_from
-            and not self.has_ended(target_day)
         )
 
     def has_ended(self, target_day: date) -> bool:
         """Whether this delivery day is after the model's last one."""
         return self.last_delivery_day is not None and target_day > self.last_delivery_day
+
+    def is_live(self, target_day: date) -> bool:
+        """Whether the model forecasts this delivery day: started and not ended.
+
+        Ending a model never changes the answer for its earlier days.
+        """
+        return self.has_started(target_day) and not self.has_ended(target_day)
 
 
 def file_sha256(path: Path) -> str:

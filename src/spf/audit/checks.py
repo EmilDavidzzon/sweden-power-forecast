@@ -227,7 +227,10 @@ def record(root: Path) -> Check:
 
 
 def completeness(root: Path) -> Check:
-    """Every active model has an ``ok``, on-time forecast for every delivery day."""
+    """Every active model has an ``ok``, on-time forecast for every delivery day up to its last.
+
+    After its last day a model needs no file, but one on record that is not ``ok`` is still listed.
+    """
     live = [e for e in registry.load_registry() if e.status == "active" and e.effective_from]
     found = {(d["target_date"], d["model_id"]): d for d in documents(root)}
     first = min(e.effective_from for e in live)
@@ -237,13 +240,15 @@ def completeness(root: Path) -> Check:
         day = first + timedelta(days=offset)
         for entry in live:
             document = found.get((str(day), entry.model_id))
-            if day < entry.effective_from:
-                continue
             if document is None:
-                problems.append(f"{day} {entry.model_id}: no file")
+                if entry.is_live(day):
+                    problems.append(f"{day} {entry.model_id}: no file")
             elif document["status"] != "ok" or not document["on_time"]:
                 problems.append(f"{day} {entry.model_id}: {document['status']}, late or not ok")
     fine = f"{(last - first).days + 1} delivery days, {len(live)} models each"
+    fine += "".join(
+        f", {e.model_id} until {e.last_delivery_day}" for e in live if e.has_ended(last)
+    )
     return _result("forecasts", "Completeness", problems, fine, integrity=False)
 
 
