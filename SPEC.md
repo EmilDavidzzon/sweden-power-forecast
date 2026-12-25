@@ -272,13 +272,13 @@ Reusable workflow (`workflow_call`) plus `workflow_dispatch`. Builds `site/` (in
 ### 7.5 Health monitoring and `keepalive.yml`
 
 - Health check (in `spf score` and as `spf health`): if a live model has no forecast for tomorrow with status `ok` and issued on time after the last forecast attempt, or tomorrow's truth is still missing at the 21:13 UTC run, open or update a GitHub issue labelled `pipeline-health` (permission `issues: write`). It names each model with its status and error. GitHub then emails Emil. An open issue gets a comment only when the problems have changed, and it is closed automatically once healthy. Dated reminders in `config/settings.yaml` open issues of their own.
-- `keepalive.yml`: runs on the 1st and 15th of each month and calls `gh workflow enable` for `forecast.yml` and `score.yml` (permission `actions: write`). GitHub disables scheduled workflows in public repos after 60 days without repository activity, and it is unclear whether bot commits count, so do not rely on them.
+- `keepalive.yml`: runs on the 1st and 15th of each month and calls `gh workflow enable` for every workflow with a schedule: `forecast.yml`, `score.yml`, `audit.yml`, `ci.yml` and `keepalive.yml` itself (permission `actions: write`). GitHub disables scheduled workflows in public repos after 60 days without repository activity, and it is unclear whether bot commits count, so do not rely on them.
 
 ### 7.6 Workflow conventions
 
 - One shared concurrency group `pipeline` across forecast, score and site jobs with `cancel-in-progress: false`, so they never push at the same time.
 - Explicit `permissions` per job (least privilege). `timeout-minutes: 30`.
-- Python 3.12 via `astral-sh/setup-uv` with caching. Use the current major versions of all actions.
+- Python 3.12 via `astral-sh/setup-uv` with caching. Every action is pinned to a commit, with its release in a comment.
 - Secrets: `ANTHROPIC_API_KEY`, `ENTSOE_API_TOKEN` (optional).
 - Each forecast and score file stores `code_commit` (`GITHUB_SHA`) and `github_run_url`, so anyone can match a file to the server-side run log.
 

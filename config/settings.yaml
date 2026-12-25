@@ -125,7 +125,8 @@ reminders:
     body: >-
       The Cloudflare Worker's GitHub token expires on 2027-12-02, before the forecast for day 365
       (delivery day 2027-12-04, made on 2027-12-03). Create a new token and store it as described
-      in ops/dispatch-worker/README.md.
+      under "Renewing the token" in
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/ops/dispatch-worker/README.md.
   - from: 2027-12-03
     title: "Reminder: write the note for day 365, the last one"
     body: >-
