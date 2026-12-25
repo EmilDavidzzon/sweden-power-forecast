@@ -1,6 +1,6 @@
 # Citation audit
 
-Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 24 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
+Every source cited in the report, what was read of it, and what it is used for. The sources were opened between 21 and 25 December 2026. "Supports" is a paraphrase of what the source says at the place given, not a quotation.
 
 86 sources: 14 full text, 50 relevant sections, 17 working paper version, 1 abstract only, 4 secondary sources only.
 
@@ -31,8 +31,8 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 ### `akaike1974new`
 
-- Link: <https://automatica.dei.unipd.it/old/public/Schenato/PSC/2010_2011/gruppo4-Building_termo_identification/Bibliografia%20Suggerita/3_%5B05%5D%2001100705.pdf>
-- Read: relevant sections. Published version (university course copy, scanned with OCR). Read the abstract, sections IV-V and the start of VI.
+- Link: <https://doi.org/10.1109/TAC.1974.1100705>
+- Read: relevant sections. Published version, in a scan on a university course page. This entry linked to the scan until 25 December 2026; the link was replaced because it is not clear that the scan may be shared. Read the abstract, sections IV-V and the start of VI.
 - Used in `04-theory.tex`: LEAR uses Akaike's criterion [akaike1974new].
 - Supports: AIC(theta_hat) = (-2) log(maximum likelihood) + 2k, k = number of independently adjusted parameters. (abstract p. 716; section V, p. 719)
 
@@ -368,6 +368,7 @@ These should be fetched through a library, to replace an abstract, a working pap
 - Used in `03-related-work.tex`: [lago2018forecasting] compared 27 methods on a year of Belgian prices.
 - Supports: Twenty-seven methods are compared on the Belgian day-ahead market with one year of test data (1 Dec 2015 to 30 Nov 2016) and daily re-estimation. (Sections 5.1 and 5.5)
 - Supports: sMAPE in percent: deep neural network 12.34 (best), support vector regression 13.29, gradient boosting (XGBoost) 13.74, linear model with elastic net 13.76, with lasso 13.92, random forest 15.39. (Section 5.5, Table 7)
+- Note: A published correction (Applied Energy 229, 2018, p. 1286, <https://doi.org/10.1016/j.apenergy.2018.06.131>), read on 25 December 2026, restores the name of the ARX model, which was missing in Tables 7 and 8, and corrects the naming of the appendices and some misplaced references. No result changes, and nothing here depends on it.
 
 ### `lago2021forecasting`
 
@@ -655,8 +656,8 @@ These should be fetched through a library, to replace an abstract, a working pap
 
 ### `tibshirani1996regression`
 
-- Link: <https://sites.stat.washington.edu/courses/stat527/s13/readings/j_royal_stat_soc_b1996.pdf>
-- Read: relevant sections. Published version (university course copy). Read sections 1 and 2 (pp. 267-272).
+- Link: <https://doi.org/10.1111/j.2517-6161.1996.tb02080.x>
+- Read: relevant sections. Published version, in a copy on a university course page. This entry linked to the copy until 25 December 2026; the link was replaced because it is not clear that the copy may be shared. Read sections 1 and 2 (pp. 267-272).
 - Used in `04-theory.tex`: [tibshirani1996regression] adds a cost for the size of the coefficients.
 - Supports: Definition in bound form: minimise sum_i (y_i - a - sum_j b_j x_ij)^2 subject to sum_j |b_j| <= t, with standardised predictors. (eq. (1), p. 268)
 - Supports: Orthonormal design (X'X = I): lasso estimate = sign(b_ols_j) * (|b_ols_j| - gamma)_+, with gamma fixed by sum|b_j| = t (soft thresholding). Ridge gives b_ols/(1+gamma); best-subset selection is hard thresholding. (eq. (3) and section 2.2, p. 269; Fig. 1)
