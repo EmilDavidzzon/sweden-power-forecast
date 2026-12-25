@@ -11,7 +11,7 @@ For `claude_v1`, if Anthropic retires `claude-sonnet-5-5` (not before 28 Septemb
 
    *Already retired, and forecasts have failed?* Use the date in "Claude's note" on the dashboard, the last day with a forecast. The failed days stay on record. Never delete a file.
 3. **Add an entry at the top of `CHANGELOG.md`:** the retirement date, the last delivery day, and that no day is filled in (amendment 7).
-4. **Check and push** the evening before the retirement date at the latest, but not between 06:30 and 09:00 or between 12:20 and 13:00 UTC (Swedish summer time: 08:30 to 11:00 and 14:20 to 15:00). The first command must answer `verify: ok`.
+4. **Check and push** the evening before the retirement date at the latest, but not between 06:30 and 09:00 or between 12:20 and 13:00 UTC (Swedish summer time: 08:30 to 11:00 and 14:20 to 15:00). If the first command does not answer `verify: ok`, do not push: the next morning's forecasts would be lost for every model.
 
    ```bash
    uv run spf verify
