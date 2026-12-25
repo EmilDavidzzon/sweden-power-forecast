@@ -15,7 +15,7 @@ It never sees another model's forecast, and it has no tools or web access.
 
 **Settings.** Adaptive thinking (always on for this model) at effort `high`, `max_tokens` 16000. Sonnet 5.5 does not accept sampling parameters, so two calls with the same prompt can give different answers: this model is not deterministic.
 
-**No model swaps.** The API can fall back to another model when one refuses; that is switched off here, because a silent swap would change the recipe. If `claude-sonnet-5-5` is ever retired, the successor runs as a new version (`claude_v2`).
+**No model swaps.** The API can fall back to another model when one refuses; that is switched off here, because a silent swap would change the recipe. If `claude-sonnet-5-5` is retired, `claude_v1` ends with a last delivery day in `models/registry.yaml` ([docs/when-a-model-ends.md](../../docs/when-a-model-ends.md)). Its record stays, and a successor is a new version (`claude_v2`).
 
 **Cost.** Every real API call, live or dry run, including failed attempts, is appended to `logs/claude_spend.jsonl` with its tokens, estimated cost (list price $2 input / $10 output per million tokens, thinking counted as output) and a `dry_run` flag. The monthly cap `CLAUDE_MAX_MONTHLY_USD` counts all of it, because test runs spend the same money; when it is reached, the model skips with status `skipped_budget`. Live forecasts also keep their full call log (prompt, reply, latency) in `logs/claude/{T}.json`, the live record; dry runs never write there. Without `ANTHROPIC_API_KEY` the model skips with `skipped_no_key`, so forks of the repository still run.
 

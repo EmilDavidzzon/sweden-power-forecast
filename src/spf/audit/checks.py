@@ -227,7 +227,10 @@ def record(root: Path) -> Check:
 
 
 def completeness(root: Path) -> Check:
-    """Every active model has an ``ok``, on-time forecast for every delivery day."""
+    """Every active model has an ``ok``, on-time forecast for every delivery day up to its last.
+
+    After its last day a model needs no file, but one on record that is not ``ok`` is still listed.
+    """
     live = [e for e in registry.load_registry() if e.status == "active" and e.effective_from]
     found = {(d["target_date"], d["model_id"]): d for d in documents(root)}
     first = min(e.effective_from for e in live)
@@ -237,13 +240,15 @@ def completeness(root: Path) -> Check:
         day = first + timedelta(days=offset)
         for entry in live:
             document = found.get((str(day), entry.model_id))
-            if day < entry.effective_from:
-                continue
             if document is None:
-                problems.append(f"{day} {entry.model_id}: no file")
+                if entry.is_live(day):
+                    problems.append(f"{day} {entry.model_id}: no file")
             elif document["status"] != "ok" or not document["on_time"]:
                 problems.append(f"{day} {entry.model_id}: {document['status']}, late or not ok")
     fine = f"{(last - first).days + 1} delivery days, {len(live)} models each"
+    fine += "".join(
+        f", {e.model_id} until {e.last_delivery_day}" for e in live if e.has_ended(last)
+    )
     return _result("forecasts", "Completeness", problems, fine, integrity=False)
 
 
@@ -306,6 +311,15 @@ def naive_and_ensemble(root: Path) -> Check:
     return _result("forecasts", "Naive and ensemble arithmetic", problems, f"{n} hours recomputed")
 
 
+def claude_log(root: Path, document: dict[str, Any]) -> dict[str, Any] | None:
+    """The call log of the run that made this forecast file.
+
+    A run that failed earlier the same morning has a log of its own, and took the plain name.
+    """
+    logs = map(_read, (_dir(root, "logs") / "claude").glob(f"{document['target_date']}*.json"))
+    return next((x for x in logs if x["issued_at_utc"] == document["issued_at_utc"]), None)
+
+
 def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check]:
     """Claude's files, logs, prompts and spending agree; and how often it was asked again."""
     entry = next(e for e in registry.load_registry() if e.model_id == "claude_v1")
@@ -320,7 +334,10 @@ def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check
         n += 1
         name = document["target_date"]
         day, issue = date.fromisoformat(name), datetime.fromisoformat(document["issued_at_utc"])
-        logged = _read(_dir(root, "logs") / "claude" / f"{name}.json")
+        logged = claude_log(root, document)
+        if logged is None:
+            problems.append(f"{name}: no log of the run that made the file")
+            continue
         final = logged["attempts"][-1]
         reply = json.loads(final["response_text"])["zones"]
         if len(logged["attempts"]) > 1:

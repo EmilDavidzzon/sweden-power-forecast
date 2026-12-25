@@ -6,7 +6,9 @@ validate it, score every forecast file and write ``scores/daily/{T}.json``.
 Then rebuild ``scores/summary.json`` (since launch, last 30 days, per month, the
 phase of the experiment and, from day 90, tests) and, when a month has ended and
 its days are settled, its report. A run that changes nothing writes nothing.
-Only on-time forecasts of models effective for that day count.
+Only on-time forecasts of models effective for that day count. A forecast made
+before its model ended is scored even if the end was entered in the registry
+first (``last_delivery_day``): the record decides, not a later edit.
 
 On time is checked twice: the forecast file's issue time (the runner's clock)
 and GitHub's own record. The job that wrote the forecast must have completed
@@ -263,7 +265,7 @@ def run_score(
             for document in documents:
                 entry = entries.get(document["model_id"])
                 effective = entry is not None and (
-                    entry.is_live(day) or (dry_run and entry.status == "active")
+                    entry.has_started(day) or (dry_run and entry.status == "active")
                 )
                 models[document["model_id"]] = score_forecast(
                     document,

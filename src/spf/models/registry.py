@@ -8,7 +8,7 @@ any file that no longer matches, so CI catches a silent recipe change.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -45,17 +45,29 @@ class RegistryEntry:
     description: str
     has_intervals: bool
     prompt_sha256: str | None = None  # LLM models: the frozen prompt file
+    last_delivery_day: date | None = None  # docs/when-a-model-ends.md
 
     def config(self, root: Path = REPO_ROOT) -> dict[str, Any]:
         return yaml.safe_load((root / self.config_path).read_text(encoding="utf-8"))
 
-    def is_live(self, target_day: date) -> bool:
-        """Active and effective for this delivery day."""
+    def has_started(self, target_day: date) -> bool:
+        """Active and effective for this delivery day: a forecast on record for it counts."""
         return (
             self.status == "active"
             and self.effective_from is not None
             and target_day >= self.effective_from
         )
+
+    def has_ended(self, target_day: date) -> bool:
+        """Whether this delivery day is after the model's last one."""
+        return self.last_delivery_day is not None and target_day > self.last_delivery_day
+
+    def is_live(self, target_day: date) -> bool:
+        """Whether the model forecasts this delivery day: started and not ended.
+
+        Ending a model never changes the answer for its earlier days.
+        """
+        return self.has_started(target_day) and not self.has_ended(target_day)
 
 
 def file_sha256(path: Path) -> str:
@@ -76,17 +88,36 @@ def load_registry(path: Path = REGISTRY_PATH) -> list[RegistryEntry]:
             description=item["description"],
             has_intervals=bool(item["has_intervals"]),
             prompt_sha256=item.get("prompt_sha256"),
+            last_delivery_day=item.get("last_delivery_day"),
         )
         for model_id, item in raw["models"].items()
     ]
 
 
+def _last_day_problem(entry: RegistryEntry) -> str | None:
+    """Why ``last_delivery_day`` is not usable; None if it is, or if it is not set."""
+    last = entry.last_delivery_day
+    if last is None:
+        return None
+    if type(last) is not date:  # a quoted date is text, and a date with a clock time a datetime
+        return f"last_delivery_day {last!r} is not a date like 2027-09-28 (no quotes, no time)"
+    if entry.effective_from is None or last < entry.effective_from:
+        return f"last_delivery_day {last} is before effective_from {entry.effective_from}"
+    return None
+
+
 def check_registry(root: Path = REPO_ROOT) -> list[str]:
-    """Every problem with the registry: unknown status, missing config, hash mismatch."""
+    """Every problem with the registry: unknown field or status, bad last day, hash mismatch."""
     problems = []
-    for entry in load_registry(root / "models" / "registry.yaml"):
+    path = root / "models" / "registry.yaml"
+    known = {field.name for field in fields(RegistryEntry)} - {"model_id"}
+    for model_id, item in yaml.safe_load(path.read_text(encoding="utf-8"))["models"].items():
+        problems += [f"{model_id}: unknown field {name!r}" for name in item if name not in known]
+    for entry in load_registry(path):
         if entry.status not in STATUSES:
             problems.append(f"{entry.model_id}: unknown status {entry.status!r}")
+        if problem := _last_day_problem(entry):
+            problems.append(f"{entry.model_id}: {problem}")
         path = root / entry.config_path
         if not path.exists():
             problems.append(f"{entry.model_id}: config {entry.config_path} is missing")
