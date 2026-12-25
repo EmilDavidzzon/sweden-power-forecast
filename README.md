@@ -167,7 +167,7 @@ forecasts/ scores/ ledger/ logs/ reports/   written by the pipeline
 | `forecast [--date T] [--dry-run]` | The morning job: fetch missing data, build point-in-time features, run every model in isolation, write forecast files and ledger rows |
 | `score [--date T] [--dry-run]` | The afternoon job: fetch and validate the truth, score every forecast, update the summary, README leaderboard and monthly report |
 | `verify [--since REV]` | Hash chain, file and snapshot hashes, schemas, registry, and (with `--since`) that forecasts were only added |
-| `health [--sync-issue]` | Checks tomorrow's forecasts and truth; opens, updates or closes the `pipeline-health` issue, and dated reminder issues |
+| `health [--sync-issue]` | Checks that every live model has an `ok`, on-time forecast for tomorrow, and that the truth arrived; opens, updates (only when the problems have changed) or closes the `pipeline-health` issue, and opens dated reminder issues |
 | `audit [--replay N\|all]` | Checks the whole record with separate code; with `--replay`, makes past forecasts again and compares them |
 | `backtest --end DAY` | The pre-launch backtest; writes only to `backtest/` |
 | `backfill --start --end [--only prices\|weather]` | Fetches raw history; resumable, with a saved call budget for Open-Meteo |
