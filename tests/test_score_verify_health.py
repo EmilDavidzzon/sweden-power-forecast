@@ -231,6 +231,8 @@ def test_health_without_any_file(tmp_path) -> None:
         "no on-time forecast for 2027-01-11 from any model: a missed day",
         f"no forecast file for 2027-01-11 from: {', '.join(MODELS)}",
     ]
+    # the scoring job fetches no prices for a missed day, so their absence says nothing
+    assert health.check(at("21:35"), tmp_path) == problems
 
 
 @pytest.mark.usefixtures("live_models")

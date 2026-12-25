@@ -63,7 +63,9 @@ def check(now: datetime, root: Path = REPO_ROOT) -> list[str]:
     if not live:
         return []
     problems = forecast_problems(target, live, root)
-    if now >= datetime.combine(today, TRUTH_DEADLINE_UTC, UTC):
+    folder = root / settings()["paths"]["forecasts"] / target.isoformat()
+    # The scoring job fetches prices only for days with forecasts, so a missed day has none.
+    if folder.is_dir() and now >= datetime.combine(today, TRUTH_DEADLINE_UTC, UTC):
         problems += [
             f"prices for {target} {zone} still missing after {TRUTH_DEADLINE_UTC:%H:%M} UTC"
             for zone in zones()

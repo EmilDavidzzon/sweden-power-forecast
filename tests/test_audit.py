@@ -1,10 +1,11 @@
 """The audit: its own recomputation agrees with the pipeline, and it notices tampering."""
 
+import gzip
 import json
 import os
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -38,6 +39,26 @@ def test_replay_reproduces_a_day_and_notices_a_changed_number(data_root, monkeyp
     path.write_text(json.dumps(document))
     changed = replay.replay_day(TARGET, prices, weather, table, data_root)["models"]["naive_sd"]
     assert not changed["identical"] and changed["max_abs_diff"] == pytest.approx(0.001)
+
+
+def test_weather_from_the_second_of_issue_counts_if_the_file_used_it() -> None:
+    second = datetime(2026, 12, 11, 8, 50, 45, tzinfo=UTC)
+    document = {"issued_at_utc": "2026-12-11T08:50:45Z", "inputs": {"weather_source": "missing"}}
+    assert checks.issue_moment(document) == second  # it arrived too late for this run
+    document["inputs"]["weather_source"] = "forecast_api"
+    assert second + timedelta(seconds=0.4) <= checks.issue_moment(document)
+    assert checks.issue_moment(document) < second + timedelta(seconds=1)
+
+
+def test_prices_that_came_days_late_are_not_given_to_the_run_before_them(tmp_path) -> None:
+    day = date(2027, 3, 3)
+    path = tmp_path / "data/raw/elprisetjustnu/2027/2027-03-03_SE3.json.gz"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(gzip.compress(b'{"fetched_at_utc": "2027-03-04T10:05:00+00:00"}'))
+    morning = datetime(2027, 3, 3, 8, 50, tzinfo=UTC)
+    assert checks.late_prices(tmp_path, date(2027, 3, 4), morning) == [("SE3", day)]
+    # a run fetches what is missing in its first minutes
+    assert not checks.published_late(tmp_path, "SE3", day, datetime(2027, 3, 4, 10, tzinfo=UTC))
 
 
 def replayed(**model) -> dict:

@@ -12,7 +12,8 @@ No model version, model configuration, prompt, forecast or stored score was chan
 - **A model can have a last delivery day** (`last_delivery_day` in `models/registry.yaml`). No model has one now. After it the model is not run and not expected, and every forecast on record is still scored. The steps are in [docs/when-a-model-ends.md](docs/when-a-model-ends.md).
 - **`/checkpoint 30`, `90`, `180` and `365`** in Claude Code help Emil to write, check and publish the four notes of the report. Four dated reminders open as issues on GitHub.
 - **Every GitHub action is pinned to a commit**, the same code that ran before. `keepalive.yml` now covers every workflow with a schedule. The Worker's guide says how to renew its token.
-- **The audit** no longer stops with an error on a day when Claude failed in one attempt and answered in a later one.
+- **The audit** no longer stops with an error on a day when Claude failed in one attempt and answered in a later one. It also repeats two rare kinds of day correctly: when prices were published a day late, and when the weather came from the last fallback. Its verdict on the real record is the same as before.
+- **The dashboard** lists missed days, and the badge "Interim" goes away at the primary analysis. The report says when a model has ended. All three were found by simulating the whole year.
 - **Corrections in the documents and the report**, found in a last reading. Among them: a scored day is compared with ENTSO-E only if ENTSO-E answers (it did not for SE4 on delivery day 2026-12-26), and the start condition for LEAR's calibration windows was missing from the README and METHODOLOGY.md.
 
 ## 2026-12-23: wider price check

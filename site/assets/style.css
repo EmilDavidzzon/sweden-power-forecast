@@ -102,6 +102,7 @@ body.prelaunch .hero { padding-bottom: 4rem; }
 .checkpoint + .checkpoint { margin-top: 2.25rem; }
 .checkpoint h3 { margin: 1.25rem 0 .25rem; }
 .checkpoint p { margin: .25rem 0 .5rem; max-width: 44rem; }
+.badge[hidden] { display: none; }
 .badge { display: inline-block; padding: .15rem .6rem; border-radius: 999px; background: var(--sonnet-soft); color: #6d4a06; font-size: .8rem; font-weight: 650; }
 
 /* ---------- Charts ---------- */

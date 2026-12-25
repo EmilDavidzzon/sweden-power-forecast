@@ -16,7 +16,7 @@ import pandas as pd
 
 from spf.config import REPO_ROOT
 from spf.eval.reports import exclusions
-from spf.models import lear
+from spf.models import lear, registry
 from spf.report import examples, numbers
 from spf.report.data import ReportData, daily_means
 from spf.report.names import INTERVAL_MODELS, MODEL_TEXT, MODELS, ZONE_MACRO, ZONES
@@ -515,12 +515,16 @@ def excluded(data: ReportData) -> str:
         if line[2:12] <= data.last_day.isoformat()
     ]
     runs = runs_of_days(lines)
-    if not runs:
+    ended = [e for e in registry.load_registry() if e.has_ended(data.last_day)]
+    if not runs and not ended:
         return "No forecast has been excluded so far.\n"
     items = []
     for first, last, text in runs:
         days = day_text(first) if first == last else f"{day_text(first)} to {day_text(last)}"
         items.append(rf"\item {days}, {escape(text)}.")
+    for e in ended:
+        last = day_text(e.last_delivery_day)
+        items.append(rf"\item After {last}, {escape(e.model_id)}: the model has ended.")
     lead = "These forecasts are left out of the results, for the reason given:\n"
     return lead + "\\begin{itemize}\n" + "\n".join(items) + "\n\\end{itemize}\n"
 
