@@ -1,19 +1,19 @@
 name: Forecast
 
-# The morning job (SPEC.md 7.1). Three attempts, all before the earliest gate
-# closure (10:00 UTC in summer), plus the backup trigger's dispatches at 06:50,
-# 07:50 and 08:50 (ops/dispatch-worker/). First write wins: a model with a file
-# for T is never run again, and a model that is not ok is written only by the
-# last attempt (from 08:45 UTC), so earlier attempts leave it to be retried.
-# A live run before 06:30 UTC on the day before T issues nothing ("too early"):
-# GitHub can start a scheduled run many hours late, after midnight in Stockholm.
+# The morning job (SPEC.md 7.1). The Cloudflare Worker (ops/dispatch-worker/)
+# starts it at 06:50, 07:50 and 08:50 UTC. GitHub's own schedule is the backup. It
+# starts runs 3 to 22 hours late, so it runs every hour: then some of the late runs
+# still land between 06:30 UTC and gate closure (10:00 UTC in summer, 11:00 in winter).
+# `spf audit` counts the mornings on which one did.
+# An extra run does nothing. Before 06:30 UTC on the day before T it issues nothing
+# ("too early"), and first write wins: a model with a file for T is never run again.
+# A model that is not ok is written only by a run from 08:45 UTC, so earlier attempts
+# leave it to be retried.
 # Live runs happen only when the repository variable SPF_LIVE is "true".
 
 on:
   schedule:
-    - cron: "42 6 * * *"
-    - cron: "54 7 * * *"
-    - cron: "48 8 * * *"
+    - cron: "37 * * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -27,21 +27,22 @@ on:
         description: "Dry runs only: comma-separated model ids (default: all active)"
         required: false
       source:
-        description: "Who dispatched it: cf-cron for the backup trigger (ops/dispatch-worker/); empty by hand"
+        description: "Who dispatched it: cf-cron for the Cloudflare Worker (ops/dispatch-worker/); empty by hand"
         required: false
       slot:
-        description: "Backup trigger only: its scheduled time, UTC"
+        description: "Cloudflare Worker only: its scheduled time, UTC"
         required: false
 
 concurrency:
   group: pipeline  # shared with score.yml: never two pushes at once
   cancel-in-progress: false
+  queue: max  # every waiting run gets its turn; by default a new one cancels the one waiting
 
 permissions: {}
 
 jobs:
   forecast:
-    # Live runs (scheduled, by hand, or from the backup trigger in ops/dispatch-worker/)
+    # Live runs (scheduled, by hand, or from the Worker in ops/dispatch-worker/)
     # only while SPF_LIVE is "true"; dry runs always.
     if: vars.SPF_LIVE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
     runs-on: ubuntu-latest

@@ -125,7 +125,7 @@ def trigger() -> dict[str, str | None]:
     """What started this run, from the GitHub Actions environment (all None locally).
 
     ``source`` and ``slot`` come from the workflow: ``cf-cron`` and the
-    scheduled time for the backup trigger's dispatches (ops/dispatch-worker/),
+    scheduled time for the Cloudflare Worker's dispatches (ops/dispatch-worker/),
     or the cron line for GitHub's own schedule. Validity never depends on
     them: an official forecast is the first on-time one per model and day.
     """

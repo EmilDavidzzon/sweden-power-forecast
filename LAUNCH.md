@@ -1,5 +1,7 @@
 # Launch runbook
 
+> **This is how the launch on 4 December 2026 was done.** Since 25 December 2026 GitHub's own schedule starts the forecast job every hour instead of at 06:42, 07:54 and 08:48 UTC; see [METHODOLOGY.md](METHODOLOGY.md), section 2.
+
 Launch day, step by step: SPEC.md build step 14. Run the commands from the repository root, in order. After each step, check the result before going on. If a check fails, stop and use [If something goes wrong](#if-something-goes-wrong).
 
 ## Progress

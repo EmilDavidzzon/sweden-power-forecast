@@ -15,6 +15,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from spf import health, stop2, timeutil, verify
+from spf.audit import backup
 from spf.audit import report as audit
 from spf.config import REPO_ROOT
 from spf.data import coverage, features, processed
@@ -164,6 +165,8 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     failed = [f"{c.name}: {c.detail}" for c in checks if not c.ok and c.integrity]
     if args.sync_issue:
         print(f"issue: {health.sync_issue(failed, now, title=audit.ISSUE_TITLE)}")
+        backup_issue = health.sync_issue(backup.problems(checks), now, title=backup.ISSUE_TITLE)
+        print(f"backup issue: {backup_issue}")
     print("audit: ok" if not failed else f"audit: {len(failed)} integrity check(s) failed")
     return 1 if failed else 0
 

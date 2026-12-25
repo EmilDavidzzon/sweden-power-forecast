@@ -1,4 +1,4 @@
-"""Job times from the GitHub Actions API: the server-side on-time check.
+"""Job and run times from the GitHub Actions API: the server-side on-time check.
 
 Every forecast file links the Actions run attempt that wrote it
 (``.../actions/runs/{run_id}/attempts/{n}``). The score job asks GitHub when
@@ -12,6 +12,11 @@ each job with ``name``, ``status``, ``conclusion``, ``started_at`` and
 ``completed_at`` (ISO 8601 in UTC, ``Z``). A forecast run has the jobs
 ``forecast`` and ``site``.
 
+The audit also asks when GitHub's own schedule started runs (``scheduled_starts``).
+Checked live on 2026-12-25 (``GET /repos/{repo}/actions/workflows/{file}/runs``):
+``{"total_count": n, "workflow_runs": [...]}``, each run with ``event`` and
+``created_at``, the time GitHub started it. A search returns at most 1,000 runs.
+
 Calls go through the ``gh`` command line tool, which authenticates with
 ``GH_TOKEN`` (the workflow's token with ``actions: read``) and never prints it.
 """
@@ -22,7 +27,7 @@ import json
 import re
 import subprocess
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 
 Runner = Callable[[list[str]], str]
 
@@ -66,3 +71,14 @@ def job_completed_at(body: dict, job_name: str = FORECAST_JOB) -> datetime | Non
 def forecast_job_completed_at(run_url: str, runner: Runner = gh) -> datetime | None:
     """GitHub's completion time of the forecast job that a forecast file links."""
     return job_completed_at(json.loads(runner(["api", jobs_endpoint(run_url)])))
+
+
+def scheduled_starts(workflow: str, first: date, last: date, runner: Runner = gh) -> list[datetime]:
+    """When GitHub's schedule started ``workflow``, from ``first`` through ``last`` (UTC days).
+
+    ``gh`` fills in the repository. A run started again by hand keeps its first time.
+    """
+    query = f"event=schedule&created={first}..{last}&per_page=100"
+    endpoint = f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow}/runs?{query}"
+    listed = runner(["api", "--paginate", endpoint, "--jq", ".workflow_runs[].created_at"])
+    return [datetime.fromisoformat(line) for line in listed.split()]

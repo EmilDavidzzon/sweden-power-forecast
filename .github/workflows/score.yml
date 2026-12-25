@@ -20,23 +20,24 @@ on:
         description: "Dry run: write to a temporary directory and commit nothing"
         type: boolean
         default: true
-      # declared so the backup trigger's dispatch is accepted; shown in the run's inputs
+      # declared so the Worker's dispatch is accepted; shown in the run's inputs
       source:
-        description: "Who dispatched it: cf-cron for the backup trigger (ops/dispatch-worker/); empty by hand"
+        description: "Who dispatched it: cf-cron for the Cloudflare Worker (ops/dispatch-worker/); empty by hand"
         required: false
       slot:
-        description: "Backup trigger only: its scheduled time, UTC"
+        description: "Cloudflare Worker only: its scheduled time, UTC"
         required: false
 
 concurrency:
   group: pipeline  # shared with forecast.yml
   cancel-in-progress: false
+  queue: max  # every waiting run gets its turn; by default a new one cancels the one waiting
 
 permissions: {}
 
 jobs:
   score:
-    # Live runs (scheduled, by hand, or from the backup trigger in ops/dispatch-worker/)
+    # Live runs (scheduled, by hand, or from the Worker in ops/dispatch-worker/)
     # only while SPF_LIVE is "true"; dry runs always.
     if: vars.SPF_LIVE == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
     runs-on: ubuntu-latest

@@ -16,7 +16,7 @@
     "code_commit": {"type": ["string", "null"]},
     "github_run_url": {"type": ["string", "null"]},
     "trigger": {
-      "description": "What started the run: GitHub event and actor; source cf-cron and the scheduled slot for the backup trigger, or the cron line for GitHub's schedule. All null for local runs.",
+      "description": "What started the run: GitHub event and actor; source cf-cron and the scheduled slot for the Cloudflare Worker, or the cron line for GitHub's schedule. All null for local runs.",
       "type": "object",
       "required": ["event", "actor", "source", "slot"],
       "additionalProperties": false,

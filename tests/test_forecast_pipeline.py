@@ -350,6 +350,27 @@ def test_a_live_run_from_0630_utc_issues_forecasts(data_root, tmp_path, monkeypa
     assert (out / "forecasts" / TARGET.isoformat() / "gbm_v1.json").exists()
 
 
+@pytest.mark.usefixtures("launched")
+def test_the_hourly_runs_after_the_morning_change_nothing(data_root, tmp_path, monkeypatch) -> None:
+    """GitHub's schedule starts a run every hour: no file, no download and no model call."""
+    out = tmp_path / "out"
+    live_run(data_root, out, datetime(2026, 12, 1, 8, 50, tzinfo=UTC), monkeypatch)
+    folder = out / "forecasts" / TARGET.isoformat()
+    assert len(list(folder.glob("*.json"))) == 7  # a forecast or a recorded failure for each
+    before = {path: path.read_bytes() for path in files(data_root) | files(out)}
+    monkeypatch.setattr(forecast, "run_model", lambda *args: pytest.fail("a model was run"))
+    client, notes = Offline(), []
+    for hours in range(21):  # 09:37 UTC to 05:37 UTC the next morning
+        now = datetime(2026, 12, 1, 9, 37, tzinfo=UTC) + timedelta(hours=hours)
+        run = live_run(data_root, out, now, monkeypatch, client)
+        assert run.statuses == {}
+        notes += run.notes
+    assert {path: path.read_bytes() for path in files(data_root) | files(out)} == before
+    assert client.urls == []
+    assert notes[:14] == ["every model already has a forecast file"] * 14  # until 22:37 UTC
+    assert len(notes) == 21 and all(note.startswith("too early") for note in notes[14:])
+
+
 def test_a_late_run_before_stockholm_midnight_is_not_too_early() -> None:
     """At 22:46 UTC in winter T is still tomorrow: late, which the gate does not touch."""
     now = datetime(2026, 12, 1, 22, 46, tzinfo=UTC)

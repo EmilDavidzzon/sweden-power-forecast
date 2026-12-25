@@ -2,7 +2,7 @@
 
 Checks, for tomorrow's delivery day T (D is today in Stockholm):
 
-- after the last forecast attempts (08:48 and 08:50 UTC on D, checked from 09:15 UTC):
+- after the Worker's last forecast attempt (08:50 UTC on D, checked from 09:15 UTC):
   every live model has a forecast with status ``ok`` that was issued on time. The last
   attempt also writes a file for a model that failed, so a file alone proves nothing;
 - at the last scoring run (21:14 UTC on D): T's prices have been published.

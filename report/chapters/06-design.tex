@@ -13,7 +13,7 @@ Figure~\ref{fig:timeline} shows a day. The forecasts for tomorrow are made in th
 \label{fig:timeline}
 \end{figure}
 
-Everything runs on servers at GitHub, which also stores the repository. Two independent timers start the runs: GitHub's own scheduler, and a small program at Cloudflare that asks GitHub to start. The second was meant as a reserve and has become the main one. GitHub's scheduler did not start a single run on the first day it was tried, and has started others many hours late.
+Everything runs on servers at GitHub, which also stores the repository. Two independent timers start the runs: GitHub's own scheduler, and a small program at Cloudflare that asks GitHub to start. The second was meant as a reserve and has become the main one: it starts the three attempts. GitHub's scheduler did not start a single run on the first day it was tried, and has started others many hours late. It is now the reserve. Since 25 December 2026 it is set to start a forecast run every hour, so that some of the late runs still arrive in the morning. A run that comes too early, or finds the forecasts already made, does nothing.
 
 \begin{figure}[htbp]
 \centering
