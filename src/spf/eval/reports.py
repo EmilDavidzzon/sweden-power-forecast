@@ -47,6 +47,16 @@ def official_rows(scores_dir: Path) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=columns)
 
 
+def ended_models(day: date) -> list[str]:
+    """One sentence for every model whose last delivery day was before ``day``."""
+    return [
+        f"`{e.model_id}` has ended: {e.last_delivery_day} was its last delivery day, "
+        "and its results stay on record."
+        for e in registry.load_registry()
+        if e.has_ended(day)
+    ]
+
+
 def leaderboard_markdown(summary: dict[str, Any]) -> str:
     """All-zone leaderboard since launch, sorted by MAE, with n next to every model."""
     if not summary.get("n_days"):
@@ -65,6 +75,8 @@ def leaderboard_markdown(summary: dict[str, Any]) -> str:
             f"| `{r['model_id']}` | {_fmt(r['mae'])} | {_fmt(r['rmae'])} | "
             f"{_fmt(r['coverage'], percent=True)} | {_fmt(r['cheapest_window_regret'])} | {r['n']} |"
         )
+    for text in ended_models(date.fromisoformat(summary["last_scored_day"])):
+        lines += ["", text]
     return "\n".join(lines)
 
 
@@ -104,8 +116,9 @@ def delivery_days(month: str, launch: date | None) -> list[date]:
 def exclusions(month: str, scores_dir: Path, forecasts_dir: Path) -> list[str]:
     """Every model-day of the month that does not count, with the reason."""
     entries = [e for e in registry.load_registry() if e.status != "disabled"]
+    days = delivery_days(month, phase.launch_day())
     out = []
-    for day in delivery_days(month, phase.launch_day()):
+    for day in days:
         path = scores_dir / "daily" / f"{day}.json"
         if not path.exists():
             has_forecasts = any((forecasts_dir / str(day)).glob("*.json"))
@@ -114,13 +127,12 @@ def exclusions(month: str, scores_dir: Path, forecasts_dir: Path) -> list[str]:
             continue
         models = json.loads(path.read_text(encoding="utf-8"))["models"]
         for entry in entries:
-            if entry.effective_from is None or day < entry.effective_from:
-                continue
             if entry.model_id not in models:
-                out.append(f"- {day} `{entry.model_id}`: no forecast file")
+                if entry.is_live(day):
+                    out.append(f"- {day} `{entry.model_id}`: no forecast file")
             elif not models[entry.model_id]["scored"]:
                 out.append(f"- {day} `{entry.model_id}`: {models[entry.model_id]['reason']}")
-    return out
+    return out + [f"- {text}" for text in ended_models(days[-1])] if days else out
 
 
 def weaker_inputs(month: str, forecasts_dir: Path) -> list[str]:

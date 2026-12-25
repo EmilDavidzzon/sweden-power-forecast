@@ -29,6 +29,7 @@ import statsmodels.api as sm
 from spf import verify
 from spf.config import REPO_ROOT, locations, settings
 from spf.data import features
+from spf.data.processed import WEATHER_FORECAST_API
 from spf.eval import dm_test, phase
 from spf.models import registry
 from spf.models.base import ModelInput
@@ -108,6 +109,41 @@ def raw_hours(root: Path, zone: str, day: date) -> dict[str, tuple[str, float]] 
         )
         for start, values in sorted(hours.items())
     }
+
+
+def issue_moment(document: dict[str, Any]) -> datetime:
+    """When the forecast was issued, which its file cuts to whole seconds.
+
+    A run that falls back on the latest weather is issued as that weather arrives, so the cut
+    would place it before its own input: such a file means the end of the second.
+    """
+    issued = datetime.fromisoformat(document["issued_at_utc"])
+    if document["inputs"]["weather_source"] == WEATHER_FORECAST_API:
+        issued += timedelta(microseconds=999_999)
+    return issued
+
+
+def published_late(root: Path, zone: str, day: date, moment: datetime) -> bool:
+    """Whether a run at ``moment`` was without this day's prices, because they came days late.
+
+    The rebuilt tables hold the time at which prices are normally out, not when they came. A run
+    fetches what is missing in its first minutes, hence the margin.
+    """
+    path = _dir(root, "raw") / "elprisetjustnu" / f"{day:%Y}" / f"{day}_{zone}.json.gz"
+    if day < phase.launch_day() or not path.exists():
+        return False
+    fetched = json.loads(gzip.decompress(path.read_bytes()))["fetched_at_utc"]
+    return datetime.fromisoformat(fetched) > moment + timedelta(minutes=10)
+
+
+def late_prices(root: Path, target: date, issue: datetime) -> list[tuple[str, date]]:
+    """Zones and days without prices in a live run at ``issue`` for ``target``: published late."""
+    return [
+        (zone, day)
+        for zone in settings()["zones"]
+        for day in (target - timedelta(days=i) for i in range(1, 9))
+        if published_late(root, zone, day, issue)
+    ]
 
 
 def raw_price_days(root: Path) -> Check:
@@ -227,7 +263,10 @@ def record(root: Path) -> Check:
 
 
 def completeness(root: Path) -> Check:
-    """Every active model has an ``ok``, on-time forecast for every delivery day."""
+    """Every active model has an ``ok``, on-time forecast for every delivery day up to its last.
+
+    After its last day a model needs no file, but one on record that is not ``ok`` is still listed.
+    """
     live = [e for e in registry.load_registry() if e.status == "active" and e.effective_from]
     found = {(d["target_date"], d["model_id"]): d for d in documents(root)}
     first = min(e.effective_from for e in live)
@@ -237,13 +276,15 @@ def completeness(root: Path) -> Check:
         day = first + timedelta(days=offset)
         for entry in live:
             document = found.get((str(day), entry.model_id))
-            if day < entry.effective_from:
-                continue
             if document is None:
-                problems.append(f"{day} {entry.model_id}: no file")
+                if entry.is_live(day):
+                    problems.append(f"{day} {entry.model_id}: no file")
             elif document["status"] != "ok" or not document["on_time"]:
                 problems.append(f"{day} {entry.model_id}: {document['status']}, late or not ok")
     fine = f"{(last - first).days + 1} delivery days, {len(live)} models each"
+    fine += "".join(
+        f", {e.model_id} until {e.last_delivery_day}" for e in live if e.has_ended(last)
+    )
     return _result("forecasts", "Completeness", problems, fine, integrity=False)
 
 
@@ -306,6 +347,15 @@ def naive_and_ensemble(root: Path) -> Check:
     return _result("forecasts", "Naive and ensemble arithmetic", problems, f"{n} hours recomputed")
 
 
+def claude_log(root: Path, document: dict[str, Any]) -> dict[str, Any] | None:
+    """The call log of the run that made this forecast file.
+
+    A run that failed earlier the same morning has a log of its own, and took the plain name.
+    """
+    logs = map(_read, (_dir(root, "logs") / "claude").glob(f"{document['target_date']}*.json"))
+    return next((x for x in logs if x["issued_at_utc"] == document["issued_at_utc"]), None)
+
+
 def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check]:
     """Claude's files, logs, prompts and spending agree; and how often it was asked again."""
     entry = next(e for e in registry.load_registry() if e.model_id == "claude_v1")
@@ -319,8 +369,11 @@ def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check
             continue
         n += 1
         name = document["target_date"]
-        day, issue = date.fromisoformat(name), datetime.fromisoformat(document["issued_at_utc"])
-        logged = _read(_dir(root, "logs") / "claude" / f"{name}.json")
+        day, issue = date.fromisoformat(name), issue_moment(document)
+        logged = claude_log(root, document)
+        if logged is None:
+            problems.append(f"{name}: no log of the run that made the file")
+            continue
         final = logged["attempts"][-1]
         reply = json.loads(final["response_text"])["zones"]
         if len(logged["attempts"]) > 1:
@@ -330,10 +383,11 @@ def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check
             stored = [[h[q] for q in ("p10", "p50", "p90")] for h in hours]
             if not np.allclose(told, stored, rtol=0, atol=ROUNDING):
                 problems.append(f"{name} {zone}: file differs from the logged answer")
+        known = prices.drop(index=late_prices(root, day, issue), errors="ignore")
         history = features.build_table(
-            day - timedelta(days=config["history_days"]), day - timedelta(days=1), prices, weather
+            day - timedelta(days=config["history_days"]), day - timedelta(days=1), known, weather
         )
-        rows = features.build_rows(day, issue, prices, weather)
+        rows = features.build_rows(day, issue, known, weather)
         data = ModelInput(day, issue, rows, features.training_rows(history, issue))
         if render_prompt(template, data, config["history_days"]) != logged["prompt"]:
             problems.append(f"{name}: the prompt does not follow from the stored inputs")
@@ -406,6 +460,7 @@ def scores(root: Path) -> tuple[Check, Check]:
     forecasts = {(d["target_date"], d["model_id"]): d for d in documents(root)}
     for path in sorted((_dir(root, "scores") / "daily").glob("*.json")):
         score, day = _read(path), date.fromisoformat(path.stem)
+        scored_at = datetime.fromisoformat(score["scored_at_utc"])
         for zone, stored in score["truth"].items():
             truth = raw_hours(root, zone, day)
             values = np.array([round(v, 4) for _, v in truth.values()])  # stored with 4 decimals
@@ -414,6 +469,8 @@ def scores(root: Path) -> tuple[Check, Check]:
             ] != list(values):
                 problems.append(f"{day} {zone}: stored truth differs from the raw prices")
             before = raw_hours(root, zone, day - timedelta(days=1))
+            if published_late(root, zone, day - timedelta(days=1), scored_at):
+                before = None
             previous = np.array([round(v, 4) for _, v in before.values()]) if before else None
             for model_id, result in score["models"].items():
                 if not result["scored"]:

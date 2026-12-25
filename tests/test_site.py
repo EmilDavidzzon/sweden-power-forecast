@@ -98,6 +98,29 @@ def test_day_number_starts_on_the_first_official_delivery_day(tmp_path, monkeypa
     assert status_at(datetime(2026, 12, 10, 23, 30, tzinfo=UTC))["day_number"] == 2
 
 
+def test_a_day_without_an_ok_forecast_on_time_is_a_missed_day(tmp_path, monkeypatch) -> None:
+    launch = date(2027, 1, 1)
+    entries = [dataclasses.replace(e, effective_from=launch) for e in registry.load_registry()]
+    monkeypatch.setattr(registry, "load_registry", lambda *args, **kwargs: entries)
+    files = {  # delivery day in January: (status, on_time) of its forecasts
+        1: [("ok", True), ("failed", True)],
+        2: [("failed", True), ("missing_source", True)],  # what the last attempt writes
+        3: [("ok", False), ("failed", True)],
+        4: [],
+        5: [("ok", True)],
+    }
+    for day, forecasts in files.items():
+        folder = tmp_path / "forecasts" / f"2027-01-{day:02}"
+        folder.mkdir(parents=True)
+        for i, (status, on_time) in enumerate(forecasts):
+            document = {"model_id": f"m{i}", "target_date": folder.name}
+            document |= {"status": status, "on_time": on_time}
+            (folder / f"m{i}.json").write_text(json.dumps(document))
+    now = datetime(2027, 1, 5, 12, 30, tzinfo=UTC)
+    status = build.status_data(tmp_path, dry_run=False, now=now)
+    assert status["missed_days"] == ["2027-01-02", "2027-01-03", "2027-01-04"]
+
+
 # Runs app.js's main() in node against a do-nothing DOM. `status` is defined globally
 # as "" the way browsers define window.status, which hid the launched dashboard.
 PRELAUNCH_PROBE = """

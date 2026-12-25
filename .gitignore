@@ -68,3 +68,7 @@ report/*.toc
 report/chapters/*.aux
 site/report.pdf
 site/report.json
+
+# Claude Code: only the commands of this project are committed
+.claude/*
+!.claude/commands/

@@ -71,7 +71,7 @@ At night demand is low and varies little, so one would expect night prices to be
 \begin{figure}[htbp]
 \centering
 \figurefile{error-by-hour}
-\caption[Live error by delivery hour]{Live MAE by delivery hour, averaged over the four zones and \NDays{} scored days.}
+\caption[Live error by delivery hour]{Live MAE by delivery hour, averaged over the four zones and each model's scored days.}
 \label{fig:error-by-hour}
 \end{figure}
 
@@ -143,12 +143,12 @@ A second answer is requested only when the first one fails validation. A languag
 
 \section{Three days chosen by a rule}
 
-Examples are easy to pick so that a model looks good. The three days in Figure~\ref{fig:three-days} follow a fixed rule: the latest scored day, and the days on which the ensemble had its smallest and its largest error in SE3. % static-ok
+Examples are easy to pick so that a model looks good. The three days in Figure~\ref{fig:three-days} follow a fixed rule: the latest day on which the ensemble was scored, and the days on which it had its smallest and its largest error in SE3. % static-ok
 
 \begin{figure}[htbp]
 \centering
 \figurefile{three-days}
-\caption[Forecast and price in SE3 on three days]{Forecast P50 and actual price in SE3 on the latest day and on the ensemble's best and worst day among \NDays{} scored days. The shaded area is GBM's 80\% interval. The vertical scales differ.} % static-ok
+\caption[Forecast and price in SE3 on three days]{Forecast P50 and actual price in SE3 on the ensemble's latest, best and worst day among \NDays{} scored days. The shaded area is GBM's 80\% interval. The vertical scales differ.} % static-ok
 \label{fig:three-days}
 \end{figure}
 

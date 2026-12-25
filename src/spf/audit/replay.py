@@ -32,7 +32,7 @@ import os
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from itertools import groupby
 from pathlib import Path
 from typing import Any
@@ -40,6 +40,7 @@ from typing import Any
 import pandas as pd
 
 from spf import processor
+from spf.audit.checks import issue_moment, late_prices
 from spf.config import REPO_ROOT, settings
 from spf.data import features, processed
 from spf.models import registry
@@ -158,9 +159,19 @@ def replay_day(
     earlier: dict[str, dict[str, ZoneForecast] | None] = {}
     for issued, attempt in groupby(documents, key=lambda d: d["issued_at_utc"]):
         attempt = list(attempt)
-        issue_time = datetime.fromisoformat(issued)
-        rows = features.build_rows(day, issue_time, prices, weather)
-        data = ModelInput(day, issue_time, rows, features.training_rows(table, issue_time))
+        issue_time = max(map(issue_moment, attempt))
+        late = late_prices(root, day, issue_time)
+        known, truth, history = prices.drop(index=late, errors="ignore"), hourly, table
+        if late:  # the live run had none of these prices, for its features or anything else
+            history = features.build_table(
+                FIRST_HISTORY_DAY, day - timedelta(days=1), known, weather
+            )
+            zone_days = pd.MultiIndex.from_frame(
+                hourly[["zone"]].assign(day=pd.to_datetime(hourly["delivery_day"]).dt.date)
+            )
+            truth = hourly[~zone_days.isin(late)]
+        rows = features.build_rows(day, issue_time, known, weather)
+        data = ModelInput(day, issue_time, rows, features.training_rows(history, issue_time))
         run = ForecastRun(day, issue_time, dry_run=True, out_root=root)
         results = dict(earlier)
         for document in attempt:
@@ -176,7 +187,7 @@ def replay_day(
                 continue
             if "conformal" in entry.config():
                 calibrated = calibration.calibrate(
-                    model_id, entry.config()["conformal"], forecast, day, issue_time, hourly, root
+                    model_id, entry.config()["conformal"], forecast, day, issue_time, truth, root
                 )
                 forecast = calibrated.forecast
             results[model_id] = forecast

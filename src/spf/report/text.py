@@ -217,7 +217,7 @@ def cheapest(data: ReportData) -> str:
         "Take a household in SE3 that charges a car for three hours in a row and lets a forecast "
         f"choose when. Over {_days(n)} it would on average have paid {' and '.join(extra)} more than "
         "with perfect foresight. The forecasts named exactly the right three hours on "
-        f"{' and '.join(exact)} in SE3. Taxes and grid fees come on top and do not depend on the choice."
+        f"{' and '.join(exact)} in SE3. Taxes and grid fees are not included."
     )
 
 

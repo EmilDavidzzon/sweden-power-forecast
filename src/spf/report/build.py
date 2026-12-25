@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from spf.config import REPO_ROOT
-from spf.eval.phase import Phase
+from spf.eval.phase import Phase, launch_day
 from spf.report import figures, lint, markdown, numbers, tables, text
 from spf.report.data import (
     REPORT_DIR,
@@ -150,15 +150,22 @@ def _header(path: Path) -> dict[str, str]:
 
 
 def notes_tex(folder: Path) -> str:
-    """The dated notes in order, each with the numbers it was written with."""
+    """The dated notes in order, each with the numbers it was written with.
+
+    A note written after its delivery day says where its numbers stop.
+    """
     out = []
     for path in sorted(folder.glob("day-???.tex")):
         header = _header(path)
-        written = numbers.day_text(date.fromisoformat(header["written"]))
+        day, written = int(header["day"]), date.fromisoformat(header["written"])
+        last_day = launch_day() + timedelta(days=day - 1)
+        heading, data = f"Written on day {day}", "available then"
+        if written > last_day:
+            heading, data = f"Note for day {day}", f"up to {numbers.day_text(last_day)}"
         draft = "\\notedraft\n" if header.get("draft") == "true" else ""
         out.append(
-            f"\\section{{Written on day {int(header['day'])}}}\n"
-            f"\\emph{{Written on {written}, using the data available then.}}\n\n{draft}"
+            f"\\section{{{heading}}}\n"
+            f"\\emph{{Written on {numbers.day_text(written)}, using the data {data}.}}\n\n{draft}"
             f"\\begingroup\n\\input{{notes/{path.stem}-numbers}}\n\\input{{notes/{path.stem}}}\n"
             "\\endgroup\n"
         )

@@ -46,8 +46,68 @@ schedule:
 weather_runs_never_fetched: [2026-12-10, 2026-12-11]
 
 # `spf health --sync-issue` (every score run) opens one GitHub issue per reminder,
-# from its date on. Closing the issue means it is dealt with.
+# from its date on. Closing the issue means it is dealt with. In the texts, an empty
+# line starts a new line in the issue.
 reminders:
+  # The four checkpoints of the report (docs/report-checkpoints.md): the day each one
+  # is scored at the earliest, which is the day before the delivery day.
+  - from: 2027-01-02
+    title: "Reminder: write the note for day 30"
+    body: >-
+      Delivery day 30 is 3 January 2027. It is scored on the afternoon of 2 January, and then
+      the report needs a short note in your own words.
+
+
+      **What to do:** open Claude Code in the folder of this repository (sweden-power-forecast),
+      type `/checkpoint 30` and press Enter.
+
+
+      The command shows you the numbers and the questions for the day, checks what you write and
+      publishes it only when you say OK. If the day has not been scored yet, it tells you so:
+      try again in the evening. The guide is
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/docs/report-checkpoints.md.
+      Close this issue when the note is published.
+  - from: 2027-03-03
+    title: "Reminder: write the note for day 90, the interim look"
+    body: >-
+      Delivery day 90 is 4 March 2027. It is scored on the afternoon of 3 March. The hypotheses
+      are then tested for the first time, without conclusions, and the report needs a short note
+      in your own words.
+
+
+      **What to do:** open Claude Code in the folder of this repository (sweden-power-forecast),
+      type `/checkpoint 90` and press Enter.
+
+
+      The command shows you the numbers and the questions for the day, checks what you write and
+      publishes it only when you say OK. If the day has not been scored yet, it tells you so:
+      try again in the evening. The guide is
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/docs/report-checkpoints.md.
+      Close this issue when the note is published.
+  - from: 2027-06-01
+    title: "Reminder: write the note for the primary analysis"
+    body: >-
+      The primary analysis is the only one that draws conclusions. It comes when gbm_v1 and
+      naive_sd have both been scored in SE3 on 180 days. If no day has been missed, that is
+      delivery day 2 June 2027, scored on the afternoon of 1 June. Every missed day moves it one
+      day later.
+
+
+      **Check the dashboard first:** https://emildavidzzon.github.io/sweden-power-forecast/. It is
+      time when the section "Hypothesis tests" has a table under the heading "Primary analysis".
+      If it does not, the leaderboard shows about how many days are left: choose SE3 and subtract
+      "n days" for GBM from 180. Leave this issue open until then.
+
+
+      **What to do then:** open Claude Code in the folder of this repository
+      (sweden-power-forecast), type `/checkpoint 180` and press Enter. The number is 180 whichever
+      day it is.
+
+
+      The command shows you the numbers and the questions, checks what you write and publishes it
+      only when you say OK. If the analysis is not ready yet, it tells you so. The guide is
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/docs/report-checkpoints.md.
+      Close this issue when the note is published.
   - from: 2027-08-01
     title: "Reminder: check when claude-sonnet-5-5 is retired"
     body: >-
@@ -56,12 +116,33 @@ reminders:
       https://platform.claude.com/docs/en/about-claude/model-deprecations. If it is retired,
       claude_v1 ends on its last working day and keeps its record; a successor would be a new
       version (METHODOLOGY.md, section 10).
+
+
+      What to do, step by step:
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/docs/when-a-model-ends.md
   - from: 2027-11-01
     title: "Reminder: replace the backup trigger's GitHub token before 2027-12-02"
     body: >-
       The Cloudflare Worker's GitHub token expires on 2027-12-02, before the forecast for day 365
       (delivery day 2027-12-04, made on 2027-12-03). Create a new token and store it as described
-      in ops/dispatch-worker/README.md.
+      under "Renewing the token" in
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/ops/dispatch-worker/README.md.
+  - from: 2027-12-03
+    title: "Reminder: write the note for day 365, the last one"
+    body: >-
+      Delivery day 365 is 4 December 2027. It is scored on the afternoon of 3 December, and then
+      the report needs its last short note in your own words.
+
+
+      **What to do:** open Claude Code in the folder of this repository (sweden-power-forecast),
+      type `/checkpoint 365` and press Enter.
+
+
+      The command shows you the numbers and the questions for the day, checks what you write and
+      publishes it only when you say OK. If the day has not been scored yet, it tells you so:
+      try again in the evening. The guide is
+      https://github.com/EmilDavidzzon/sweden-power-forecast/blob/main/docs/report-checkpoints.md.
+      Close this issue when the note is published.
 
 claude:
   default_max_monthly_usd: 10  # overridden by env CLAUDE_MAX_MONTHLY_USD (repo variable: 15)

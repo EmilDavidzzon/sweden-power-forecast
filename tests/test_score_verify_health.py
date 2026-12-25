@@ -3,17 +3,23 @@
 import json
 import subprocess
 from dataclasses import replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from spf import health, verify
+from spf.config import settings
+from spf.data.store import raw_path
 from spf.eval import dm_test, metrics, reports
+from spf.eval import phase as eval_phase
 from spf.models import registry
 from spf.pipeline import score
+from spf.sources import elpris
 
 from .conftest import Offline
 from .test_forecast_pipeline import dry_run
@@ -106,35 +112,292 @@ def test_health_quiet_before_launch(tmp_path, monkeypatch) -> None:
     assert health.check(datetime(2027, 1, 1, 22, tzinfo=UTC), tmp_path) == []
 
 
-def test_health_problems_after_launch(tmp_path, monkeypatch) -> None:
-    live = [
-        replace(e, effective_from=date(2027, 1, 1))
+CREDIT_ERROR = (
+    "BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': "
+    "'invalid_request_error', 'message': 'Your credit balance is too low to access the "
+    "Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, "
+    "'request_id': 'req_1'}"
+)
+MODELS = [
+    "naive_d7",
+    "naive_sd",
+    "lear_v1",
+    "gbm_v1",
+    "gbm_adaptive_v1",
+    "claude_v1",
+    "ensemble_v1",
+]
+D = date(2027, 1, 10)  # the forecasts are made on this day, for the 11th
+
+
+def at(clock: str, day: date = D) -> datetime:
+    return datetime.combine(day, time.fromisoformat(clock), UTC)
+
+
+@pytest.fixture
+def live_models(monkeypatch) -> list[SimpleNamespace]:
+    """Seven live models; the stub's last delivery day can be set to end one."""
+    models = [SimpleNamespace(model_id=m, last_day=date.max) for m in MODELS]
+    for model in models:
+        model.is_live = lambda day, m=model: date(2027, 1, 1) <= day <= m.last_day
+    monkeypatch.setattr(health.registry, "load_registry", lambda: models)
+    return models
+
+
+def write_forecasts(root: Path, day: date = D, **not_ok: dict | None) -> Path:
+    """Files for the forecasts made on ``day``: all fine except ``not_ok``; None writes no file."""
+    target = day + timedelta(days=1)
+    folder = root / "forecasts" / str(target)
+    folder.mkdir(parents=True, exist_ok=True)
+    for model_id in MODELS:
+        document = {"status": "ok", "on_time": True, "issued_at_utc": f"{day}T06:50:00Z"}
+        change = not_ok.get(model_id, {})
+        if change is not None:
+            (folder / f"{model_id}.json").write_text(json.dumps(document | change))
+    for zone in ("SE1", "SE2", "SE3", "SE4"):  # the prices have arrived
+        path = raw_path(elpris.SOURCE, elpris.raw_key(target, zone), root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    return folder
+
+
+FAILED = {"status": "failed", "error": CREDIT_ERROR}
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_is_quiet_when_every_model_is_ok_and_on_time(tmp_path) -> None:
+    write_forecasts(tmp_path)
+    for clock in ("09:15", "12:30", "21:35"):
+        assert health.check(at(clock), tmp_path) == []
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_names_the_model_that_failed_with_status_and_error(tmp_path) -> None:
+    """The last attempt writes a file with on_time true for a failed model too."""
+    write_forecasts(tmp_path, claude_v1=FAILED)
+    (problem,) = health.check(at("12:30"), tmp_path)
+    assert problem.startswith("claude_v1: no forecast for 2027-01-11, status `failed`, error `")
+    assert "credit balance is too low" in problem
+
+
+@pytest.mark.usefixtures("small_gbm")
+def test_health_reads_the_files_that_the_forecast_job_writes(
+    data_root, tmp_path, monkeypatch
+) -> None:
+    dry_run(data_root, tmp_path, date(2026, 12, 2), monkeypatch)  # without a key for Claude
+    entries = [
+        replace(e, effective_from=date(2026, 12, 1) if e.status == "active" else None)
         for e in registry.load_registry()
-        if e.status == "active"
     ]
-    monkeypatch.setattr(health.registry, "load_registry", lambda: live)
-    morning = datetime(2027, 1, 10, 9, 30, tzinfo=UTC)
-    problems = health.check(morning, tmp_path)
-    assert any("no forecast file for 2027-01-11" in p for p in problems)
-    assert any("no on-time forecast" in p for p in problems)
-    folder = tmp_path / "forecasts" / "2027-01-11"
-    folder.mkdir(parents=True)
-    for entry in live:
-        (folder / f"{entry.model_id}.json").write_text(json.dumps({"on_time": True}))
-    assert health.check(morning, tmp_path) == []
-    late_evening = datetime(2027, 1, 10, 21, 20, tzinfo=UTC)
-    assert any(
-        "prices for 2027-01-11 SE1 still missing" in p for p in health.check(late_evening, tmp_path)
+    monkeypatch.setattr(health.registry, "load_registry", lambda: entries)
+    problems = health.check(at("12:30", date(2026, 12, 1)), tmp_path)
+    start = "no forecast for 2026-12-02, status"
+    assert sorted(problems) == [
+        f"claude_v1: {start} `skipped_no_key`, error `ANTHROPIC_API_KEY is not set`",
+        f"ensemble_v1: {start} `missing_source`, error `ensemble members missing: lear_v1`",
+        f"lear_v1: {start} `missing_source`, error `SE1: no calibration window is covered by "
+        "point-in-time data`",  # the fixtures hold too little history for LEAR
+    ]
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_when_every_model_failed_there_is_no_on_time_forecast(tmp_path) -> None:
+    write_forecasts(tmp_path, **{m: FAILED for m in MODELS})
+    first, *each = health.check(at("12:30"), tmp_path)
+    assert first.startswith("no on-time forecast for 2027-01-11")
+    assert [p.split(":")[0] for p in each] == MODELS
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_tells_missing_late_and_skipped_apart(tmp_path) -> None:
+    write_forecasts(
+        tmp_path,
+        lear_v1=None,
+        gbm_v1={"on_time": False, "issued_at_utc": "2027-01-10T11:02:00Z"},
+        claude_v1={"status": "skipped_no_key"},
     )
+    assert health.check(at("12:30"), tmp_path) == [
+        "no forecast file for 2027-01-11 from: lear_v1",
+        "gbm_v1: late forecast for 2027-01-11, issued after gate closure "
+        "(`2027-01-10T11:02:00Z`), so it is not scored",
+        "claude_v1: no forecast for 2027-01-11, status `skipped_no_key`, error `none given`",
+    ]
 
 
-def test_health_after_stockholm_midnight_is_not_a_false_alarm(tmp_path, monkeypatch) -> None:
-    """A delayed run at 23:38 UTC looks at the next T, whose deadlines have not passed."""
-    live = [replace(e, effective_from=date(2027, 1, 1)) for e in registry.load_registry()]
-    monkeypatch.setattr(health.registry, "load_registry", lambda: live)
-    assert health.check(datetime(2027, 1, 9, 23, 38, tzinfo=UTC), tmp_path) == []
-    assert health.check(datetime(2027, 1, 10, 9, 14, tzinfo=UTC), tmp_path) == []
-    assert health.check(datetime(2027, 1, 10, 9, 15, tzinfo=UTC), tmp_path) != []
+@pytest.mark.usefixtures("live_models")
+def test_health_without_any_file(tmp_path) -> None:
+    problems = health.check(at("12:30"), tmp_path)
+    assert problems == [
+        "no on-time forecast for 2027-01-11 from any model: a missed day",
+        f"no forecast file for 2027-01-11 from: {', '.join(MODELS)}",
+    ]
+    # the scoring job fetches no prices for a missed day, so their absence says nothing
+    assert health.check(at("21:35"), tmp_path) == problems
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_late_forecasts_do_not_count_as_on_time(tmp_path) -> None:
+    write_forecasts(tmp_path, **{m: {"on_time": False} for m in MODELS})
+    problems = health.check(at("12:30"), tmp_path)
+    assert problems[0].startswith("no on-time forecast") and len(problems) == 1 + len(MODELS)
+
+
+def test_health_expects_nothing_from_a_model_after_its_last_day(tmp_path, live_models) -> None:
+    write_forecasts(tmp_path, claude_v1=None)
+    claude = live_models[MODELS.index("claude_v1")]
+    claude.last_day = D + timedelta(days=1)  # its last forecast is for the 11th
+    assert health.check(at("12:30"), tmp_path) == [
+        "no forecast file for 2027-01-11 from: claude_v1"
+    ]
+    claude.last_day = D
+    assert health.check(at("12:30"), tmp_path) == []
+
+
+@pytest.mark.usefixtures("live_models")
+@pytest.mark.parametrize("content", [b"", b"{", b"[]", b"\xff\xfe", b"null"])
+def test_health_survives_an_unreadable_file(tmp_path, content) -> None:
+    folder = write_forecasts(tmp_path)
+    (folder / "gbm_v1.json").write_bytes(content)
+    (problem,) = health.check(at("12:30"), tmp_path)
+    assert problem.startswith("gbm_v1: ") and "unreadable file" in problem
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_error_texts_are_short_harmless_and_on_one_line(tmp_path) -> None:
+    error = (
+        "Boom\r\n\n# Big\u2028`code` @someone <img src=x>\x00\ud800 #1\nissue: opened " + "x" * 9999
+    )
+    write_forecasts(tmp_path, claude_v1={"status": "failed", "error": error})
+    (problem,) = health.check(at("12:30"), tmp_path)
+    assert problem.isprintable() and len(problem) < 300
+    # everything that came from the error stands inside one code span, which shows it as it is
+    before, inside, after = problem.split("error ")[1].split("`")
+    assert before == after == "" and "'code' @someone <img src=x> #1 issue: opened xxx" in inside
+    problem.encode()
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_missing_prices_read_the_same_at_every_run(tmp_path) -> None:
+    write_forecasts(tmp_path)
+    raw_path(elpris.SOURCE, elpris.raw_key(date(2027, 1, 11), "SE1"), tmp_path).unlink()
+    assert health.check(at("21:12"), tmp_path) == []
+    missing = health.check(at("21:14"), tmp_path)
+    assert missing == ["prices for 2027-01-11 SE1 still missing after 21:13 UTC"]
+    assert health.check(at("22:26"), tmp_path) == missing
+
+
+@pytest.mark.usefixtures("live_models")
+def test_health_after_midnight_still_judges_the_morning_before(tmp_path) -> None:
+    """GitHub often starts the evening's run after midnight in Stockholm (23:00 UTC in winter)."""
+    write_forecasts(tmp_path, claude_v1=FAILED)
+    evening = health.check(at("21:35"), tmp_path)
+    assert len(evening) == 1
+    tomorrow = D + timedelta(days=1)
+    for night in (at("23:38"), at("01:17", tomorrow), at("09:14", tomorrow)):
+        assert health.check(night, tmp_path) == evening  # nothing new, and no false alarm
+    assert "for 2027-01-12" in health.check(at("09:15", tomorrow), tmp_path)[0]
+
+
+class FakeGitHub:
+    """Stands in for ``gh``: one repository's issues, and an e-mail for everything posted."""
+
+    def __init__(self) -> None:
+        self.issues: list[dict] = []
+        self.emails: list[str] = []
+        self.down: set[str] = set()  # commands that fail, such as "issue view"
+
+    def __call__(self, args: list[str]) -> str:
+        command = " ".join(args[:2])
+        if command in self.down:
+            raise RuntimeError(f"gh {command} failed: HTTP 502")
+        options = dict(pairwise(args))
+        if command == "issue list":
+            open_only = options["--state"] == "open"
+            return json.dumps([i for i in self.issues if i["open"] or not open_only])
+        if command == "issue create":
+            issue = {"number": len(self.issues) + 1, "title": options["--title"], "open": True}
+            self.issues.append(issue | {"body": options["--body"], "comments": []})
+            self.emails.append(options["--body"])
+        elif command.startswith("issue "):
+            issue = self.issues[int(args[2]) - 1]
+            if command == "issue view":
+                return json.dumps(issue)
+            text = options["--comment" if command == "issue close" else "--body"]
+            issue["comments"].append({"body": text})
+            issue["open"] = command != "issue close"
+            self.emails.append(text)
+        return ""
+
+
+# a day's eight score runs, and the ones that GitHub started after midnight
+RUNS = ["12:30", "12:35", "14:18", "14:35", "17:35", "17:44", "21:14", "21:35", "23:38"]
+
+
+@pytest.mark.usefixtures("live_models")
+def test_one_failure_is_one_email_however_many_runs_see_it(tmp_path) -> None:
+    write_forecasts(tmp_path, claude_v1=FAILED)
+    gh = FakeGitHub()
+    done = [health.sync_issue(health.check(at(c), tmp_path), at(c), gh) for c in RUNS]
+    assert done == ["opened"] + ["unchanged"] * 8 and len(gh.emails) == 1
+    # the next day it fails again: that is news, once
+    tomorrow = D + timedelta(days=1)
+    write_forecasts(tmp_path, tomorrow, claude_v1=FAILED)
+    moments = [at("01:17", tomorrow)] + [at(c, tomorrow) for c in RUNS]
+    done = [health.sync_issue(health.check(m, tmp_path), m, gh) for m in moments]
+    assert done == ["unchanged", "updated"] + ["unchanged"] * 8 and len(gh.emails) == 2
+    # the day after everything works
+    later = D + timedelta(days=2)
+    write_forecasts(tmp_path, later)
+    done = [health.sync_issue(health.check(at(c, later), tmp_path), at(c, later), gh) for c in RUNS]
+    assert done == ["closed"] + ["healthy"] * 8 and len(gh.emails) == 3
+    assert len(gh.issues) == 1
+
+
+@pytest.mark.usefixtures("live_models")
+def test_a_new_problem_on_an_open_issue_is_an_email(tmp_path) -> None:
+    write_forecasts(tmp_path, claude_v1=FAILED)
+    prices = raw_path(elpris.SOURCE, elpris.raw_key(date(2027, 1, 11), "SE4"), tmp_path)
+    prices.unlink()
+    gh = FakeGitHub()
+    done = [health.sync_issue(health.check(at(c), tmp_path), at(c), gh) for c in RUNS]
+    assert done == ["opened"] + ["unchanged"] * 5 + ["updated"] + ["unchanged"] * 2
+    assert "claude_v1" in gh.emails[-1] and "SE4 still missing" in gh.emails[-1]
+
+
+def test_only_what_the_health_check_posted_is_compared() -> None:
+    gh = FakeGitHub()
+    assert health.sync_issue(["x"], at("12:30"), gh) == "opened"
+    gh.issues[0]["comments"].append({"body": "I have added credit.\n\n> Checked at 12:30"})
+    assert health.sync_issue(["x"], at("14:18"), gh) == "unchanged"
+    assert health.sync_issue(["y"], at("14:35"), gh) == "updated"
+    assert health.sync_issue(["y"], at("17:35"), gh) == "unchanged"
+    assert health.sync_issue(["x"], at("17:44"), gh) == "updated"  # back again: also a change
+
+
+def test_a_link_to_another_run_is_not_a_new_problem() -> None:
+    """The report build's problem holds the link to its run, and it runs after every score run."""
+    gh = FakeGitHub()
+    text = "The report was not built. Run: https://github.com/o/r/actions/runs/{}"
+    done = [health.sync_issue([text.format(n)], at("12:40"), gh, "Report") for n in (51, 52, 530)]
+    assert done == ["opened", "unchanged", "unchanged"] and "runs/51" in gh.emails[0]
+
+
+def test_an_issue_that_cannot_be_read_gets_a_comment() -> None:
+    gh = FakeGitHub()
+    health.sync_issue(["x"], at("12:30"), gh)
+    gh.down = {"issue view"}
+    assert health.sync_issue(["x"], at("14:18"), gh) == "updated"
+
+
+@pytest.mark.parametrize("command", ["issue list", "issue close"])
+def test_github_being_down_fails_the_job_only_when_there_is_something_to_say(command) -> None:
+    gh = FakeGitHub()
+    health.sync_issue(["x"], at("12:30"), gh)
+    gh.down = {command}
+    assert health.sync_issue([], at("14:18"), gh) == "unknown"
+    gh.down = {"issue list", "issue comment"}
+    with pytest.raises(RuntimeError, match="HTTP 502"):
+        health.sync_issue(["y"], at("14:35"), gh)
 
 
 def test_gh_retries_an_api_blip_and_then_shows_its_error(monkeypatch) -> None:
@@ -175,14 +438,57 @@ def test_a_healthy_pipeline_leaves_other_issues_open() -> None:
     assert health.sync_issue([], now, fake_gh(calls, audit), "Audit: a check failed") == "closed"
 
 
+REMINDERS = {  # the days on which each one opens, and what its text must hold
+    date(2027, 1, 2): "`/checkpoint 30`",
+    date(2027, 3, 3): "`/checkpoint 90`",
+    date(2027, 6, 1): "`/checkpoint 180`",
+    date(2027, 8, 1): "/blob/main/docs/when-a-model-ends.md",
+    date(2027, 11, 1): "ops/dispatch-worker/README.md",
+    date(2027, 12, 3): "`/checkpoint 365`",
+}
+
+
 def test_reminders_open_once_from_their_date() -> None:
-    calls = []
-    early, due = (datetime(2027, m, 1, 12, 30, tzinfo=UTC) for m in (7, 11))
-    assert health.sync_reminders(early, fake_gh(calls, [])) == [] and calls == []
-    titles = health.sync_reminders(due, fake_gh(calls, []))
-    assert len(titles) == 2 and any("token" in t for t in titles)
-    known = [{"title": t} for t in titles]
-    assert health.sync_reminders(due, fake_gh(calls, known)) == []
+    gh = FakeGitHub()
+    opened = {}
+    for i in range(400):
+        day = date(2026, 12, 25) + timedelta(days=i)
+        for clock in ("12:30", "21:14"):
+            for title in health.sync_reminders(at(clock, day), gh):
+                assert title not in opened
+                opened[title] = day
+        for issue in gh.issues:
+            issue["open"] = False  # dealt with: a closed one never opens again
+    assert list(opened.values()) == list(REMINDERS)
+    for text, email in zip(REMINDERS.values(), gh.emails, strict=True):
+        assert text in email
+
+
+def test_a_missed_reminder_opens_at_the_next_run() -> None:
+    gh = FakeGitHub()
+    gh.down = {"issue list"}
+    assert health.sync_reminders(at("12:30", date(2027, 1, 2)), gh) == []
+    gh.down = set()
+    assert len(health.sync_reminders(at("14:18", date(2027, 1, 2)), gh)) == 1
+
+
+def test_checkpoint_reminders_come_on_the_day_the_checkpoint_is_scored() -> None:
+    launch = eval_phase.launch_day()
+    days = [
+        eval_phase.DESCRIPTIVE_DAY,
+        eval_phase.INTERIM_DAY,
+        eval_phase.PRIMARY_COMMON_DAYS,  # the primary analysis, if no day is missed
+        eval_phase.FINAL_DAY,
+    ]
+    by_date = {r["from"]: r["body"] for r in settings()["reminders"]}
+    for n in days:
+        delivery_day = launch + timedelta(days=n - 1)
+        body = by_date[delivery_day - timedelta(days=1)]  # its prices come out the day before
+        assert f"`/checkpoint {n}`" in body
+        assert f"{delivery_day.day} {delivery_day:%B} {delivery_day.year}" in body
+    primary = by_date[date(2027, 6, 1)]
+    dashboard = "https://emildavidzzon.github.io/sweden-power-forecast/"
+    assert primary.index(dashboard) < primary.index("/checkpoint 180")  # check it first
 
 
 def write_scores(scores_dir, days, maes):

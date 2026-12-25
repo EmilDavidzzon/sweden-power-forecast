@@ -312,6 +312,9 @@
     const board = data.leaderboard;
     $("#phase-note").textContent = board.phase_note || "";
     $("#interim-badge").hidden = !["start", "descriptive", "interim"].includes(board.phase);
+    const missed = data.status.missed_days;
+    $("#missed-days").hidden = !missed.length;
+    $("#missed-days").textContent = `Missed days, without any forecast that counts: ${missed.map(longDate).join(", ")}.`;
     document.querySelectorAll("#period-buttons button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.period === state.period));
       b.onclick = () => { state.period = b.dataset.period; renderLeaderboard(); };
