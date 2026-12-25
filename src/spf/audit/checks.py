@@ -311,6 +311,15 @@ def naive_and_ensemble(root: Path) -> Check:
     return _result("forecasts", "Naive and ensemble arithmetic", problems, f"{n} hours recomputed")
 
 
+def claude_log(root: Path, document: dict[str, Any]) -> dict[str, Any] | None:
+    """The call log of the run that made this forecast file.
+
+    A run that failed earlier the same morning has a log of its own, and took the plain name.
+    """
+    logs = map(_read, (_dir(root, "logs") / "claude").glob(f"{document['target_date']}*.json"))
+    return next((x for x in logs if x["issued_at_utc"] == document["issued_at_utc"]), None)
+
+
 def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check]:
     """Claude's files, logs, prompts and spending agree; and how often it was asked again."""
     entry = next(e for e in registry.load_registry() if e.model_id == "claude_v1")
@@ -325,7 +334,10 @@ def claude(root: Path, prices: pd.DataFrame, weather: Any) -> tuple[Check, Check
         n += 1
         name = document["target_date"]
         day, issue = date.fromisoformat(name), datetime.fromisoformat(document["issued_at_utc"])
-        logged = _read(_dir(root, "logs") / "claude" / f"{name}.json")
+        logged = claude_log(root, document)
+        if logged is None:
+            problems.append(f"{name}: no log of the run that made the file")
+            continue
         final = logged["attempts"][-1]
         reply = json.loads(final["response_text"])["zones"]
         if len(logged["attempts"]) > 1:

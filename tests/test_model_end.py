@@ -164,6 +164,24 @@ def test_the_day_after_makes_no_call_no_file_and_no_alarm(
     assert CLAUDE not in models and models["gbm_v1"]["scored"]
 
 
+@pytest.mark.usefixtures("small_gbm")
+def test_the_audit_reads_the_log_of_the_attempt_that_worked(
+    data_root, tmp_path, monkeypatch, claude_calls
+) -> None:
+    """The API fails at 06:50 and answers at 07:50: two logs, and the first has no answer."""
+    out = tmp_path / "out"
+    set_registry(monkeypatch, last=None, launch=T)
+    works = ClaudeForecaster._client
+    monkeypatch.setattr(ClaudeForecaster, "_client", lambda self: SimpleNamespace(messages=None))
+    assert live_morning(data_root, out, MORNING).statuses[CLAUDE] == "failed"
+    monkeypatch.setattr(ClaudeForecaster, "_client", works)
+    assert live_morning(data_root, out, MORNING.replace(hour=7)).statuses[CLAUDE] == "ok"
+    document = json.loads((out / "forecasts" / str(T) / f"{CLAUDE}.json").read_text())
+    assert len(list((out / "logs" / "claude").glob("*.json"))) == 2
+    assert len(checks.claude_log(out, document)["attempts"]) == len(claude_calls) == 1
+    assert checks.claude_log(out, document | {"issued_at_utc": "another run"}) is None
+
+
 # --- The record after the end ---
 
 
