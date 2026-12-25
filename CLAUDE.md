@@ -83,7 +83,7 @@ uv run spf audit [--replay N|all]  # check the whole record; exit 1 if it does n
 uv run --group report spf report build|lint   # the PDF report (report/), needs pdfLaTeX
 uv run --group report spf report note|snapshot --day N   # dated note, frozen PDF; docs/report-checkpoints.md
 /checkpoint 30|90|180|365    # typed by the owner in Claude Code: numbers, questions, checks and publishing of a note
-uv run spf tune-gbm               # one-off, data up to 2025-06-30 only
+uv run spf tune-gbm --round 2     # one-off, data up to 2025-06-30 only
 uv run spf stop2                  # STOP 2 report: coverage, gaps, probe timings, GitHub dry run
 uv run spf backtest --end <day before launch> [--workers N] [--report-only]   # backtest/ only, never claude_v1
 ```
@@ -107,6 +107,7 @@ Point-in-time rules (available_at_utc):
   ECMWF single run              run start + 6 h
   Open-Meteo _previous_day2     valid time - 39 h
   Open-Meteo forecast API       time it was fetched (live only)
+```
 
 ## Conventions
 

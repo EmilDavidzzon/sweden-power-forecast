@@ -297,3 +297,18 @@ def test_notes_only_use_what_every_later_version_of_the_report_has() -> None:
         text = path.read_text(encoding="utf-8")
         assert re.findall(r"\\ref\{(?!sec:|ch:|app:)[^}]*\}", text) == [], path.name
         assert re.findall(r"\\Ex[A-Z]\w*", text) == [], path.name  # not frozen with the note
+
+
+def test_a_late_note_says_where_its_numbers_stop(tmp_path) -> None:
+    for day, written in ((20, "2026-12-24"), (30, "2027-01-06")):
+        text = f"% written: {written}\n% day: {day}\n\nText.\n"
+        (tmp_path / f"day-{day:03d}.tex").write_text(text, encoding="utf-8")
+    printed = build.notes_tex(tmp_path)
+    assert (
+        "\\section{Written on day 20}\n\\emph{Written on 24 December 2026, using the data available then.}"
+        in printed
+    )
+    assert (
+        "\\section{Note for day 30}\n\\emph{Written on 6 January 2027, using the data up to 3 January 2027.}"
+        in printed
+    )
