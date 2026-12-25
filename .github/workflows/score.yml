@@ -31,6 +31,7 @@ on:
 concurrency:
   group: pipeline  # shared with forecast.yml
   cancel-in-progress: false
+  queue: max  # every waiting run gets its turn; by default a new one cancels the one waiting
 
 permissions: {}
 

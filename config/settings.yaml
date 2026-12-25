@@ -21,19 +21,20 @@ crosscheck_days: ["2024-06-15", "2025-01-15", "2025-09-30", "2025-10-01", "2026-
 sanity_range_eur_mwh: [-1000, 5000]
 
 # Intended run times in UTC. The workflow files are the source of truth; the jobs
-# are idempotent, so delayed or repeated runs are harmless. The backup trigger
+# are idempotent, so delayed or repeated runs are harmless. The Cloudflare Worker
 # (ops/dispatch-worker/) dispatches the same jobs at 06:50, 07:50, 08:50 and
-# 12:35, 14:35, 17:35, 21:35.
+# 12:35, 14:35, 17:35, 21:35. GitHub starts its scheduled runs hours late, so its
+# forecast runs come every hour: then some of them land in the morning.
 schedule:
-  forecast: ["42 6 * * *", "54 7 * * *", "48 8 * * *"]
+  forecast: ["37 * * * *"]
   score: ["30 12 * * *", "18 14 * * *", "44 17 * * *", "14 21 * * *"]
   # A live forecast run for T issues nothing before this time on D = T - 1: GitHub
   # can start a run many hours late, after midnight but before D's 00 UTC weather
   # run exists (06:00 UTC), and first write wins.
   earliest_issue_utc: "06:30"
-  # A forecast run that starts at or after this time on D is the last attempt
-  # before gate closure (GitHub's 08:48 and the backup trigger's 08:50): only it
-  # writes files for models that are not ok, and only it may use another weather
+  # A forecast run that starts at or after this time on D (the Worker's 08:50, or
+  # one of GitHub's hourly runs) counts as the last attempt before gate closure: only
+  # it writes files for models that are not ok, and only it may use another weather
   # source than D's 00 UTC run. Earlier attempts log them and leave them to be
   # retried.
   final_attempt_from_utc: "08:45"
