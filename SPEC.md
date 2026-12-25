@@ -177,7 +177,7 @@ ENTSO-E day-ahead total load forecast (A65) and wind/solar forecast (A69): check
 | `claude_v1` | LLM | Claude Sonnet 5.5 with the same information set. Live only. | yes |
 | `external_unagi` | external | Unofficial public forecast snapshot (5.5). | yes, if provided |
 
-`models/registry.yaml` holds, per id: `family`, `version`, `status` (active or retired), `effective_from`, `config_path`, `config_sha256`, `description`, `has_intervals`. Each model also gets a model card at `models/<id>/README.md` (what it is, inputs, training rule, known weaknesses).
+`models/registry.yaml` holds, per id: `family`, `version`, `status` (active or retired), `effective_from`, `config_path`, `config_sha256`, `description`, `has_intervals` and, for a model that has ended, `last_delivery_day`. Each model also gets a model card at `models/<id>/README.md` (what it is, inputs, training rule, known weaknesses).
 
 ### 6.1 `lear_v1`
 

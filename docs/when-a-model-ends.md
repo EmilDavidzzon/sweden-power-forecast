@@ -20,4 +20,4 @@ For `claude_v1`, if Anthropic retires `claude-sonnet-5-5` (not before 28 Septemb
    git push
    ```
 
-**Afterwards** the morning job says 6/6 models, Claude is not called and no alarm opens (an open one closes by itself). The last day is scored as usual, and H5 at day 365 uses the days on which Claude was scored. When it suits you, ask Claude Code to correct the two sentences in the report (abstract and section 1) that say seven models forecast every day. A successor is a new version (`claude_v2`) and never part of H5.
+**Afterwards** the morning job says 6/6 models, Claude is not called and no alarm opens (an open one closes by itself). The last day is scored as usual, and H5 at day 365 uses the days on which Claude was scored. When it suits you, ask Claude Code to correct the sentence in section 1 of the report that says seven models forecast every morning. A successor is a new version (`claude_v2`) and never part of H5.

@@ -257,3 +257,20 @@ def test_h5_uses_the_days_claude_was_scored(tmp_path, monkeypatch) -> None:
     assert n["primary"]["H5"] == n["primary"]["H1"] == 180
     assert n["final"]["H5"] == phase.day_number(last, LAUNCH) == 298
     assert n["final"]["H1"] == 365
+
+
+@pytest.mark.usefixtures("small_gbm")
+def test_a_dry_run_after_the_last_day_does_not_call_the_model(
+    data_root, tmp_path, monkeypatch, claude_calls
+) -> None:
+    set_registry(monkeypatch, last=T - timedelta(days=1))
+    run = forecast.run_forecast(
+        Offline(),
+        MORNING,
+        dry_run=True,
+        root=data_root,
+        out_root=tmp_path / "out",
+        history_start=date(2026, 10, 23),
+    )
+    assert CLAUDE not in run.statuses and len(run.statuses) == 6
+    assert claude_calls == []

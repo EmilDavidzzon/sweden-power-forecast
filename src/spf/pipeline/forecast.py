@@ -415,7 +415,9 @@ def _entries_to_run(
     for entry in registry.load_registry():
         if only is not None and entry.model_id not in only:
             continue
-        if entry.is_live(target_day) or (dry_run and entry.status == "active"):
+        # a dry run may run a model before its launch, but never one that has ended
+        before_launch = dry_run and entry.status == "active" and not entry.has_ended(target_day)
+        if entry.is_live(target_day) or before_launch:
             entries.append(entry)
     order = {"claude": 1, "ensemble": 2}
     return sorted(entries, key=lambda e: order.get(e.config()["kind"], 0))

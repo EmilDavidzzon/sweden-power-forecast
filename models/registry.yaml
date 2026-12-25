@@ -6,6 +6,7 @@
 # SPEC.md Section 2 and are announced in CHANGELOG.md.
 #
 # status: active (forecasting), retired (history kept), disabled (built, not run).
+# To end a model, keep it active and add last_delivery_day (docs/when-a-model-ends.md).
 
 models:
   naive_d7:
