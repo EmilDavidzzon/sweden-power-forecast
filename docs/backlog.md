@@ -19,6 +19,5 @@ Nothing here is built. A `v1` recipe never changes, so every model idea is a new
 
 ## Operations
 
-- **Pin actions to commit hashes.** They are pinned to version tags, and a tag can be moved. `astral-sh/setup-uv` is the only one not made by GitHub, and it runs in the jobs that can push.
 - **Pin the runner image.** `ubuntu-latest` changes over time. Python and all packages are locked, so the risk is small.
 - **Quarter-hour prices** as a target (METHODOLOGY.md, section 10).

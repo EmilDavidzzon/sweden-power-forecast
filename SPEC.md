@@ -271,7 +271,7 @@ Reusable workflow (`workflow_call`) plus `workflow_dispatch`. Builds `site/` (in
 
 ### 7.5 Health monitoring and `keepalive.yml`
 
-- Health check (in `spf score` and as `spf health`): if no on-time forecast for tomorrow exists after the last forecast attempt, or tomorrow's truth is still missing at the 21:13 UTC run, open or update a GitHub issue labelled `pipeline-health` (permission `issues: write`). Close it automatically once healthy. GitHub then emails Emil.
+- Health check (in `spf score` and as `spf health`): if a live model has no forecast for tomorrow with status `ok` and issued on time after the last forecast attempt, or tomorrow's truth is still missing at the 21:13 UTC run, open or update a GitHub issue labelled `pipeline-health` (permission `issues: write`). It names each model with its status and error. GitHub then emails Emil. An open issue gets a comment only when the problems have changed, and it is closed automatically once healthy. Dated reminders in `config/settings.yaml` open issues of their own.
 - `keepalive.yml`: runs on the 1st and 15th of each month and calls `gh workflow enable` for `forecast.yml` and `score.yml` (permission `actions: write`). GitHub disables scheduled workflows in public repos after 60 days without repository activity, and it is unclear whether bot commits count, so do not rely on them.
 
 ### 7.6 Workflow conventions

@@ -194,8 +194,7 @@ def status_data(root: Path, dry_run: bool, now: datetime) -> dict[str, Any]:
         for offset in range((today - launch).days + 1):
             day = launch + timedelta(days=offset)
             folder = root / paths["forecasts"] / day.isoformat()
-            on_time = [p for p in folder.glob("*.json") if _read(p).get("on_time")]
-            if not on_time:
+            if not any(health.counts(_read(p)) for p in folder.glob("*.json")):
                 missed.append(day.isoformat())
     note = None
     for path in sorted((root / paths["forecasts"]).glob("*/claude_v1.json"), reverse=True):

@@ -203,7 +203,7 @@ Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not y
 ## 5. The next mornings
 
 - T0, from 06:42 UTC: forecasts for T0 + 1, same checks as step 2. Repeat for a few days.
-- After a week: the dashboard's missed-day count is 0, no health issue was opened.
+- After a week: `missed_days` in the dashboard's `data/status.json` is empty, no health issue was opened.
 - The first monthly report appears in `reports/monthly/` after the first full month.
 
 ## If something goes wrong
@@ -222,5 +222,5 @@ Expect `scores/daily/T0.json` with every model `true`. If T0's prices were not y
 | `claude_v1` is `skipped_no_key` or `skipped_budget` | Check `gh secret list` (`ANTHROPIC_API_KEY`) and `gh variable list` (`CLAUDE_MAX_MONTHLY_USD 15`), and `logs/claude_spend.jsonl` for this month's spend. |
 | A forecast file has `on_time: false` | It was issued after gate closure: stored, never scored. Find out why the run was late. |
 | The dashboard did not update | `gh workflow run site.yml`. Deployment does not affect the record. |
-| A `pipeline-health` issue opened | GitHub e-mails it to the watchers. Read it: it names the missing forecast or price. It closes itself once a check passes. |
+| A `pipeline-health` issue opened | GitHub e-mails it to the watchers. Read it: it names each model without an `ok`, on-time forecast, with its status and error, or the missing price. If Claude's error says that the credit balance is too low, add credit in the Claude Console. A failed forecast stays failed, so leave the issue open: it closes itself once the next day's forecasts are fine, and gets a comment only if the problems change. |
 | Abort before any live forecast exists | `gh variable set SPF_LIVE --body false`. Every live run stops, scheduled, by hand or from the backup trigger. Once a live forecast is committed, it stays. |

@@ -29,7 +29,7 @@ Every forecast dispatch is before the earliest gate closure (10:00 UTC in summer
 1. Open <https://github.com/settings/personal-access-tokens/new> (Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token).
 2. **Token name:** `spf-dispatch`. **Description:** `Cloudflare backup trigger: workflow_dispatch for forecast.yml and score.yml`.
 3. **Resource owner:** `EmilDavidzzon`.
-4. **Expiration:** Custom, `2027-12-02` (one year; the experiment runs at least until then). Add a calendar reminder for 2027-11-15 to replace it: when it expires, the backup stops without telling anyone. `spf health` also opens a reminder issue from 2027-11-01.
+4. **Expiration:** Custom, `2027-12-02` (one year). The experiment needs the trigger until 2027-12-04, so the token must be replaced before it expires: see [Renewing the token](#renewing-the-token). `spf health` opens a reminder issue from 2027-11-01.
 5. **Repository access:** Only select repositories, then pick `EmilDavidzzon/sweden-power-forecast`.
 6. **Permissions, Repository permissions:** set **Actions** to **Read and write**. Leave every other permission at No access. GitHub adds **Metadata: Read-only** by itself; it is required. **Account permissions:** none.
 7. **Generate token.** GitHub shows it once: keep the page open until step B6, and paste it nowhere else.
@@ -74,6 +74,28 @@ Every forecast dispatch is before the earliest gate closure (10:00 UTC in summer
   ```
 
   Before launch the run shows as skipped: the dispatch worked, and the `SPF_LIVE` gate stopped the live job, as intended. The Worker's Logs tab shows `{"message":"dispatch","workflow":"score.yml","slot":"...","status":204}` (or `200`). A `401` means the token is wrong or missing, `403` that it lacks Actions write, `404` that it is not scoped to this repository.
+
+## Renewing the token
+
+The token expires on 2027-12-02, two days before day 365. After that the forecasts depend on GitHub's own schedule, which from 2026-12-05 to 2026-12-25 never started one between 06:30 UTC and gate closure. Renew it in November 2027, in about 5 minutes. Start after 09:00 UTC, so that the score run at 12:35 UTC shows whether it works before the next morning's forecast.
+
+1. Create a new token exactly as in part A, but name it `spf-dispatch-2` and set the expiration to `2027-12-31`. The old token keeps working meanwhile.
+2. Store it. This replaces the old one at once; nothing needs to be deployed:
+
+   ```bash
+   cd ops/dispatch-worker
+   npx wrangler login
+   npx wrangler secret put DISPATCH_TOKEN
+   ```
+
+3. After the next trigger time, check that a run started at that minute:
+
+   ```bash
+   gh run list --workflow score.yml --event workflow_dispatch --limit 3
+   ```
+
+   If none did, the Worker's Logs tab shows why (part C). Repeat steps 1 and 2 with another new token.
+4. Delete the old token `spf-dispatch` at <https://github.com/settings/personal-access-tokens> and close the reminder issue.
 
 ## Switching it off
 
