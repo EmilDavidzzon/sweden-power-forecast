@@ -9,21 +9,21 @@ A live, pre-registered experiment: every morning, competing models forecast tomo
 **Live dashboard: [emildavidzzon.github.io/sweden-power-forecast](https://emildavidzzon.github.io/sweden-power-forecast/)** · **Full report: [PDF](https://emildavidzzon.github.io/sweden-power-forecast/report.pdf)**, with the theory, proofs, models and results, rebuilt when a new day has been scored
 
 <!-- STATUS:START -->
-**Status:** Results through delivery day 23. Too early to compare models: the first descriptive look is at day 30, and nothing is tested before day 90. Last scored delivery day: 2026-12-27.
+**Status:** Results through delivery day 24. Too early to compare models: the first descriptive look is at day 30, and nothing is tested before day 90. Last scored delivery day: 2026-12-28.
 <!-- STATUS:END -->
 
 <!-- LEADERBOARD:START -->
-Averages over delivery days 2026-12-05 to 2026-12-27, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
+Averages over delivery days 2026-12-05 to 2026-12-28, all four zones. Lower is better; rMAE < 1 beats `naive_d7`.
 
 | Model | MAE (EUR/MWh) | rMAE | 80% coverage | Cheapest-3h regret | n days |
 |---|---|---|---|---|---|
-| `ensemble_v1` | 25.57 | 0.40 | - | 5.60 | 23 |
-| `lear_v1` | 26.88 | 0.42 | - | 8.31 | 23 |
-| `gbm_v1` | 27.88 | 0.44 | 74% | 6.58 | 23 |
-| `gbm_adaptive_v1` | 29.49 | 0.46 | 61% | 7.30 | 23 |
-| `claude_v1` | 31.51 | 0.49 | 70% | 10.78 | 23 |
-| `naive_sd` | 57.40 | 0.90 | - | 18.93 | 23 |
-| `naive_d7` | 63.87 | 1.00 | - | 11.11 | 23 |
+| `ensemble_v1` | 24.97 | 0.38 | - | 5.37 | 24 |
+| `lear_v1` | 26.60 | 0.40 | - | 7.97 | 24 |
+| `gbm_v1` | 27.13 | 0.41 | 74% | 6.32 | 24 |
+| `gbm_adaptive_v1` | 28.66 | 0.43 | 62% | 7.01 | 24 |
+| `claude_v1` | 31.03 | 0.47 | 69% | 10.34 | 24 |
+| `naive_sd` | 59.74 | 0.91 | - | 18.35 | 24 |
+| `naive_d7` | 65.94 | 1.00 | - | 10.85 | 24 |
 <!-- LEADERBOARD:END -->
 
 ## In short
